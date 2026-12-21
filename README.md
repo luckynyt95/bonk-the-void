@@ -61,9 +61,12 @@ the single-file `VOIDBORN-play.html` playtest build, or serve the folder:
 
 - **Endless:** elites every 75s, sudden warned waves, and a **boss arena**
   every 2:30 — the ring seals, the horde is cleared, and you duel the boss
-  alone (VEXALITH, THE HOLLOW KING, NYXARA, OBSIDIAN MAW, SERAPH OF RUIN,
-  KAIZAROTH, MOTHER OF THORNS, THE LAST ECLIPSE) through phased radial
-  spirals, charges, slam zones, telegraphed narrow beam sweeps (1s warning, dodgeable gaps) and phase-3 adds.
+  alone. Each boss is a distinct fight: VEXALITH (sweeping beam + cross
+  zones), THE HOLLOW KING (royal charges), NYXARA (spiral queen),
+  OBSIDIAN MAW (slam titan), SERAPH OF RUIN (mirror clones), KAIZAROTH
+  (portal summons), MOTHER OF THORNS (gravity pull + thorn lines) and
+  THE LAST ECLIPSE (darkness arena). Red telegraphs resolve into real
+  damage zones — leave the marked area. Phase 3 enrages every boss.
 - **12 heroes** (not ships), each with a distinct sprite, stat
   profile (SPD/ARM/DMG/MAG) and a unique **E-key power**: VESSEL, LANCER,
   AEGIS, HELIOS, WRAITH, HORNET, PYRE, GLACIA, TEMPEST, UMBRA, ORACLE,
