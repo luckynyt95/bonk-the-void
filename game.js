@@ -5,7 +5,7 @@
 const W = 1280, H = 720;                   // logical resolution (16:9)
 const PIXEL_W = 960, PIXEL_H = 540;        // true pixel-art backing store, nearest-neighbour upscale
 const WORLD_W = 6400, WORLD_H = 4600;      // vast endless void arena
-const VIEW_SCALE = 0.32;                   // v13 ultra-wide camera: 4000x2250 world units visible (~1.72x span, ~3x area of v12)
+const VIEW_SCALE = 0.344;                  // v14: exactly 1.6x zoom-out from v12 (0.55/1.6), entity world sizes unchanged from v12
 const TIER_TIME = 120;                     // tier up every 2:00
 const BOSS_EVERY = 150;                    // named boss every 2:30
 const $ = id => document.getElementById(id);
@@ -868,7 +868,7 @@ function resize() {
 }
 window.addEventListener('resize', resize);
 
-const keys = {};
+const keys = {}; const keyAt = {}; let keySeq = 0;
 let mouse = { x: W / 2, y: H / 2, aimUntil: 0, down: false };
 let joy = { active: false, id: null, ox: 0, oy: 0, dx: 0, dy: 0 };
 function toLogical(clientX, clientY) {
@@ -877,6 +877,7 @@ function toLogical(clientX, clientY) {
 }
 window.addEventListener('keydown', e => {
   const k = e.key.toLowerCase();
+  if (!keys[k]) keyAt[k] = ++keySeq; // last-pressed wins per axis (stuck opposite key can't cancel movement)
   keys[k] = true;
   if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k)) e.preventDefault();
   AudioSys.init();
@@ -888,6 +889,7 @@ window.addEventListener('keydown', e => {
   if (k === 'e' && state === 'playing') useAbility();
 });
 window.addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
+window.addEventListener('blur', () => { for (const k in keys) keys[k] = false; joy.active = false; joy.dx = joy.dy = 0; });
 canvas.addEventListener('mousemove', e => {
   const p = toLogical(e.clientX, e.clientY);
   mouse.x = p.x; mouse.y = p.y; mouse.aimUntil = performance.now() + 2500;
@@ -1041,6 +1043,12 @@ const ENEMY_TYPES = {
   summoner: { r: 20, hp: 150, speed: 96,  dmg: 16, xp: 12, color: '#7c3aed' },
   goblin:   { r: 14, hp: 120, speed: 278, dmg: 0,  xp: 20, color: '#a3c614' },
   elite:    { r: 40, hp: 1150,speed: 102,  dmg: 38, xp: 32, color: '#d4af37', shield: 300 },
+  worm:     { r: 24, hp: 210, speed: 96,  dmg: 18, xp: 9,  color: '#65a30d' },
+  wraith:   { r: 15, hp: 110, speed: 168, dmg: 20, xp: 9,  color: '#a5f3fc' },
+  beetle:   { r: 15, hp: 70,  speed: 196, dmg: 26, xp: 7,  color: '#f97316' },
+  phalanx:  { r: 27, hp: 420, speed: 66,  dmg: 22, xp: 13, color: '#38bdf8', shield: 420 },
+  sniper:   { r: 15, hp: 95,  speed: 118, dmg: 24, xp: 11, color: '#e879f9' },
+  burrower: { r: 19, hp: 240, speed: 150, dmg: 24, xp: 12, color: '#b45309' },
   boss:     { r: 62, hp: 2600,speed: 98,  dmg: 36, xp: 120,color: '#ff3b57', shield: 500 },
 };
 let enemyId = 1;
@@ -1089,6 +1097,12 @@ function pickType() {
   if (t > 105) pool.push(['shooter', 8]);
   if (t > 165) pool.push(['warden', 6]);
   if (t > 210) pool.push(['summoner', 4]);
+  if (t > 95) pool.push(['worm', 7]);
+  if (t > 135) pool.push(['wraith', 7]);
+  if (t > 155) pool.push(['beetle', 8]);
+  if (t > 195) pool.push(['phalanx', 5]);
+  if (t > 235) pool.push(['sniper', 5]);
+  if (t > 275) pool.push(['burrower', 6]);
   let total = 0; for (const [, w] of pool) total += w;
   let roll = rand() * total;
   for (const [type, w] of pool) { roll -= w; if (roll <= 0) return type; }
@@ -1506,7 +1520,10 @@ function tryDash() {
   if (!player || player.dead || state !== 'playing') return;
   if (player.dashCd > 0) {
     if (player.dashCharges > 0) player.dashCharges--;
-    else return;
+    else if (player.stuckT > 0.12 || (run.boss && !run.boss.dead &&
+      dist2(player.x, player.y, run.boss.x, run.boss.y) < (run.boss.r + player.r + 26) ** 2)) {
+      // Escape dash: cooldown never traps the hero against boss/ring.
+    } else return;
   }
   let dx = player.moveX, dy = player.moveY;
   const l = Math.hypot(dx, dy);
@@ -1678,13 +1695,15 @@ function addDmgNum(x, y, val, crit) {
   dmgNums.push({ x: x + rr(-8, 8), y: y - 14, val: Math.round(val), crit, life: 0.75 });
 }
 function damageEnemy(e, dmg, kx, ky) {
+  if (e && e.under) { addParticles(e.x, e.y, '#92400e', 3, 120, 0.3, 3.5); return; }
   if (e && e.type === 'boss' && e.phased) { addParticles(e.x, e.y, '#e0e7ff', 3, 140, 0.3, 3.5); return; }
   if (e.dead) return;
   const crit = rand() < stats.crit + (run && run.critT > 0 ? 0.45 : 0);
   let final = crit ? dmg * 3 : dmg;
   if (e.shield > 0) { const absorbed = Math.min(e.shield, final); e.shield -= absorbed; final -= absorbed; if (e.shield<=0) rings.push({x:e.x,y:e.y,r:e.r,maxR:e.r*2.2,life:0.35,color:'#2dd4bf'}); }
   e.hp -= final; e.flash = 0.09; if (run && run.character === 'helios') e.burnT = 2.5; e.stunT = Math.max(e.stunT || 0, 0.28);
-  e.vx += kx || 0; e.vy += ky || 0;
+  const kbMul = e.type === 'phalanx' ? 0.12 : e.type === 'boss' ? 0.25 : 1;
+  e.vx += (kx || 0) * kbMul; e.vy += (ky || 0) * kbMul;
   addDmgNum(e.x, e.y - e.r, final, crit);
   addParticles(e.x, e.y, e.color, crit ? 8 : 3, 170, 0.35, 3.2);
   if (crit && rings.length < 60) rings.push({ x: e.x, y: e.y, r: 4, maxR: e.r * 1.5, life: 0.22, color: '#ff6b81' });
@@ -1723,6 +1742,17 @@ function killEnemy(e) {
   if (run.character === 'pyre' && e.type !== 'boss' && rand() < 0.22) {
     rings.push({ x: e.x, y: e.y, r: 8, maxR: 150, life: 0.35, color: '#f97316' });
     for (const o of enemies) if (!o.dead && o !== e && dist2(e.x, e.y, o.x, o.y) < 150 * 150) o.hp -= 45;
+  }
+  if (e.type === 'worm') { // splitter worm bursts into minis + a baby worm chain
+    for (let i = 0; i < 4; i++) { const m = spawnEnemy('mini', e.x + rr(-26, 26), e.y + rr(-26, 26));
+      m.vx = rr(-240, 240); m.vy = rr(-240, 240); }
+  }
+  if (e.type === 'beetle') { // bomb beetle explosion (fuse or death)
+    rings.push({ x: e.x, y: e.y, r: 10, maxR: 190, life: 0.45, color: '#f97316' });
+    addParticles(e.x, e.y, '#fb923c', 46, 420, 0.6, 4.6); shake = Math.max(shake, 7); AudioSys.nova();
+    if (!player.dead && dist2(player.x, player.y, e.x, e.y) < 175 * 175)
+      hurtPlayer(Math.round(30 * (1 + run.t / 430)), 'slam', true, 'a bomb beetle');
+    for (const o of enemies) if (!o.dead && o !== e && dist2(o.x, o.y, e.x, e.y) < 170 * 170) o.hp -= 60;
   }
   if (e.type === 'splitter') {
     for (let i = 0; i < 3; i++) {
@@ -1896,10 +1926,13 @@ function update(dt) {
 
   // --- Player movement: buttery acceleration + lean ---
   let mx = 0, my = 0;
-  if (keys['a'] || keys['arrowleft']) mx -= 1;
-  if (keys['d'] || keys['arrowright']) mx += 1;
-  if (keys['w'] || keys['arrowup']) my -= 1;
-  if (keys['s'] || keys['arrowdown']) my += 1;
+  const axis = (neg, pos) => {
+    const n = neg.some(k => keys[k]), p = pos.some(k => keys[k]);
+    if (n && p) return Math.max(...pos.map(k => keyAt[k] || 0)) > Math.max(...neg.map(k => keyAt[k] || 0)) ? 1 : -1;
+    return p ? 1 : n ? -1 : 0;
+  };
+  mx = axis(['a', 'arrowleft'], ['d', 'arrowright']);
+  my = axis(['w', 'arrowup'], ['s', 'arrowdown']);
   if (joy.active && (Math.abs(joy.dx) > 0.12 || Math.abs(joy.dy) > 0.12)) { mx = joy.dx; my = joy.dy; }
   const ml = Math.hypot(mx, my);
   if (ml > 1) { mx /= ml; my /= ml; }
@@ -1908,10 +1941,17 @@ function update(dt) {
   const adrenalineMul = run.adrenalineT > 0 ? 1 + (1 - clamp(player.hp / stats.maxHp, 0, 1)) * 0.55 : 1;
   const moveSpeed = stats.speed * (run.cloakT > 0 ? 1.6 : 1) * (run.overclockT > 0 ? 1.35 : 1) * (run.ghostT > 0 ? 1.18 : 1)
     * (run.windT > 0 ? 1.45 : 1) * (run.slipstreamT > 0 ? 1.28 : 1) * adrenalineMul;
+  if (!isFinite(player.vx + player.vy)) { player.vx = 0; player.vy = 0; }
   if (player.dashT > 0) { player.vx = player.dashX * 1020; player.vy = player.dashY * 1020; }
   else {
     player.vx += (mx * moveSpeed - player.vx) * Math.min(1, dt * accel);
     player.vy += (my * moveSpeed - player.vy) * Math.min(1, dt * accel);
+    // Movement guarantee: input always produces real velocity along its
+    // direction — no external force/collision state can pin the hero.
+    if (ml > 0.3 && !player.dead) {
+      const along = player.vx * mx + player.vy * my, minAlong = moveSpeed * 0.62;
+      if (along < minAlong) { player.vx += mx * (minAlong - along); player.vy += my * (minAlong - along); }
+    }
   }
   player.x = clamp(player.x + player.vx * dt, 24, WORLD_W - 24);
   player.y = clamp(player.y + player.vy * dt, 24, WORLD_H - 24);
@@ -1944,11 +1984,15 @@ function update(dt) {
   // including inside the boss arena. Escape direction blends input with
   // "toward arena centre / tangential" so it never phases into the ring.
   {
-    const moved = Math.hypot(player.x - player.lastX, player.y - player.lastY);
-    if (ml > 0.3 && moved < moveSpeed * dt * 0.22 && player.dashT <= 0 && !player.dead) player.stuckT += dt;
-    else player.stuckT = 0;
+    // Net displacement from an anchor over 0.3s — oscillation against the
+    // ring/boss can't fake movement and defeat the failsafe.
+    if (ml > 0.3 && player.dashT <= 0 && !player.dead) {
+      if (player.stuckT === 0) { player.anchorX = player.x; player.anchorY = player.y; }
+      player.stuckT += dt;
+      if (Math.hypot(player.x - player.anchorX, player.y - player.anchorY) > 46) player.stuckT = 0;
+    } else player.stuckT = 0;
     player.lastX = player.x; player.lastY = player.y;
-    if (player.stuckT > 0.4) {
+    if (player.stuckT > 0.3) {
       player.stuckT = 0;
       player.hurtCd = Math.max(player.hurtCd, 0.7);
       let ex = mx, ey = my;
@@ -2243,6 +2287,47 @@ function update(dt) {
         AudioSys.tone(430, 0.12, 'sine', 0.028, 190);
       }
     }
+    // --- v14 crazy enemy behaviors ---
+    if (e.type === 'worm') { const px=-wantY, py=wantX, sw=Math.sin(run.t*6+e.wob)*0.85;
+      wantX+=px*sw; wantY+=py*sw; const l=Math.hypot(wantX,wantY)||1; wantX/=l; wantY/=l; }
+    if (e.type === 'wraith') { // mirror hero movement + blink
+      const pv=Math.hypot(player.vx,player.vy);
+      if (pv>40) { wantX = wantX*0.35 - player.vx/pv*0.9; wantY = wantY*0.35 - player.vy/pv*0.9;
+        const l=Math.hypot(wantX,wantY)||1; wantX/=l; wantY/=l; }
+      e.blinkCd=(e.blinkCd??rr(2,3.4))-enemyDt;
+      if (e.blinkCd<=0 && d>300) { e.blinkCd=rr(2.6,3.8);
+        addParticles(e.x,e.y,e.color,22,260,0.4,4);
+        const a=Math.atan2(dy,dx)+rr(-1.4,1.4);
+        e.x=clamp(player.x-Math.cos(a)*rr(240,340),40,WORLD_W-40);
+        e.y=clamp(player.y-Math.sin(a)*rr(240,340),40,WORLD_H-40); e.vx=e.vy=0; } }
+    if (e.type === 'beetle') { // bomb beetle: fuse near hero, explode
+      if (d<150 && !e.fuseT) e.fuseT=0.55;
+      if (e.fuseT) { e.fuseT-=enemyDt; wantX*=0.25; wantY*=0.25;
+        if (Math.floor(run.t*14)%2===0) addParticles(e.x,e.y-20,'#fde68a',2,120,0.25,3.5);
+        if (e.fuseT<=0 && !e.dead) { e.exploded=true; killEnemy(e); } } }
+    if (e.type === 'phalanx') { // shield wall: slow, buffs nearby allies
+      wantX*=0.8; wantY*=0.8;
+      if (!e.auraCd || run.t>e.auraCd) { e.auraCd=run.t+1;
+        for (const o of enemies) if(!o.dead && o!==e && dist2(o.x,o.y,e.x,e.y)<340*340) o.buffT=1.2; } }
+    if (e.buffT>0) { e.buffT-=enemyDt; wantX*=1.35; wantY*=1.35; }
+    if (e.type === 'sniper') { // keeps range, telegraphed piercing shot
+      if (d<560) { wantX=-wantX; wantY=-wantY; }
+      else if (d>820) { /* approach */ }
+      else { const px=-wantY, py=wantX; wantX=px*0.55; wantY=py*0.55; }
+      e.shootCd-=enemyDt;
+      if (e.shootCd<=0 && d<1050 && !player.dead) { e.shootCd=3.4;
+        telegraphs.push({kind:'beamzone',x:e.x,y:e.y,angle:Math.atan2(dy,dx),len:1050,w:26,t:0.75,max:0.75,
+          dmg:Math.round(26*(1+run.t/420)),color:'#e879f9'}); AudioSys.tone(880,0.15,'square',0.03,440); } }
+    if (e.type === 'burrower') { // dives underground, erupts under hero
+      e.burrowCd=(e.burrowCd??rr(1.5,3))-enemyDt;
+      if (!e.under && e.burrowCd<=0 && d>260) { e.under=true; e.burrowCd=rr(1.6,2.4);
+        addParticles(e.x,e.y,'#b45309',26,300,0.5,4.5); }
+      else if (e.under) { wantX*=2.1; wantY*=2.1;
+        if (Math.random()<0.5) addParticles(e.x,e.y,'#92400e',2,90,0.4,4);
+        if (e.burrowCd<=0 || d<90) { e.under=false; e.burrowCd=rr(2.6,3.8);
+          telegraphs.push({kind:'slam',x:e.x,y:e.y,r:150,t:0.55,max:0.55,
+            dmg:Math.round(30*(1+run.t/430)),color:'#b45309'});
+          addParticles(e.x,e.y,'#f59e0b',40,380,0.6,4.5); shake=Math.max(shake,6); } } }
     if (e.type === 'boss') {
       e.phaseT += enemyDt;
       e.shootCd -= enemyDt; e.beamCd = Math.max(0, (e.beamCd || 0) - enemyDt);
@@ -2802,6 +2887,30 @@ const ENEMY_MAPS = {
     '...KAEEAAEEAAK..','...KAAAAAAAAK...','....KAAKKAAK....','..KKKAAAAAAKKK..',
     '.KAAAKADDAKAAAK.','.KAAK.KDDK.KAAK.','.KKK..KAAK..KKK.','......KAAK......',
     '.....KKK.KKK....','....KAAK.KAAK...','....KKKK.KKKK...'],
+  worm: [ // segmented splitter worm
+    '....KKKK......KKKK....','..KKAAAAKK..KKAAAAKK..','.KAAAAAAAAKKAAAAAAAAK.',
+    '.KAEAAAAAAKAAAAAAAAK..','KAAAAAAAAAAAAAAAAAAK..','.KAAKAAKAAKAAKAAKAK...',
+    '..KKKKKKKKKKKKKKKK....'],
+  wraith: [ // mirror wraith, torn cloak
+    '.....KKKKKK.....','...KKAAAAAAKK...','..KAAAAAAAAAAK..','..KAEKAAAAKEAK..',
+    '..KAAAAAAAAAAK..','...KAAKKKKAAK...','..KAAAAAAAAAAK..','.KAAKAAAAAAKAAK.',
+    '.KAK.KAAAAK.KAK.','..K...KAAK...K..','......KAAK......','.....K.K.K......'],
+  beetle: [ // bomb beetle, fuse + shell
+    '.......KK.......','......KDDK......','.....KDDDDK.....','....KKKKKKKK....',
+    '..KKAAAAAAAAKK..','.KAAKAAAAAAKAAK.','KAAKAAEEAAKAAKAK','KAAAAAAAAAAAAAAK',
+    '.KAAKAAAAAAKAAK.','..KKKAAAAAAKKK..','.KAK.KAAAAK.KAK.','KKK...KKKK...KKK'],
+  phalanx: [ // shield phalanx, tower shield + spear
+    '....KKKKKK....DD','...KAAAAAAK...DD','...KAEAAEAK...DD','....KAAAAK....DD',
+    '..KKKKKKKKKK..DD','.KAAAAAAAAAAK.DD','.KADDAAAADDAK.DD','.KAAAAAAAAAAK.DD',
+    '.KAAKAAAAKAAK.DD','.KAAAAAAAAAAK.DD','..KAAKAAKAAK..DD','..KKK.KK.KKK..DD'],
+  sniper: [ // sniper cultist, long rifle + scope eye
+    '.....KKKK.......','....KAAAAK......','...KAAAAAAK.....','...KAKKKEAK.....',
+    '....KAAAAK..DDD.','...KKAAAAKKDDDDD','..KAAKAAAAK.....','..KAK.KAAK......',
+    '.....KAAAAK.....','....KAAAAAAK....','...KAAK..KAAK...','...KKK....KKK...'],
+  burrower: [ // burrower, drill claws
+    'KK....KKKK....KK','KAAK.KAAAAAAK.KAAK','.KAAKAAAAAAAAKAAK.','..KAAEEAAAAEEAAK..',
+    '...KAAAAAAAAAAK...','....KAAKKKKAAK....','...KAKWKWKWKAK....','..KAAAAAAAAAAAAK..',
+    '.KAAK.KAAAAK.KAAK.','KKK....KKKK....KKK'],
   boss: [ // great demon, 20 wide
     '.KKK..............KKK','.KAAK..KKKKKKKK..KAAK','..KKKKAAAAAAAAKKKK..',
     '....KAAAAAAAAAAAAK....','...KAAAAAAAAAAAAAAK...','...KAAEEEAAAAEEEAAK...',
@@ -2810,12 +2919,77 @@ const ENEMY_MAPS = {
     '.KAAK..KADDDDAK..KAAK.','.KKK...KAAAAAAK...KKK.','.......KAAAAAAK.......',
     '......KKK....KKK......','.....KAAAK..KAAAK.....','.....KKKKK..KKKKK.....'],
 };
+
+const BOSS_MAPS = {
+  beam: [ // VEXALITH: floating obelisk with one giant eye
+    '.......KKKK.......','......KAAAAK......','.....KAAAAAAK.....','....KAAAAAAAAK....',
+    '....KAAKKKKAAK....','...KAAKWWWWKAAK...','...KAKWWEEWWKAK...','...KAKWWWWWWKAK...',
+    '...KAAKWWWWKAAK...','....KAAKKKKAAK....','....KAAAAAAAAK....','...KAAKAAAAKAAK...',
+    '..KAAK.KAAK.KAAK..','.KAAK..KAAK..KAAK.','.KKK...KAAK...KKK.','.......KAAK.......',
+    '......KAAAAK......','.....KKK..KKK.....'],
+  charger: [ // HOLLOW KING: crowned bull skull, huge horns
+    'KKK....KKKKKK....KKK','KAAK..KDDDDDDK..KAAK','.KAAKKDDDDDDDDKKAAK.','..KAAKAAAAAAAAKAAK..',
+    '...KAAAAAAAAAAAAK...','...KAEEAAAAAAEEAK...','....KAAAAAAAAAAK....','....KAAAKKKKAAAK....',
+    '.....KAKWKWKAK......','..KKKAAAAAAAAAAKKK..','.KAAAAKAAAAAAKAAAAK.','.KAAAK.KADDAK.KAAAK.',
+    '.KKK...KAAAAK...KKK.','.......KAAAAK.......','......KAAK.KAAK.....','.....KKKK...KKKK....'],
+  spiral: [ // NYXARA: spiral queen, tentacle crown
+    '.K..K..K.KK.K..K..K.','KAK.KAKKAAKKAK.KAK..','.KAKKAAAAAAAAKAK....','..KAAAAAAAAAAAAK....',
+    '..KAAEEAAAAEEAAK....','..KAAAAAAAAAAAAK....','...KAAAKKKKAAAK.....','..KKAAAAAAAAAAKK....',
+    '.KAAKAAAAAAAAKAAK...','KAAK.KAAAAAAK.KAAK..','KAK..KAAAAAAK..KAK..','.K...KAAKAAK...K....',
+    '....KAAK.KAAK.......','...KAAK...KAAK......','..KKK......KKK......'],
+  slam: [ // OBSIDIAN MAW: rock titan, giant fists, maw mouth
+    'KKKK....KKKKKK....KKKK','KAAAK..KAAAAAAK..KAAAK','KAAAK.KAAAAAAAAK.KAAAK','KKKKK.KAEEAAEEAK.KKKKK',
+    '.....KAAAAAAAAAAK.....','.....KAKKKKKKKKAK.....','.....KAKWKWKWKAK......','....KKAAAAAAAAAAKK.....',
+    '...KAAAAAAAAAAAAAAK....','...KAAAKADDDDAKAAAK....','...KAAAKAAAAAAKAAAK....','....KKK.KAAAAK.KKK.....',
+    '........KAAAAK.........','.......KAAK.KAAK.......','......KKKK...KKKK......'],
+  mirror: [ // SERAPH: six wings, halo, no face
+    'KKK.....DDDD.....KKK','KAAAK..KDDDDDDK.KAAAK','.KAAAK.K......K.KAAAK.','..KAAAK.KKKKKK.KAAAK..',
+    'KKK.KAAKAAAAAAKAAK.KKK','KAAAKKAAAAAAAAAAKKAAAK','.KAAAKAAAAAAAAAAKAAAK.','..KKK.KAAKAAKAAK.KKK..',
+    '......KAAAAAAAAK......','.....KAAKDDDDKAAK.....','.....KAAAAAAAAAAK.....','......KAAKAAKAAK......',
+    '.....KAAK....KAAK.....','....KKK......KKK......'],
+  summoner: [ // KAIZAROTH: portal tyrant, ring horns, staff
+    '.KKK............KKK.','.KAAK..KKKKKK..KAAK.','..KAAKKAAAAAAKKAAK..','...KAAAAAAAAAAAAK...',
+    '...KAEEAAAAAAEEAK...','....KAAAAAAAAAAK....','..KKKAAAKKKKAAAKKK..','.KAAAKAAAAAAAAKAAAK.',
+    '.KAAK.KAADDAAK.KAAK.','.KKK..KAAAAAAK..KKK.','......KAAAAAAK......','.....KAAKAAKAAK.....',
+    '....KAAK....KAAK....','...KKKK......KKKK...'],
+  gravity: [ // MOTHER OF THORNS: thorn tree, root arms
+    'K..K..K.KKKK.K..K..K','KAKKAKKAAAAAAKKAKKAK','.KAKKAAAAAAAAAAKAK..','..KAAAAAAAAAAAAAAK..',
+    '..KAAEEAAAAAAEEAAK..','...KAAAAAAAAAAAAK...','....KAAAKKKKAAAK....','K.KKAAAAAAAAAAAAKK.K',
+    'KAK.KAAKDDDDKAAK.KAK','.K..KAAAAAAAAAAK..K.','....KAAKAAAAKAAK....','...KAAK.KAAK.KAAK...',
+    '..KAAK...KK...KAAK..','.KAAK....KK....KAAK.','KKK......KK......KKK'],
+  eclipse: [ // LAST ECLIPSE: black ring, corona spikes
+    'K...K...KKKK...K...K','.K..K.KKAAAAKK.K..K.','..K.KAAAAAAAAAAK.K..','...KAAAKKKKKKAAAK...',
+    '..KAAK........KAAK..','.KAAK...KKKK...KAAK.','KAAK...KAAAAK...KAAK','KAAK..KAAEEAAK..KAAK',
+    'KAAK...KAAAAK...KAAK','.KAAK...KKKK...KAAK.','..KAAK........KAAK..','...KAAAKKKKKKAAAK...',
+    '..K.KAAAAAAAAAAK.K..','.K..K.KKAAAAKK.K..K.','K...K...KKKK...K...K'],
+  blink: [ // VORATH: hooded knife wraith, twin blades
+    '......KKKKKK......','....KKAAAAAAKK....','...KAAAAAAAAAAK...','...KAAKAAAAKAAK...',
+    '...KAAKEEKEEAAK...','....KAAAAAAAAK....','.....KAKKKKAK.....','..KKKAAAAAAAAKKK..',
+    '.KWWKAAAAAAAAKWWK.','KWWK.KAAAAAAK.KWWK','K.K..KAAKAAK..K.K.','.....KAAAAAAK.....',
+    '....KAAKAAKAAK....','...KAAK.KAAKAAK...','..KKK....KK.KKK...'],
+  zigzag: [ // SABLE SERPENT: coiled serpent head
+    '......KKKKKKKK......','....KKAAAAAAAAKK....','...KAAAAAAAAAAAAK...','..KAAEEAAAAAAEEAAK..',
+    '..KAAAAAAAAAAAAAAK..','...KAAAKKKKKKAAAK...','....KAKWKWKWKAK.....','..KKKAAAAAAAAAAKKK..',
+    '.KAAAAKAAAAAAAAKAAK.','KAAK..KAAAAAAAAK.KAAK','KAK....KKKKKKKK...KAK','.K....KAAAAAAAAK....',
+    '.....KAAKAAKAAK.....','....KAAK....KAAK....','...KKKK......KKKK...'],
+  orbit: [ // ORBITAL WIDOW: spider, 8 legs, orb abdomen
+    'KKK..............KKK','KAAK....KKKK....KAAK','.KAAK..KAAAAK..KAAK.','..KAAKKAAAAAAKKAAK..',
+    'KKK.KAAEEAAEEAAK.KKK','KAAAKAAAAAAAAAAKAAAK','.KAAAKAAKDDKAAKAAAK.','..KKK.KAAAAAAK.KKK..',
+    '.KAAK.KAAAAAAK.KAAK.','KAAK...KAAAAK...KAAK','KAK.....KAAK.....KAK','.K.....KAAAAK.....K.',
+    '......KAAKAAKAAK......','.....KKK.KK.KKK.......'],
+  phase: [ // PHASELESS SAINT: halo, split robe, mask
+    '.....KDDDDDDK.....','....KD......DK....','.....KDDDDDDK.....','......KKKKKK......',
+    '.....KWWWWWWK.....','....KWWKWWKWWK....','....KWWWWWWWWK....','.....KWWKKWWK.....',
+    '...KKKAAAAAAKKK...','..KAAAKAAAAKAAAK..','.KAAK.KADDAK.KAAK.','.KAK..KAAAAK..KAK.',
+    '..K...KAAKAAK...K..','.....KAAK.KAAK.....','....KAAK...KAAK....','...KKK......KKK....'],
+};
 function enemyPxSprite(e, frame, flash) {
   const type = ENEMY_MAPS[e.type] ? e.type : 'chaser';
+  const bossRows = e.type === 'boss' ? (BOSS_MAPS[e.kind] || BOSS_MAPS.beam) : null;
   const expr = (run && run.freezeT > 0) || e.stunT > 0.12 ? 'stun'
     : (e.hp < e.maxHp * 0.35 || e.chargeT > 0 || e.dashT > 0) ? 'rage' : 'idle';
-  const key = 'enemy:' + type + ':' + e.color + ':' + frame + ':' + expr;
-  let rows = ENEMY_MAPS[type];
+  const key = 'enemy:' + (bossRows ? 'boss:' + e.kind : type) + ':' + e.color + ':' + frame + ':' + expr;
+  let rows = bossRows || ENEMY_MAPS[type];
   if (frame % 2) rows = frameB(rows, 2);
   const pal = { K: '#14101f', A: e.color, B: shade(e.color, 0.55),
     W: '#f4f1e6', S: '#e8dcc0', D: '#ffd166',
@@ -3222,14 +3396,14 @@ function render() {
       const og = ctx.createRadialGradient(b.x - 2, b.y - 2, 1, b.x, b.y, 9);
       og.addColorStop(0, '#ffffff'); og.addColorStop(0.4, '#f472b6'); og.addColorStop(1, 'rgba(232,67,147,0.15)');
       ctx.fillStyle = og;
-      ctx.beginPath(); ctx.arc(b.x, b.y, 12, 0, TAU); ctx.fill();
+      ctx.beginPath(); ctx.arc(b.x, b.y, 13, 0, TAU); ctx.fill();
     }
     // Hero bolts: glowing energy streaks
     ctx.save(); ctx.lineCap = 'round';
     for (const b of bullets) {
       const a = Math.atan2(b.vy, b.vx), len = b.mega ? 52 : 38;
       ctx.strokeStyle = b.mega ? 'rgba(192,132,252,0.55)' : 'rgba(255,179,71,0.5)';
-      ctx.lineWidth = b.mega ? 13 : 9;
+      ctx.lineWidth = b.mega ? 15 : 11; // v12 bullet size
       ctx.beginPath(); ctx.moveTo(b.x - Math.cos(a) * len, b.y - Math.sin(a) * len);
       ctx.lineTo(b.x, b.y); ctx.stroke();
       ctx.strokeStyle = '#fff7d6'; ctx.lineWidth = b.mega ? 5 : 3.6;
@@ -3518,11 +3692,17 @@ function drawEdgeIndicators(cx, cy) {
   }
 }
 function drawEnemy(e) {
+  if (e.under) { // burrower mound + dust trail
+    ctx.fillStyle = 'rgba(146,64,14,0.85)';
+    ctx.beginPath(); ctx.ellipse(e.x, e.y + 8, 34, 14, 0, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#f59e0b'; ctx.fillRect(px(e.x - 4), px(e.y - 8), 8, 8);
+    return;
+  }
   const frozen = run.freezeT > 0;
   const moving = Math.hypot(e.vx, e.vy) > 24;
   const frame = moving ? Math.floor(globalT * 7 + e.wob) % 4 : 0;
   const spr = enemyPxSprite(e, frame, e.flash > 0);
-  const size = e.r * 4.6; // v13: smaller entities, much more space visible
+  const size = e.r * 5.4; // v12 world size restored (zoom only changed)
   const ph = globalT * (moving ? 9 : 2.6) + e.wob;
   const bob = moving ? -Math.abs(Math.sin(ph)) * size * 0.07 : Math.sin(ph) * size * 0.025;
   const squash = moving ? Math.sin(ph * 2) * 0.09 : Math.sin(ph) * 0.035;
@@ -3622,7 +3802,7 @@ function drawPlayer() {
   if (player.dashT > 0) { // dash ghost trail: fading hero sprites
     for (let i = 1; i <= 4; i++) {
       ctx.globalAlpha = 0.34 - i * 0.07;
-      drawPx(spr, -player.dashX * i * 38, bob - player.dashY * i * 38, 220, 192, face < 0);
+      drawPx(spr, -player.dashX * i * 34, bob - player.dashY * i * 34, 176, 154, face < 0);
     }
     ctx.globalAlpha = run.cloakT > 0 ? 0.38 : 1;
   }
@@ -3642,7 +3822,7 @@ function drawPlayer() {
   ctx.fillStyle = hero.accent;
   for (let i = 0; i < 4; i++)
     ctx.fillRect(-40 - i * 13 + wind * (i / 4), -52 + i * 6 + Math.sin(globalT * 15 + i) * 7, 14, 9);
-  ctx.drawImage(spr, -110, -96, 220, 192);
+  ctx.drawImage(spr, -88, -77, 176, 154);
   // blinking eyes + expression (pixel overlays on the face)
   const eyeBlink = (globalT % 3.4) < 0.13;
   if (eyeBlink) { ctx.fillStyle = '#f2c79b'; ctx.fillRect(-27, -42, 13, 11); ctx.fillRect(14, -42, 13, 11);
