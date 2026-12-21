@@ -70,23 +70,30 @@ the single-file `VOIDBORN-play.html` playtest build, or serve the folder:
 
 ## Features
 
+- **Ultra-wide camera:** ~4000x2250 world units visible, so the horde
+  is seen approaching from far across the arena.
+- **12 spells** from pickups + level-up cards, incl. radial bullet
+  spells: Radial Barrage, Spiral Nova, Crossfire and Bullet Halo.
+- **Fair damage:** per-hit and rolling-window caps plus i-frames after
+  every landed hit; the end screen names what felled you.
+
 - **Endless:** elites every 75s, sudden warned waves, and a **boss arena**
   every 2:30 — the ring seals, the horde is cleared, and you duel the boss
   alone. Each boss is a distinct fight: VEXALITH (sweeping beam + cross
   zones), THE HOLLOW KING (royal charges), NYXARA (spiral queen),
   OBSIDIAN MAW (slam titan), SERAPH OF RUIN (mirror clones), KAIZAROTH
   (portal summons), MOTHER OF THORNS (gravity pull + thorn lines) and
-  THE LAST ECLIPSE (darkness arena). Red telegraphs resolve into real
+  THE LAST ECLIPSE (darkness arena), VORATH THE UNSEEN (teleport blink + fake-out charges), SABLE SERPENT (zigzag venom), ORBITAL WIDOW (orbit strafe) and PHASELESS SAINT (phase-shift immunity). Red telegraphs resolve into real
   damage zones — leave the marked area. Phase 3 enrages every boss.
 - **12 heroes** (not ships), each with a distinct sprite, stat
   profile (SPD/ARM/DMG/MAG) and a unique **E-key power**: VESSEL, LANCER,
   AEGIS, HELIOS, WRAITH, HORNET, PYRE, GLACIA, TEMPEST, UMBRA, ORACLE,
   ECLIPSE. Most are long-term unlocks: 5,000-100,000 coins or hard
   achievements (survival, boss kills, kill/sector milestones).
-- **18 power-ups**: Magnet Vacuum, Treasure Chest, Void Bomb, Full Heart
-  and Overclock drop free; Double Damage, Invincible, Time Stop, Clone,
+- **22 power-ups**: Magnet Vacuum, Treasure Chest, Void Bomb, Full Heart,
+  Overclock and Wind Boots drop free; Double Damage, Invincible, Time Stop, Clone,
   Holy Nova, Freeze Nova, Meteor Rain, Lightning Chain, Black Hole,
-  Healing Aura, Thorn Armor, Ghost Dash and Coin Storm are permanent
+  Healing Aura, Thorn Armor, Ghost Dash, Coin Storm, Adrenaline, Warp Charges and Slipstream are permanent
   coin unlocks (4,000-9,000) in the Shop drop pool.
 - **Rewards:** coins from kills, sector bonuses, bosses/elites, chests,
   survival time, daily quests (3/day), achievement coin rewards and a
