@@ -319,3 +319,12 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 .secondary-row .big-btn { padding:7px 6px; font-size:12px; }
 #menu-meta { margin-top:4px; font-size:12px; }
 #volume-row { margin-top:2px; } .controls-line{margin-top:2px;font-size:10.5px}
+
+.hero-passive{display:block;font-size:10px;color:#7ef0d4;line-height:1.25;margin:2px 0}
+.hero-desc{font-style:italic}
+
+#hero-detail{font-size:12px;line-height:1.45;color:#e8e2ff;background:#120e26;border:3px solid #45455c;padding:6px 10px;margin-bottom:6px;text-align:center}
+#hero-detail i{color:#ffd166}
+.hero-preview{width:46px;height:28px}
+
+.hero-preview{width:52px;height:39px}
