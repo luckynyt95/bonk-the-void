@@ -1,4 +1,4 @@
-# VOIDBORN
+# VOIDHERO
 
 Endless arena-survivor roguelike for web game portals. Weapons
 auto-fire; you position, collect XP gems, evolve your build, and survive
@@ -53,7 +53,7 @@ no red rectangles.
 ## Play locally
 
 Open `index.html` in any modern browser (works from `file://`), or open
-the single-file `VOIDBORN-play.html` playtest build, or serve the folder:
+the single-file `VOIDHERO-play.html` playtest build, or serve the folder:
 `npx serve .` / `python3 -m http.server`.
 
 ## Controls
@@ -127,9 +127,9 @@ the single-file `VOIDBORN-play.html` playtest build, or serve the folder:
 
 ## Packaging
 
-- `voidborn-crazygames.zip` — portal upload build (game files at zip root).
-- `voidborn-itch.zip` — itch.io HTML5 upload build.
-- `VOIDBORN-play.html` — single-file playtest (CrazyGames SDK stripped).
+- `voidhero-crazygames.zip` — portal upload build (game files at zip root).
+- `voidhero-itch.zip` — itch.io HTML5 upload build.
+- `VOIDHERO-play.html` — single-file playtest (CrazyGames SDK stripped).
   Do not submit this file to portals.
 - PWA: `manifest.webmanifest` + `sw.js` + icons (offline app shell;
   service worker does not register inside portal iframes).

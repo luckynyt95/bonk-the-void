@@ -1,5 +1,5 @@
 'use strict';
-/* VOIDBORN — endless arena roguelike. Original code, canvas art, WebAudio sound. */
+/* VOIDHERO — endless arena roguelike. Original code, canvas art, WebAudio sound. */
 
 // ---------------- Constants & helpers ----------------
 const W = 1280, H = 720;                   // logical resolution (16:9)
@@ -15,7 +15,7 @@ const TAU = Math.PI * 2;
 
 // ---- Platform leaderboard config (fill in after portal approval) ----
 // CrazyGames leaderboards are invite-only and enabled per game. If/when
-// VOIDBORN is invited: Developer Portal -> your game -> Leaderboard tab ->
+// VOIDHERO is invited: Developer Portal -> your game -> Leaderboard tab ->
 // copy the leaderboard encryption key and paste it here. Empty = local
 // board only, nothing is submitted. Never invent a key.
 const CG_LEADERBOARD_KEY = '';
@@ -456,7 +456,7 @@ const AudioSys = {
     this.musicOn = true;
   },
   playStep(step, def, mode, stepDur, delay) { delay = delay || 0;
-    // Original layered chiptune-metal composed for VOIDBORN (no samples):
+    // Original layered chiptune-metal composed for VOIDHERO (no samples):
     // 8-bar chord progression, memorable square lead hook, triangle pad
     // chords, gallop bass, noise drums. Intensity adds hats/arp/harmony;
     // boss variant darkens progression and doubles the kick.
@@ -3791,7 +3791,7 @@ function menuLbRowsHtml(rows, emptyMsg) {
 function renderMenuLeaderboard() {
   const seq = ++menuLbSeq;
   const title = $('menu-lb-title'), note = $('menu-lb-note'), box = $('menu-lb-rows');
-  title.textContent = 'GLOBAL LEADERBOARD';
+  title.textContent = 'VOIDHERO LEADERBOARD';
   note.textContent = 'Top players worldwide — loading…';
   box.innerHTML = '<div class="menu-lb-empty">Loading global scores…</div>';
   GlobalBoard.fetchTop(false).then(data => {
