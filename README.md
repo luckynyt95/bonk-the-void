@@ -39,6 +39,17 @@ WebAudio (original chiptune-metal). Total game size well under 1 MB.
   Ember Crown → Shattered Halo → Crimson Eclipse → Abyssal Choir →
   Gilded Ruin → Event Horizon → Eternal Void.
 
+## Spells
+
+8 auto-cast spells (Fireball Barrage, Frost Nova, Lightning Storm,
+Arcane Missiles, Poison Cloud, Holy Lance, Meteor Call, Shadow Blades).
+Spell orbs drop in the world (also from elites/bosses); level-up cards
+can learn/upgrade spells to level 5, where each evolves (Inferno
+Barrage, Godstorm, Extinction Event…). Max 5 spells per run; HUD shows
+icons, cooldowns and level pips. Enemy attacks use glowing beams with
+charging orbs, rune-circle slams, shockwave rings and meteor shadows —
+no red rectangles.
+
 ## Play locally
 
 Open `index.html` in any modern browser (works from `file://`), or open
@@ -123,3 +134,44 @@ the single-file `VOIDBORN-play.html` playtest build, or serve the folder:
 - Per-platform submission checklists: `SUBMISSION.md`.
 
 The game is not submitted to or approved by any portal yet.
+
+
+## Leaderboard mechanism + Firestore rules
+
+One entry per player: the document ID in `scores` is the player's
+`playerId`, and the client only PATCHes when a run beats the stored best
+(it fetches its own doc first). The daily board is a separate collection
+`daily_YYYY-MM-DD`, also one doc per player. The hero board filters the
+best entries client-side. Publish these rules in Firebase Console →
+Firestore → Rules (project `voidborn-game-4d3ee`):
+
+```
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function validScore(d) {
+      return d.score is number && d.score >= 0 && d.score <= 10000000
+        && d.name is string && d.name.size() <= 16
+        && d.playerId is string && d.playerId.size() <= 64;
+    }
+    match /scores/{playerId} {
+      allow read: if true;
+      allow create, update: if validScore(request.resource.data)
+        && request.resource.data.playerId == playerId;
+      allow delete: if false;
+    }
+    match /{daily}/{playerId} {
+      allow read: if daily.matches('daily_[0-9-]+');
+      allow create, update: if daily.matches('daily_[0-9-]+')
+        && validScore(request.resource.data)
+        && request.resource.data.playerId == playerId;
+      allow delete: if false;
+    }
+  }
+}
+```
+
+Note: guest identity is device-local (no account), so rules can enforce
+doc/field consistency and score bounds, not true ownership. After
+publishing, delete legacy duplicate docs in `scores` once so the board
+starts clean.

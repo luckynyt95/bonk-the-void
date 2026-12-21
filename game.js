@@ -295,6 +295,18 @@ const POWERUPS = {
   ghostdash:{ icon: '♞', name: 'GHOST DASH!', color: '#e9d5ff', w: 0.75, cost: 6000, desc:'Phantom speed and damaging trail, 8s' },
   coinstorm:{ icon: '◍', name: 'COIN STORM!', color: '#ffd166', w: 0.7, cost: 7500, desc:'Coins rain and gems vacuum, 10s' },
 };
+// ---------------- Spells (run build: pickups + level-up cards) ----------------
+const SPELLS = {
+  fireball:  { icon:'🔥', name:'FIREBALL BARRAGE', color:'#fb923c', cd:5.5, evo:'INFERNO BARRAGE', desc:'Explosive fireballs seek the horde' },
+  frostnova: { icon:'❄️', name:'FROST NOVA', color:'#a5f3fc', cd:7, evo:'ABSOLUTE WINTER', desc:'Freezing nova around you' },
+  lightning: { icon:'⚡', name:'LIGHTNING STORM', color:'#fde047', cd:6, evo:'GODSTORM', desc:'Lightning chains across enemies' },
+  missiles:  { icon:'✨', name:'ARCANE MISSILES', color:'#c084fc', cd:4.5, evo:'STARFALL MISSILES', desc:'Homing arcane missiles' },
+  poison:    { icon:'☠️', name:'POISON CLOUD', color:'#84cc16', cd:8, evo:'PLAGUE NEBULA', desc:'Toxic cloud melts and slows' },
+  holylance: { icon:'✝️', name:'HOLY LANCE', color:'#ffe9a8', cd:6.5, evo:'SERAPH LANCE', desc:'Piercing lance of light' },
+  meteor:    { icon:'☄️', name:'METEOR CALL', color:'#f97316', cd:8.5, evo:'EXTINCTION EVENT', desc:'Meteors crash on enemies' },
+  shadow:    { icon:'🗡️', name:'SHADOW BLADES', color:'#a78bfa', cd:5, evo:'THOUSAND BLADES', desc:'Radial shadow blades' },
+};
+const MAX_SPELLS = 5;
 const powerUnlocked = id => !POWERUPS[id] || !POWERUPS[id].cost || !!(meta.powerUnlocks && meta.powerUnlocks[id]);
 
 // ---------------- Audio: viby generative music + soothing SFX ----------------
@@ -634,9 +646,22 @@ const GlobalBoard = {
   // entries stay queued and retry on next launch / menu / retry button.
   enqueue(entry) {
     if (!entry || !scoreSane(entry.score)) return entry;
-    const q = this.queue();
-    if (!q.some(e => e.id === entry.id)) { q.push(entry); this.saveQueue(q); }
+    let q = this.queue();
+    const pid = String(entry.playerId || identity().playerId);
+    const existing = q.find(e => String(e.playerId || '') === pid);
+    if (existing && existing.score >= entry.score) return entry; // best already queued
+    q = q.filter(e => String(e.playerId || '') !== pid);
+    q.push(entry); this.saveQueue(q);
     return entry;
+  },
+  docIdFor(entry) {
+    const raw = String((entry && entry.playerId) || identity().playerId || '');
+    const clean = raw.replace(/[^A-Za-z0-9_-]/g, '').slice(0, 64);
+    return clean || ('p' + hashStr(raw || 'voidborn').toString(16));
+  },
+  dailyCollection(entry) {
+    const d = (entry && entry.dailySeed) || todaySeed();
+    return 'daily_' + String(d).replace(/[^0-9-]/g, '');
   },
   dequeue(id) { this.saveQueue(this.queue().filter(e => e.id !== id)); },
   fieldsFor(entry) {
@@ -657,21 +682,45 @@ const GlobalBoard = {
       date: { stringValue: entry.date || new Date().toISOString() },
     };
   },
+  async fetchOwn(collection, docId) {
+    const res = await fetch(this.base() + '/' + collection + '/' +
+      encodeURIComponent(docId) + '?key=' + encodeURIComponent(FIREBASE_CONFIG.apiKey));
+    if (res && res.status === 404) return null;
+    if (!res || !res.ok) throw new Error('HTTP ' + (res ? res.status : '?'));
+    const j = await res.json();
+    const f = j && j.fields;
+    if (!f) return null;
+    return { score: Number((f.score && (f.score.integerValue ?? f.score.doubleValue)) || 0) };
+  },
+  async upsertBest(entry, collection) {
+    // ONE entry per player: doc ID = playerId. Only overwrite when the
+    // new score beats the stored best.
+    const docId = this.docIdFor(entry);
+    const own = await this.fetchOwn(collection, docId);
+    if (own && own.score >= entry.score) return { ok: true, kept: true, best: own.score };
+    const fields = this.fieldsFor(entry);
+    const mask = Object.keys(fields).map(k => 'updateMask.fieldPaths=' + encodeURIComponent(k)).join('&');
+    const res = await fetch(this.base() + '/' + collection + '/' +
+      encodeURIComponent(docId) + '?key=' + encodeURIComponent(FIREBASE_CONFIG.apiKey) + '&' + mask, {
+      method: 'PATCH', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ fields }),
+    });
+    if (res && res.ok) return { ok: true, kept: false, best: entry.score };
+    let msg = 'HTTP ' + (res ? res.status : '?');
+    try { const j = await res.json(); if (j && j.error && j.error.message) msg += ' ' + j.error.message; } catch (e) {}
+    throw new Error(msg);
+  },
   async submitNow(entry) {
     if (!globalBoardConfigured()) return { ok: false, error: 'Leaderboard not configured' };
     try {
-      const res = await fetch(this.base() + '/scores?key=' +
-        encodeURIComponent(FIREBASE_CONFIG.apiKey), {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ fields: this.fieldsFor(entry) }),
-      });
-      if (res && res.ok) { this.cacheTs = 0; this.lastError = ''; return { ok: true }; }
-      let msg = 'HTTP ' + (res ? res.status : '?');
-      try { const j = await res.json(); if (j && j.error && j.error.message) msg += ' ' + j.error.message; } catch (e) {}
-      this.lastError = msg;
-      return { ok: false, error: msg };
+      const all = await this.upsertBest(entry, 'scores');
+      let daily = { ok: true };
+      try { daily = await this.upsertBest(entry, this.dailyCollection(entry)); }
+      catch (e) { daily = { ok: false, error: String(e && e.message || e) }; }
+      this.cacheTs = 0; this.lastError = daily.ok ? '' : daily.error;
+      return { ok: true, kept: all.kept, best: all.best, dailyOk: daily.ok };
     } catch (e) {
-      this.lastError = 'Network error (offline?)';
+      this.lastError = (e && e.message) ? e.message : 'Network error (offline?)';
       return { ok: false, error: this.lastError };
     }
   },
@@ -726,17 +775,29 @@ const GlobalBoard = {
     if (!res || !res.ok) throw new Error('firestore query failed ' + (res ? res.status : ''));
     return this.parseDocs(await res.json());
   },
+  dedupe(rows) {
+    // Safety net for legacy duplicate docs: one row per player, best score.
+    const byPlayer = new Map();
+    for (const r of rows) {
+      const key = r.playerId || r.docId || r.name;
+      const prev = byPlayer.get(key);
+      if (!prev || r.score > prev.score) byPlayer.set(key, r);
+    }
+    return [...byPlayer.values()].sort((a, b) => b.score - a.score);
+  },
   async query(dailyOnly) {
-    // Daily: equality filter only (no orderBy) so Firestore needs no
-    // composite index; sort + trim client-side.
-    const rows = dailyOnly
-      ? await this.runQuery({ from: [{ collectionId: 'scores' }],
-          where: { fieldFilter: { field: { fieldPath: 'dailySeed' }, op: 'EQUAL',
-                     value: { stringValue: todaySeed() } } }, limit: 100 })
-      : await this.runQuery({ from: [{ collectionId: 'scores' }],
-          orderBy: [{ field: { fieldPath: 'score' }, direction: 'DESCENDING' }], limit: 100 });
-    rows.sort((a, b) => b.score - a.score);
-    return rows;
+    // Daily board lives in its own collection (daily_YYYY-MM-DD), one doc
+    // per player; hero board filters these best entries client-side.
+    const collection = dailyOnly ? this.dailyCollection(null) : 'scores';
+    let rows = [];
+    try {
+      rows = await this.runQuery({ from: [{ collectionId: collection }],
+        orderBy: [{ field: { fieldPath: 'score' }, direction: 'DESCENDING' }], limit: 100 });
+    } catch (e) {
+      if (!dailyOnly) throw e;
+      rows = []; // today's daily collection may not exist yet
+    }
+    return this.dedupe(rows);
   },
   async fetchTop(force) {
     if (!globalBoardConfigured()) return null;
@@ -829,7 +890,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && sta
 
 // ---------------- Game state ----------------
 let state = 'menu'; // menu | playing | levelup | paused | dying | end
-let player, stats, enemies, bullets, ebullets, gems, particles, dmgNums, zaps, rings, powerups, telegraphs, bubbles;
+let player, stats, enemies, bullets, ebullets, gems, particles, dmgNums, zaps, rings, powerups, telegraphs, bubbles, spellPickups, poisonClouds, lanceFx;
 let cam = { x: WORLD_W / 2, y: WORLD_H / 2 }, shake = 0, hitFlash = 0, globalT = 0, pulseT = 0;
 let run = null, pendingLevels = 0, currentCards = [], toastTimer = null, subtoastTimer = null;
 // Layered void scenery (generated once, tinted per tier at draw time)
@@ -882,7 +943,7 @@ function startRun(daily) {
     orbitAngle: 0, zapCd: 2, novaCd: 3, dead: false, trail: [], dashCd: 0, dashT: 0, dashX: 1, dashY: 0, moveX: 1, moveY: 0, abilityCd: 0, dashCharges: 0, stuckT: 0, lastX: WORLD_W / 2, lastY: WORLD_H / 2,
   };
   enemies = []; bullets = []; ebullets = []; gems = []; particles = [];
-  dmgNums = []; zaps = []; rings = []; powerups = []; telegraphs = []; bubbles = [];
+  dmgNums = []; zaps = []; rings = []; powerups = []; telegraphs = []; bubbles = []; spellPickups = []; poisonClouds = []; lanceFx = [];
   run = {
     t: 0, kills: 0, coins: 0, spawnCd: 0.6,
     eliteAt: 75, eliteCount: 0, bossAt: BOSS_EVERY, bossCount: 0, bossesBonked: 0, boss: null,
@@ -895,6 +956,7 @@ function startRun(daily) {
     waveCd: 52, pendingWave: null, waveCount: 0, mutator2: null, arena: null,
     overclockT: 0, tauntCd: 14, bossPhase: 0, submitted: false, rewards:{}, bonusCoins:0,
     meteorT:0, meteorCd:0, stormT:0, stormCd:0, auraT:0, thornT:0, ghostT:0, coinStormT:0, coinStormCd:0, critT:0,
+    spells:{}, spellDropCd: 26,
   };
   pendingLevels = 0; shake = 0; hitFlash = 0; pulseT = 0.35;
   cam.x = player.x; cam.y = player.y;
@@ -1103,6 +1165,8 @@ function director(dt) {
     run.powerCd = rr(20, 30); // fewer, stronger drops
     dropPowerup();
   }
+  run.spellDropCd -= dt;
+  if (run.spellDropCd <= 0) { run.spellDropCd = rr(34, 52); dropSpell(); }
 }
 function dropPowerup(x, y, forcedType) {
   let type = forcedType;
@@ -1121,6 +1185,131 @@ function dropPowerup(x, y, forcedType) {
     y: y !== undefined ? y : clamp(player.y + Math.sin(a) * d, 40, WORLD_H - 40),
     t: rr(0, TAU), life: 26,
   });
+}
+function dropSpell(x, y, forced) {
+  const ids = Object.keys(SPELLS);
+  const id = forced || ids[Math.floor(rand() * ids.length)];
+  const a = rr(0, TAU), d = rr(200, 560);
+  spellPickups.push({ spell: id,
+    x: x !== undefined ? x : clamp(player.x + Math.cos(a) * d, 40, WORLD_W - 40),
+    y: y !== undefined ? y : clamp(player.y + Math.sin(a) * d, 40, WORLD_H - 40),
+    t: rr(0, TAU), life: 34 });
+}
+function grantSpell(id, silent) {
+  const def = SPELLS[id]; if (!def) return false;
+  const owned = run.spells[id];
+  if (owned && owned.lvl < 5) {
+    owned.lvl++; owned.cd = Math.min(owned.cd, 0.4);
+    if (!silent) { toast(def.icon + ' ' + (owned.lvl >= 5 ? def.evo : def.name + ' LV ' + owned.lvl), def.color);
+      if (owned.lvl >= 5) subtoast('SPELL EVOLVED — ' + def.evo); }
+    return true;
+  }
+  if (!owned && Object.keys(run.spells).length < MAX_SPELLS) {
+    run.spells[id] = { lvl: 1, cd: 0.5 };
+    if (!silent) toast(def.icon + ' SPELL LEARNED — ' + def.name, def.color);
+    return true;
+  }
+  // Full build / maxed: cast it now at full power + coins, never a dead pickup.
+  castSpell(id, 5);
+  addCoins(80, 'chest');
+  if (!silent) toast(def.icon + ' ' + def.evo + ' UNLEASHED +80', def.color);
+  return false;
+}
+function castSpell(id, lvl) {
+  const def = SPELLS[id], evo = lvl >= 5, mul = 1 + (lvl - 1) * 0.55;
+  const base = effDmg();
+  if (id === 'fireball') {
+    const n = 3 + lvl + (evo ? 5 : 0);
+    for (let i = 0; i < n; i++) { const t = nearestEnemy(player.x, player.y, 980);
+      const a = t ? Math.atan2(t.y - player.y, t.x - player.x) + rr(-0.55, 0.55) : rr(0, TAU);
+      bullets.push({ x: player.x, y: player.y, vx: Math.cos(a) * 560, vy: Math.sin(a) * 560, life: 1.7,
+        pierce: 0, hit: [], dmg: base * 2.4 * mul, mega: true, hue: 0.08, spell:'fire', splash: 92 + lvl * 14 }); }
+    AudioSys.nova();
+  } else if (id === 'frostnova') {
+    const R = 240 + lvl * 45 + (evo ? 140 : 0);
+    rings.push({ x: player.x, y: player.y, r: 14, maxR: R, life: 0.6, color: def.color });
+    rings.push({ x: player.x, y: player.y, r: 10, maxR: R * 0.65, life: 0.5, color: '#ffffff' });
+    for (const e of enemies) if (!e.dead && dist2(player.x, player.y, e.x, e.y) < (R + e.r) ** 2) {
+      e.stunT = Math.max(e.stunT, e.type === 'boss' ? 0.5 : 1 + lvl * 0.35);
+      damageEnemy(e, base * 2.8 * mul, 0, 0); }
+    AudioSys.freezeSnd();
+  } else if (id === 'lightning') {
+    let from = { x: player.x, y: player.y }; const hit = new Set();
+    const chains = 5 + lvl * 2 + (evo ? 8 : 0);
+    for (let i = 0; i < chains; i++) { let best = null, bd = 460 * 460;
+      for (const e of enemies) { if (e.dead || hit.has(e.id)) continue;
+        const d = dist2(from.x, from.y, e.x, e.y); if (d < bd) { bd = d; best = e; } }
+      if (!best) break;
+      hit.add(best.id); zaps.push({ x1: from.x, y1: from.y, x2: best.x, y2: best.y, life: 0.22 });
+      damageEnemy(best, base * 3 * mul, 0, 0); from = best; }
+    if (hit.size) AudioSys.zap();
+  } else if (id === 'missiles') {
+    const n = 4 + lvl * 2 + (evo ? 8 : 0);
+    for (let i = 0; i < n; i++) { const a = rr(0, TAU);
+      bullets.push({ x: player.x, y: player.y, vx: Math.cos(a) * 420, vy: Math.sin(a) * 420, life: 2.4,
+        pierce: evo ? 1 : 0, hit: [], dmg: base * 1.7 * mul, mega: false, hue: 0.75, spell:'arcane', homing: 5.2 }); }
+    AudioSys.powerup();
+  } else if (id === 'poison') {
+    const t = nearestEnemy(player.x, player.y, 900);
+    poisonClouds.push({ x: t ? t.x : player.x, y: t ? t.y : player.y,
+      r: 150 + lvl * 28 + (evo ? 90 : 0), t: 4 + lvl * 0.7, dps: base * 1.5 * mul });
+    if (evo) poisonClouds.push({ x: player.x, y: player.y, r: 190, t: 5, dps: base * 1.5 * mul });
+    AudioSys.nova();
+  } else if (id === 'holylance') {
+    const t = nearestEnemy(player.x, player.y, 1100);
+    const a0 = t ? Math.atan2(t.y - player.y, t.x - player.x) : player.angle;
+    const lances = evo ? 3 : 1;
+    for (let li = 0; li < lances; li++) { const a = a0 + (li - (lances - 1) / 2) * 0.22;
+      const lx = Math.cos(a), ly = Math.sin(a);
+      lanceFx.push({ x: player.x, y: player.y, angle: a, len: 980, life: 0.32, color: def.color });
+      for (const e of enemies) { if (e.dead) continue;
+        const ex = e.x - player.x, ey = e.y - player.y, along = ex * lx + ey * ly;
+        if (along > 0 && along < 980 && Math.abs(ex * -ly + ey * lx) < e.r + 30 + lvl * 5)
+          damageEnemy(e, base * 5 * mul, lx * 260, ly * 260); } }
+    AudioSys.zap(); shake = Math.max(shake, 5);
+  } else if (id === 'meteor') {
+    const n = 3 + lvl + (evo ? 6 : 0);
+    for (let i = 0; i < n; i++) { const t = nearestEnemy(player.x + rr(-500,500), player.y + rr(-380,380), 700);
+      const mx = t ? t.x + rr(-60,60) : player.x + rr(-520,520), my = t ? t.y + rr(-60,60) : player.y + rr(-380,380);
+      telegraphs.push({ kind:'meteor', x:mx, y:my, r:105 + lvl * 12, t:0.6 + i * 0.09, max:0.6 + i * 0.09,
+        dmg: base * 4.2 * mul + 60, color:'#fb923c' }); }
+  } else if (id === 'shadow') {
+    const n = 10 + lvl * 4 + (evo ? 18 : 0), a0 = rr(0, TAU);
+    for (let i = 0; i < n; i++) { const a = a0 + i / n * TAU;
+      bullets.push({ x: player.x, y: player.y, vx: Math.cos(a) * 780, vy: Math.sin(a) * 780, life: 0.85,
+        pierce: 2 + lvl, hit: [], dmg: base * 1.9 * mul, mega: false, hue: 0.8, spell:'shadow' }); }
+    AudioSys.dash();
+  }
+  addParticles(player.x, player.y, def.color, evo ? 42 : 20, 300, 0.55, 4);
+}
+function updateSpells(dt) {
+  if (!run.spells || player.dead) return;
+  for (const id of Object.keys(run.spells)) {
+    const sp = run.spells[id];
+    sp.cd -= dt;
+    if (sp.cd <= 0) {
+      const def = SPELLS[id];
+      sp.cd = def.cd * (sp.lvl >= 5 ? 0.72 : 1 - (sp.lvl - 1) * 0.06);
+      castSpell(id, sp.lvl);
+    }
+  }
+  for (const c of poisonClouds) {
+    c.t -= dt;
+    for (const e of enemies) if (!e.dead && dist2(e.x, e.y, c.x, c.y) < (c.r + e.r) ** 2) {
+      e.stunT = Math.max(e.stunT, 0.12); damageEnemy(e, c.dps * dt, 0, 0); }
+    if (Math.random() < 0.6) addParticles(c.x + rr(-c.r, c.r) * 0.8, c.y + rr(-c.r, c.r) * 0.6, '#84cc16', 1, 45, 0.8, 5);
+  }
+  compact(poisonClouds, c => c.t > 0);
+  for (const l of lanceFx) l.life -= dt;
+  compact(lanceFx, l => l.life > 0);
+  for (const p of spellPickups) {
+    p.t += dt * 3; p.life -= dt;
+    if (!player.dead && dist2(p.x, p.y, player.x, player.y) < (player.r + 34) ** 2) {
+      p.got = true; grantSpell(p.spell); AudioSys.powerup();
+      rings.push({ x: p.x, y: p.y, r: 8, maxR: 150, life: 0.5, color: SPELLS[p.spell].color });
+    }
+  }
+  compact(spellPickups, p => !p.got && p.life > 0);
 }
 function applyPowerup(p) {
   const def = POWERUPS[p.type];
@@ -1456,6 +1645,7 @@ function killEnemy(e) {
     AudioSys.bonk();
     shake = Math.max(shake, 7);
     if (rand() < 0.6) dropPowerup(e.x, e.y);
+    if (rand() < 0.55) dropSpell(e.x + 70, e.y);
   }
   if (e.type === 'boss') {
     run.bossesBonked++; meta.bossesTotal=(meta.bossesTotal||0)+1; if(!meta.unlocked.aegis){meta.unlocked.aegis=true; subtoast('AEGIS UNLOCKED');} saveMeta();
@@ -1468,6 +1658,7 @@ function killEnemy(e) {
     shake = 15;
     player.hp = Math.min(stats.maxHp, player.hp + 40);
     dropPowerup(e.x, e.y); // guaranteed drop
+    dropSpell(e.x - 80, e.y); // boss spell reward
     if (run.arena) {
       run.arena = null;
       addCoins(120, 'boss');
@@ -1830,6 +2021,7 @@ function update(dt) {
       addParticles(run.gravityX + rr(-150, 150), run.gravityY + rr(-150, 150), '#5b5bd6', 2, 130, 0.4, 3.4);
   }
 
+  updateSpells(dt);
   // --- Timed power-up / hero effects ---
   if (run.meteorT > 0 && !player.dead) {
     run.meteorCd -= dt;
@@ -1870,6 +2062,12 @@ function update(dt) {
   }
   // --- Bullets (spatial grid collision) ---
   for (const b of bullets) {
+    if (b.homing) { const t = nearestEnemy(b.x, b.y, 720);
+      if (t) { const a = Math.atan2(t.y - b.y, t.x - b.x), sp = Math.hypot(b.vx, b.vy) || 420;
+        const ca = Math.atan2(b.vy, b.vx); let da = a - ca;
+        while (da > Math.PI) da -= TAU; while (da < -Math.PI) da += TAU;
+        const na = ca + clamp(da, -b.homing * dt, b.homing * dt);
+        b.vx = Math.cos(na) * sp; b.vy = Math.sin(na) * sp; } }
     b.x += b.vx * dt; b.y += b.vy * dt; b.life -= dt;
     if (Math.random() < (b.mega ? 0.45 : 0.16))
       addParticles(b.x, b.y, b.mega ? '#c084fc' : '#ffd166', 1, 26, 0.26, b.mega ? 4.6 : 2.8);
@@ -1882,6 +2080,10 @@ function update(dt) {
         b.hit.push(e.id);
         const ka = Math.atan2(b.vy, b.vx);
         damageEnemy(e, b.dmg, Math.cos(ka) * (b.mega ? 150 : 60), Math.sin(ka) * (b.mega ? 150 : 60));
+        if (b.splash) { rings.push({ x: b.x, y: b.y, r: 8, maxR: b.splash, life: 0.35, color: '#fb923c' });
+          addParticles(b.x, b.y, '#fb923c', 18, 300, 0.45, 4);
+          for (const o of enemies) if (!o.dead && o !== e && dist2(o.x, o.y, b.x, b.y) < (b.splash + o.r) ** 2)
+            damageEnemy(o, b.dmg * 0.55, 0, 0); }
         if (rings.length < 40) rings.push({ x: b.x, y: b.y, r: 3, maxR: b.mega ? 44 : 22, life: 0.2, color: b.mega ? '#c084fc' : '#ffd166' });
         if (b.pierce > 0) b.pierce--; else b.life = 0;
       }
@@ -1979,7 +2181,7 @@ function update(dt) {
     } else if (!stunned && !player.dead && e.atkCd <= 0) {
       if ((e.type === 'dasher' || e.type === 'elite') && d > 170 && d < 560) {
         e.atkCd = rr(3.2, 4.6); e.chargeT = 0.45; e.chargeX = dx / d; e.chargeY = dy / d;
-        telegraphs.push({ kind: 'line', x: e.x, y: e.y, angle: Math.atan2(dy, dx), len: 560, w: e.r * 1.5, t: 0.45, max: 0.45, dmg: Math.round(e.dmg * 0.8), color: '#e11d48' });
+        telegraphs.push({ kind: 'chargepath', x: e.x, y: e.y, angle: Math.atan2(dy, dx), len: 560, w: e.r * 1.5, t: 0.45, max: 0.45, color: '#fb7185' });
       } else if ((e.type === 'tank' || e.type === 'warden') && d < 430) {
         e.atkCd = rr(4.2, 6);
         telegraphs.push({ kind: 'slam', x: player.x, y: player.y, r: 112, t: 1.0, max: 1.0, dmg: e.dmg, color: '#f97316' });
@@ -1997,13 +2199,13 @@ function update(dt) {
         e.atkCd = enraged ? rr(2.6, 3.6) : rr(3.6, 4.8);
         const kind = e.kind || 'beam', roll = rand();
         const lineAtk = (ang, len, w, warn) => { e.chargeT = warn; e.chargeX = Math.cos(ang); e.chargeY = Math.sin(ang);
-          telegraphs.push({ kind: 'line', x: e.x, y: e.y, angle: ang, len, w, t: warn, max: warn, dmg: Math.min(52, Math.round(e.dmg * 0.55)), color: '#e11d48' }); };
+          telegraphs.push({ kind: 'chargepath', x: e.x, y: e.y, angle: ang, len, w, t: warn, max: warn, color: '#fb7185' }); };
         const slamAt = (x, y, r, warn) => telegraphs.push({ kind: 'slam', x, y, r, t: warn, max: warn, dmg: Math.min(58, Math.round(e.dmg * 0.62)), color: '#e11d48' });
         if (kind === 'beam') {
           if (roll < 0.55) { e.laserWarnT = 0.9; e.laserA = Math.atan2(dy, dx); AudioSys.horn(); subtoast('BEAM — move out of the line!'); }
           else if (roll < 0.8) { // cross of damaging rectangles
             const a0 = Math.atan2(dy, dx);
-            for (const off of [0, Math.PI / 2]) telegraphs.push({ kind: 'line', x: e.x, y: e.y, angle: a0 + off, len: 820, w: 74, t: 0.85, max: 0.85, dmg: Math.min(54, Math.round(e.dmg * 0.58)), color: '#e11d48', both: true });
+            for (const off of [0, Math.PI / 2]) telegraphs.push({ kind: 'beamzone', x: e.x, y: e.y, angle: a0 + off, len: 820, w: 74, t: 0.85, max: 0.85, dmg: Math.min(54, Math.round(e.dmg * 0.58)), color: '#e11d48', both: true });
             AudioSys.horn();
           } else slamAt(player.x, player.y, 175, 0.9);
         } else if (kind === 'charger') {
@@ -2022,7 +2224,7 @@ function update(dt) {
         } else if (kind === 'mirror') {
           if (roll < 0.45) { e.laserWarnT = 0.9; e.laserA = Math.atan2(dy, dx); AudioSys.horn(); }
           else if (roll < 0.75) { for (const off of [-0.5, 0, 0.5])
-            telegraphs.push({ kind: 'line', x: e.x, y: e.y, angle: Math.atan2(dy, dx) + off, len: 760, w: 64, t: 0.8, max: 0.8, dmg: Math.min(52, Math.round(e.dmg * 0.55)), color: '#e11d48' }); }
+            telegraphs.push({ kind: 'beamzone', x: e.x, y: e.y, angle: Math.atan2(dy, dx) + off, len: 760, w: 64, t: 0.8, max: 0.8, dmg: Math.min(52, Math.round(e.dmg * 0.55)), color: '#e11d48' }); }
           else slamAt(player.x, player.y, 180, 0.9);
         } else if (kind === 'summoner') {
           if (roll < 0.55) telegraphs.push({ kind: 'summon', x: e.x, y: e.y, r: 130, t: 0.8, max: 0.8, boss: true, color: '#8b5cf6' });
@@ -2030,7 +2232,7 @@ function update(dt) {
           else lineAtk(Math.atan2(dy, dx), 740, 92, 0.6);
         } else if (kind === 'gravity') {
           if (roll < 0.5) { for (const off of [-0.65, 0, 0.65])
-            telegraphs.push({ kind: 'line', x: e.x, y: e.y, angle: Math.atan2(dy, dx) + off, len: 800, w: 58, t: 0.85, max: 0.85, dmg: Math.min(52, Math.round(e.dmg * 0.55)), color: '#059669' }); }
+            telegraphs.push({ kind: 'beamzone', x: e.x, y: e.y, angle: Math.atan2(dy, dx) + off, len: 800, w: 58, t: 0.85, max: 0.85, dmg: Math.min(52, Math.round(e.dmg * 0.55)), color: '#059669' }); }
           else if (roll < 0.8) telegraphs.push({ kind: 'summon', x: e.x, y: e.y, r: 110, t: 0.8, max: 0.8, boss: true, color: '#059669' });
           else slamAt(player.x, player.y, 200, 0.95);
         } else { // eclipse: everything, enrage worse
@@ -2118,11 +2320,13 @@ function update(dt) {
     } else if (tg.kind === 'slam') {
       shake = Math.max(shake, 9); AudioSys.nova();
       rings.push({ x: tg.x, y: tg.y, r: 12, maxR: tg.r * 1.25, life: 0.5, color: tg.color });
+      rings.push({ x: tg.x, y: tg.y, r: 8, maxR: tg.r * 1.7, life: 0.65, color: '#ffffff' });
+      rings.push({ x: tg.x, y: tg.y, r: 20, maxR: tg.r * 0.9, life: 0.4, color: tg.color });
       addParticles(tg.x, tg.y, tg.color, 42, 380, 0.6, 4.4);
       if (!player.dead && dist2(player.x, player.y, tg.x, tg.y) < (tg.r + player.r * 0.4) ** 2)
         hurtPlayer(tg.dmg, 'slam', true);
-    } else if (tg.kind === 'line') {
-      // Red rectangle resolves into a real damage zone.
+    } else if (tg.kind === 'beamzone') {
+      // Glowing beam resolves into a real damage zone.
       AudioSys.zap(); shake = Math.max(shake, 6);
       const lx = Math.cos(tg.angle), ly = Math.sin(tg.angle);
       for (let dd = 30; dd < tg.len; dd += 55)
@@ -2662,30 +2866,80 @@ function render() {
   }
 
   if (inGame) {
-    // Telegraphs (pixel markers)
+    // Attack telegraphs: rune circles, meteor shadows, glowing beams
     for (const tg of telegraphs) {
-      const frac = 1 - tg.t / tg.max;
-      if (tg.kind === 'slam' || tg.kind === 'meteor') {
+      const frac = clamp(1 - tg.t / tg.max, 0, 1);
+      if (tg.kind === 'slam') {
+        // Rotating rune circle that fills as the slam lands
+        ctx.save(); ctx.translate(tg.x, tg.y);
+        const rg = ctx.createRadialGradient(0, 0, 0, 0, 0, tg.r);
+        rg.addColorStop(0, 'rgba(255,45,64,' + (0.05 + frac * 0.16) + ')');
+        rg.addColorStop(0.8, 'rgba(225,29,72,0.10)'); rg.addColorStop(1, 'rgba(225,29,72,0)');
+        ctx.fillStyle = rg; ctx.beginPath(); ctx.arc(0, 0, tg.r, 0, TAU); ctx.fill();
+        ctx.strokeStyle = tg.color; ctx.shadowColor = tg.color; ctx.shadowBlur = 12;
+        ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(0, 0, tg.r, 0, TAU); ctx.stroke();
+        ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, 0, tg.r * 0.78, 0, TAU); ctx.stroke();
+        ctx.shadowBlur = 0; ctx.fillStyle = '#fecdd3'; ctx.font = 'bold 17px monospace'; ctx.textAlign = 'center';
+        const runes = 'ᚱᚨᚦᚱᚨᚦᚱᚨᚦᚱᚨᚦ';
+        for (let i = 0; i < 12; i++) { const a = globalT * 0.9 + i / 12 * TAU;
+          ctx.fillText(runes[i], Math.cos(a) * tg.r * 0.89, Math.sin(a) * tg.r * 0.89 + 6); }
+        ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(0, 0, tg.r * (1 - frac) + 8, 0, TAU); ctx.stroke();
+        ctx.restore();
+      } else if (tg.kind === 'meteor') {
+        // Growing shadow + falling meteor streak
         ctx.save();
-        ctx.fillStyle = tg.kind === 'meteor' ? 'rgba(251,146,60,0.20)' : 'rgba(225,29,72,0.18)';
-        ctx.beginPath(); ctx.arc(tg.x, tg.y, tg.r, 0, TAU); ctx.fill();
-        ctx.strokeStyle = tg.color; ctx.lineWidth = 3;
-        ctx.setLineDash([14, 10]); ctx.lineDashOffset = -globalT * 40;
-        ctx.beginPath(); ctx.arc(tg.x, tg.y, tg.r, 0, TAU); ctx.stroke();
-        ctx.setLineDash([]);
-        ctx.fillStyle = 'rgba(255,45,64,0.30)';
-        ctx.beginPath(); ctx.arc(tg.x, tg.y, tg.r * frac, 0, TAU); ctx.fill();
+        ctx.fillStyle = 'rgba(0,0,0,' + (0.25 + frac * 0.45) + ')';
+        ctx.beginPath(); ctx.ellipse(tg.x, tg.y, tg.r * (0.35 + frac * 0.65), tg.r * 0.42 * (0.35 + frac * 0.65), 0, 0, TAU); ctx.fill();
+        ctx.strokeStyle = 'rgba(251,146,60,0.8)'; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.ellipse(tg.x, tg.y, tg.r, tg.r * 0.42, 0, 0, TAU); ctx.stroke();
+        const mx = tg.x - (1 - frac) * 340, my = tg.y - (1 - frac) * 520;
+        ctx.strokeStyle = 'rgba(251,146,60,0.75)'; ctx.lineWidth = 9; ctx.lineCap = 'round';
+        ctx.shadowColor = '#fb923c'; ctx.shadowBlur = 18;
+        ctx.beginPath(); ctx.moveTo(mx - 46, my - 72); ctx.lineTo(mx, my); ctx.stroke();
+        ctx.fillStyle = '#fff7d6'; ctx.beginPath(); ctx.arc(mx, my, 11 + frac * 7, 0, TAU); ctx.fill();
         ctx.restore();
-      } else if (tg.kind === 'line') {
-        ctx.save(); ctx.translate(tg.x, tg.y); ctx.rotate(tg.angle);
-        ctx.fillStyle = 'rgba(225,29,72,' + (0.12 + frac * 0.24) + ')';
-        ctx.fillRect(0, -tg.w / 2, tg.len, tg.w);
-        ctx.fillStyle = tg.color;
-        for (let x = 0; x < tg.len; x += 26) { ctx.fillRect(x, -tg.w / 2, 14, 4); ctx.fillRect(x, tg.w / 2 - 4, 14, 4); }
+      } else if (tg.kind === 'beamzone') {
+        // Charging orb + thin glowing aim beam (no rectangle)
+        const lx = Math.cos(tg.angle), ly = Math.sin(tg.angle);
+        const x0 = tg.both ? tg.x - lx * tg.len : tg.x, y0 = tg.both ? tg.y - ly * tg.len : tg.y;
+        const x1 = tg.x + lx * tg.len, y1 = tg.y + ly * tg.len;
+        ctx.save(); ctx.lineCap = 'round';
+        ctx.strokeStyle = 'rgba(251,113,133,' + (0.25 + frac * 0.55) + ')';
+        ctx.lineWidth = 3 + frac * (tg.w * 0.32);
+        ctx.shadowColor = tg.color; ctx.shadowBlur = 16;
+        ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+        ctx.strokeStyle = 'rgba(255,255,255,' + (0.35 + frac * 0.6) + ')'; ctx.lineWidth = 1.6 + frac * 3;
+        ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+        const orbR = 10 + frac * 26;
+        const og = ctx.createRadialGradient(tg.x, tg.y, 0, tg.x, tg.y, orbR);
+        og.addColorStop(0, '#ffffff'); og.addColorStop(0.45, tg.color); og.addColorStop(1, 'rgba(225,29,72,0)');
+        ctx.fillStyle = og; ctx.beginPath(); ctx.arc(tg.x, tg.y, orbR, 0, TAU); ctx.fill();
         ctx.restore();
+      } else if (tg.kind === 'chargepath') {
+        // Glowing dotted charge trail with chevrons
+        const lx = Math.cos(tg.angle), ly = Math.sin(tg.angle);
+        ctx.save(); ctx.lineCap = 'round';
+        for (let dd = 36; dd < tg.len; dd += 52) {
+          const cxp = tg.x + lx * dd, cyp = tg.y + ly * dd;
+          const pulse = 0.35 + 0.65 * Math.abs(Math.sin(globalT * 9 - dd * 0.02));
+          ctx.globalAlpha = pulse * (0.4 + frac * 0.6);
+          ctx.strokeStyle = tg.color; ctx.lineWidth = 5; ctx.shadowColor = tg.color; ctx.shadowBlur = 10;
+          ctx.beginPath();
+          ctx.moveTo(cxp - lx * 13 - ly * 13, cyp - ly * 13 + lx * 13);
+          ctx.lineTo(cxp + lx * 15, cyp + ly * 15);
+          ctx.lineTo(cxp - lx * 13 + ly * 13, cyp - ly * 13 - lx * 13);
+          ctx.stroke();
+        }
+        ctx.restore(); ctx.globalAlpha = 1;
       } else if (tg.kind === 'summon') {
         pxRing(tg.x, tg.y, tg.r * (0.5 + frac * 0.5), tg.color, 7);
         pxRing(tg.x, tg.y, tg.r * 0.4, '#c4b5fd', 6);
+        ctx.save(); ctx.translate(tg.x, tg.y); ctx.rotate(globalT * 2.2);
+        ctx.strokeStyle = tg.color; ctx.lineWidth = 3; ctx.shadowColor = tg.color; ctx.shadowBlur = 12;
+        ctx.strokeRect(-tg.r * 0.55, -tg.r * 0.55, tg.r * 1.1, tg.r * 1.1);
+        ctx.rotate(Math.PI / 4); ctx.strokeRect(-tg.r * 0.55, -tg.r * 0.55, tg.r * 1.1, tg.r * 1.1);
+        ctx.restore();
       }
     }
     // Boss arena ring: gold pixel posts
@@ -2703,6 +2957,42 @@ function render() {
       drawPx(spr, g.x, g.y + bob, size, size);
     }
     for (const p of powerups) drawPowerup(p);
+    for (const c of poisonClouds) {
+      const cg = ctx.createRadialGradient(c.x, c.y, 0, c.x, c.y, c.r);
+      cg.addColorStop(0, 'rgba(132,204,22,0.34)'); cg.addColorStop(0.75, 'rgba(101,163,13,0.20)');
+      cg.addColorStop(1, 'rgba(101,163,13,0)');
+      ctx.fillStyle = cg; ctx.beginPath(); ctx.arc(c.x, c.y, c.r, 0, TAU); ctx.fill();
+      ctx.strokeStyle = 'rgba(163,230,53,0.55)'; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.arc(c.x, c.y, c.r * (0.92 + Math.sin(globalT * 3) * 0.04), 0, TAU); ctx.stroke();
+    }
+    for (const l of lanceFx) {
+      const lx = Math.cos(l.angle), ly = Math.sin(l.angle);
+      ctx.save(); ctx.lineCap = 'round'; ctx.globalAlpha = clamp(l.life * 3, 0, 1);
+      ctx.shadowColor = l.color; ctx.shadowBlur = 24;
+      ctx.strokeStyle = 'rgba(255,233,168,0.6)'; ctx.lineWidth = 26;
+      ctx.beginPath(); ctx.moveTo(l.x, l.y); ctx.lineTo(l.x + lx * l.len, l.y + ly * l.len); ctx.stroke();
+      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 8;
+      ctx.beginPath(); ctx.moveTo(l.x, l.y); ctx.lineTo(l.x + lx * l.len, l.y + ly * l.len); ctx.stroke();
+      ctx.restore(); ctx.globalAlpha = 1;
+    }
+    for (const p of spellPickups) {
+      const def = SPELLS[p.spell]; if (!def) continue;
+      if (p.life < 4 && Math.floor(globalT * 6) % 2 === 0) continue;
+      const bob = Math.sin(p.t) * 6;
+      ctx.save(); ctx.translate(p.x, p.y + bob);
+      const og = ctx.createRadialGradient(0, 0, 0, 0, 0, 46);
+      og.addColorStop(0, def.color); og.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.globalAlpha = 0.55 + Math.sin(globalT * 5) * 0.15; ctx.fillStyle = og;
+      ctx.beginPath(); ctx.arc(0, 0, 46, 0, TAU); ctx.fill(); ctx.globalAlpha = 1;
+      ctx.rotate(globalT * 1.6);
+      ctx.strokeStyle = def.color; ctx.lineWidth = 3; ctx.shadowColor = def.color; ctx.shadowBlur = 14;
+      ctx.strokeRect(-24, -24, 48, 48); ctx.rotate(Math.PI / 4); ctx.strokeRect(-24, -24, 48, 48);
+      ctx.rotate(-globalT * 1.6 - Math.PI / 4);
+      ctx.font = '26px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(def.icon, 0, 9);
+      ctx.font = 'bold 11px monospace'; ctx.fillStyle = '#ffffff';
+      ctx.fillText('SPELL', 0, 44);
+      ctx.restore();
+    }
     if (run.shrine) {
       const spr = cachedSprite('prop:ruin', PROP_MAPS.ruin.rows, PROP_MAPS.ruin.pal, false);
       drawPx(spr, run.shrine.x, run.shrine.y, 76, 76);
@@ -2761,23 +3051,31 @@ function render() {
     if (run.boss && !run.boss.dead && (run.boss.laserT > 0 || run.boss.laserWarnT > 0)) {
       const b = run.boss, lx = Math.cos(b.laserA), ly = Math.sin(b.laserA);
       const warn = b.laserWarnT > 0;
+      const ox = b.x + lx * 52, oy = b.y + ly * 52;
       ctx.save(); ctx.lineCap = 'round';
       if (warn) {
-        ctx.strokeStyle = Math.floor(globalT * 10) % 2 ? 'rgba(251,113,133,0.8)' : 'rgba(255,255,255,0.55)';
-        ctx.lineWidth = 3; ctx.setLineDash([18, 14]); ctx.lineDashOffset = -globalT * 90;
-        ctx.beginPath(); ctx.moveTo(b.x + lx * 48, b.y + ly * 48);
-        ctx.lineTo(b.x + lx * 760, b.y + ly * 760); ctx.stroke();
+        const frac = clamp(1 - b.laserWarnT / 0.9, 0, 1);
+        ctx.strokeStyle = 'rgba(251,113,133,' + (0.3 + frac * 0.6) + ')';
+        ctx.lineWidth = 2.5 + frac * 5; ctx.shadowColor = '#fb7185'; ctx.shadowBlur = 14;
+        ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(b.x + lx * 820, b.y + ly * 820); ctx.stroke();
+        const orbR = 12 + frac * 34;
+        const og = ctx.createRadialGradient(ox, oy, 0, ox, oy, orbR);
+        og.addColorStop(0, '#ffffff'); og.addColorStop(0.4, '#fb7185'); og.addColorStop(1, 'rgba(225,29,72,0)');
+        ctx.fillStyle = og; ctx.beginPath(); ctx.arc(ox, oy, orbR, 0, TAU); ctx.fill();
+        for (let i = 0; i < 6; i++) { const a = globalT * 7 + i / 6 * TAU;
+          ctx.fillStyle = '#fecdd3';
+          ctx.beginPath(); ctx.arc(ox + Math.cos(a) * orbR * 1.25, oy + Math.sin(a) * orbR * 1.25, 3.5, 0, TAU); ctx.fill(); }
       } else {
-        // Segmented beam keeps the dodgeable gaps, drawn smooth with glow.
-        ctx.shadowColor = '#fb7185'; ctx.shadowBlur = 20;
-        for (let d = 48; d < 760; d += 90) {
-          ctx.strokeStyle = 'rgba(251,113,133,0.6)'; ctx.lineWidth = 17;
-          ctx.beginPath(); ctx.moveTo(b.x + lx * d, b.y + ly * d);
-          ctx.lineTo(b.x + lx * (d + 60), b.y + ly * (d + 60)); ctx.stroke();
-          ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 6;
-          ctx.beginPath(); ctx.moveTo(b.x + lx * d, b.y + ly * d);
-          ctx.lineTo(b.x + lx * (d + 60), b.y + ly * (d + 60)); ctx.stroke();
-        }
+        ctx.shadowColor = '#fb7185'; ctx.shadowBlur = 26;
+        ctx.strokeStyle = 'rgba(225,29,72,0.55)'; ctx.lineWidth = 34;
+        ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(b.x + lx * 820, b.y + ly * 820); ctx.stroke();
+        ctx.strokeStyle = 'rgba(251,113,133,0.9)'; ctx.lineWidth = 17;
+        ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(b.x + lx * 820, b.y + ly * 820); ctx.stroke();
+        ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 6;
+        ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(b.x + lx * 820, b.y + ly * 820); ctx.stroke();
+        const og = ctx.createRadialGradient(ox, oy, 0, ox, oy, 42);
+        og.addColorStop(0, '#ffffff'); og.addColorStop(0.5, '#fb7185'); og.addColorStop(1, 'rgba(225,29,72,0)');
+        ctx.fillStyle = og; ctx.beginPath(); ctx.arc(ox, oy, 42, 0, TAU); ctx.fill();
       }
       ctx.restore();
     }
@@ -2866,7 +3164,7 @@ function render() {
     }
     ctx.restore(); ctx.globalAlpha = 1;
   }
-  if (inGame) { drawEdgeIndicators(cx, cy); drawMinimap(); }
+  if (inGame) { drawEdgeIndicators(cx, cy); drawMinimap(); drawSpellHud(); }
   if (inGame && run.eclipseDark > 0 && !player.dead) {
     const hsx = (player.x - cx) * VIEW_SCALE + W / 2, hsy = (player.y - cy) * VIEW_SCALE + H / 2;
     const dg = ctx.createRadialGradient(hsx, hsy, 130, hsx, hsy, 430);
@@ -2904,6 +3202,39 @@ function render() {
     ctx.fillStyle = 'rgba(255,209,102,0.9)';
     ctx.fillRect(px(joy.ox + joy.dx * 52 - 13), px(joy.oy + joy.dy * 52 - 13), 26, 26);
   }
+}
+function drawSpellHud() {
+  if (!run.spells) return;
+  const ids = Object.keys(run.spells);
+  const x0 = 16, y0 = H - 76, sz = 52;
+  ctx.save();
+  ctx.font = 'bold 11px monospace'; ctx.textAlign = 'left'; ctx.fillStyle = 'rgba(243,239,255,0.85)';
+  ctx.fillText(ids.length ? 'SPELLS' : 'SPELLS — find a spell orb', x0, y0 - 8);
+  for (let i = 0; i < MAX_SPELLS; i++) {
+    const x = x0 + i * (sz + 8), id = ids[i];
+    ctx.fillStyle = 'rgba(13,10,30,0.82)';
+    ctx.beginPath(); ctx.roundRect(x, y0, sz, sz, 9); ctx.fill();
+    if (!id) { ctx.strokeStyle = 'rgba(167,139,250,0.35)'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.roundRect(x, y0, sz, sz, 9); ctx.stroke(); continue; }
+    const def = SPELLS[id], sp = run.spells[id];
+    const cdMax = def.cd * (sp.lvl >= 5 ? 0.72 : 1 - (sp.lvl - 1) * 0.06);
+    const frac = clamp(sp.cd / cdMax, 0, 1);
+    ctx.strokeStyle = sp.lvl >= 5 ? '#ffd166' : def.color; ctx.lineWidth = sp.lvl >= 5 ? 3.5 : 2.5;
+    ctx.shadowColor = def.color; ctx.shadowBlur = frac <= 0.02 ? 14 : 0;
+    ctx.beginPath(); ctx.roundRect(x, y0, sz, sz, 9); ctx.stroke(); ctx.shadowBlur = 0;
+    ctx.font = '25px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText(def.icon, x + sz / 2, y0 + 32);
+    if (frac > 0.02) { ctx.fillStyle = 'rgba(3,2,12,0.68)';
+      ctx.beginPath(); ctx.roundRect(x, y0, sz, sz * frac, 9); ctx.fill();
+      ctx.font = 'bold 14px monospace'; ctx.fillStyle = '#ffffff';
+      ctx.fillText(sp.cd.toFixed(1), x + sz / 2, y0 + 30); }
+    // level pips
+    for (let k = 0; k < 5; k++) {
+      ctx.fillStyle = k < sp.lvl ? (sp.lvl >= 5 ? '#ffd166' : def.color) : 'rgba(255,255,255,0.22)';
+      ctx.beginPath(); ctx.arc(x + 9 + k * 9, y0 + sz - 7, 3, 0, TAU); ctx.fill();
+    }
+  }
+  ctx.restore();
 }
 function drawMinimap() {
   const mw = 148, mh = 106, mx = W - mw - 14, my = H - mh - 14;
@@ -3216,6 +3547,17 @@ function openLevelUp() {
   CG.gameplayStop();
   AudioSys.levelup();
   const pool = UPGRADES.slice();
+  for (const id of Object.keys(SPELLS)) {
+    const owned = run.spells[id];
+    if (owned && owned.lvl >= 5) continue;
+    if (!owned && Object.keys(run.spells).length >= MAX_SPELLS) continue;
+    const def = SPELLS[id];
+    pool.push({ id: 'spell:' + id, icon: def.icon, spell: id, rare: !owned,
+      name: owned ? def.name + ' LV ' + (owned.lvl + 1) : 'LEARN ' + def.name,
+      desc: owned && owned.lvl + 1 >= 5 ? 'EVOLVE into ' + def.evo + ' — ' + def.desc
+        : def.desc + ' (auto-casts, ' + def.cd + 's cooldown)',
+      apply: () => grantSpell(id, true) });
+  }
   currentCards = [];
   while (currentCards.length < 3 && pool.length) {
     let total = 0;
@@ -3229,10 +3571,10 @@ function openLevelUp() {
   currentCards.forEach((u, i) => {
     const taken = run.upgradesTaken[u.id] || 0;
     const card = document.createElement('button');
-    card.className = 'card' + (u.rare ? ' rare' : '');
+    card.className = 'card' + (u.rare ? ' rare' : '') + (u.spell ? ' spell-card' : '');
     card.innerHTML = '<div class="c-icon">' + u.icon + '</div>' +
       '<div class="c-name">' + u.name + '</div>' +
-      '<div class="c-stack">' + (u.rare ? '★ RARE ★' : 'UPGRADE') + (taken ? ' • OWNED ×' + taken : '') + '</div>' +
+      '<div class="c-stack">' + (u.spell ? '✦ SPELL ✦' : u.rare ? '★ RARE ★' : 'UPGRADE') + (taken && !u.spell ? ' • OWNED ×' + taken : '') + '</div>' +
       '<div class="c-desc">' + u.desc + '</div>';
     card.addEventListener('click', () => chooseCard(i));
     box.appendChild(card);
@@ -3243,6 +3585,8 @@ function chooseCard(i) {
   if (state !== 'levelup' || !currentCards[i]) return;
   const u = currentCards[i];
   u.apply(stats, player);
+  if (u.spell) { const sp = run.spells[u.spell];
+    toast(SPELLS[u.spell].icon + ' ' + (sp && sp.lvl >= 5 ? SPELLS[u.spell].evo : u.name), SPELLS[u.spell].color); }
   run.upgradesTaken[u.id] = (run.upgradesTaken[u.id] || 0) + 1;
   pendingLevels--;
   addParticles(player.x, player.y, '#ff6b81', 36, 250, 0.7, 4);
@@ -3403,8 +3747,11 @@ function updateSubmitStatus(entry) {
     }
     GlobalBoard.fetchTop(true).then(data => {
       if (!data) { el.textContent = 'Score submitted. Global rank unavailable (offline).'; return; }
-      const above = data.all.filter(e => e.score > entry.score).length;
-      el.innerHTML = 'Score submitted — Global Rank <b>#' + (above + 1) + '</b>';
+      const best = Math.max(entry.score, (res && res.best) || 0);
+      const above = data.all.filter(e => e.score > best).length;
+      el.innerHTML = (res && res.kept
+        ? 'Best score kept (' + best.toLocaleString() + ') — Global Rank <b>#'
+        : 'New best submitted — Global Rank <b>#') + (above + 1) + '</b>';
       renderMenuLeaderboard();
     }).catch(() => { el.textContent = 'Score submitted. Global rank unavailable (offline).'; });
   };
@@ -3797,6 +4144,6 @@ window.__VOIDBORN_TEST__ = { startRun, update, get run(){return run;}, get playe
   setKeys(k){Object.assign(keys,k);}, chooseCard, get cards(){return currentCards;}, AudioSys,
   EVOLUTIONS, ACHIEVEMENTS, CHARACTERS, MUTATORS, POWERUPS, GlobalBoard, render, spawnEnemy,
   get bullets(){return bullets;}, get particles(){return particles;}, tryDash, useAbility,
-  applyPowerup, dropPowerup, get telegraphs(){return telegraphs;}, setState(v){state=v;},
-  identity, ensureIdentity, finalizeRun, computeScore, heroSprite, enemyPxSprite, BOSSES, hurtPlayer, get ebullets(){return ebullets;},
+  applyPowerup, dropPowerup, openLevelUp, gainXp, get telegraphs(){return telegraphs;}, setState(v){state=v;},
+  identity, ensureIdentity, finalizeRun, computeScore, heroSprite, enemyPxSprite,   BOSSES, hurtPlayer, SPELLS, grantSpell, castSpell, dropSpell, get ebullets(){return ebullets;}, get spellPickups(){return spellPickups;},
   ENEMY_MAPS, HERO_MAP, ICON_MAPS, tileSprite, get meta(){return meta;}, powerUnlocked, ensureQuests, questDef, claimLoginStreak, addCoins, PIXEL_W, PIXEL_H };
