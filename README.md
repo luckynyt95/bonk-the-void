@@ -1,28 +1,29 @@
 # VOIDBORN
 
-Endless pixel-art arena-survivor roguelike for web game portals. Weapons
+Endless arena-survivor roguelike for web game portals. Weapons
 auto-fire; you position, collect XP gems, evolve your build, and survive
 escalating sectors of the void.
 
 Pure HTML/CSS/JS canvas. No external assets — every sprite is a
-hand-defined pixel map drawn in code, all sound is synthesized with
+hand-defined sprite map drawn in code, all sound is synthesized with
 WebAudio (original chiptune-metal). Total game size well under 1 MB.
 
-## Art direction — pixel art
+## Art direction — smooth detailed
 
-- True low-resolution rendering: the canvas backing store is **960×540** (finer pixels),
-  CSS-upscaled with `image-rendering: pixelated` (nearest-neighbour).
-- Hand-defined pixel sprite maps (string grids) for the **12 heroes**,
+- Full-resolution rendering: the canvas backing store is **1280×720** with
+  anti-aliasing; sprites are supersampled with shading and a softening pass
+  for a painted vector/pixel-hybrid look (not chunky pixels).
+- Hand-defined sprite maps (string grids) for the **12 heroes**,
   **12 enemy types** (skeleton, bat, ghost wolf, ogre, stone golem, slime,
   cultist, necromancer, goblin, demon knight, great-demon bosses…),
   gems, power-up icons and props (torches, bones, crystals, ruins, stumps).
-- 4-frame walk/flap animation, facing flip, white hit-flash, square pixel
+- 4-frame walk/flap animation, facing flip, white hit-flash, soft particle
   death bursts, expressions that shift (idle / enraged / stunned).
-- **Tiled pixel ground per sector** — grass, stone, lava, ice and void
-  tiles with cracks, tufts and glow seams — plus parallax pixel stars,
+- **Painted ground per sector** — grass, stone, lava, ice and void
+  tiles with cracks, tufts and glow seams — plus parallax stars,
   mountains and moon, and flickering posterised light around the hero
   and torches.
-- Pixel RPG UI: monospace type, chunky borders, hard shadows, segmented
+- RPG UI: monospace type, chunky borders, hard shadows, segmented
   HP/XP/Resonance bars.
 
 ## Resonance Wave
@@ -63,7 +64,7 @@ the single-file `VOIDBORN-play.html` playtest build, or serve the folder:
   alone (VEXALITH, THE HOLLOW KING, NYXARA, OBSIDIAN MAW, SERAPH OF RUIN,
   KAIZAROTH, MOTHER OF THORNS, THE LAST ECLIPSE) through phased radial
   spirals, charges, slam zones, telegraphed narrow beam sweeps (1s warning, dodgeable gaps) and phase-3 adds.
-- **12 heroes** (not ships), each with a distinct pixel sprite, stat
+- **12 heroes** (not ships), each with a distinct sprite, stat
   profile (SPD/ARM/DMG/MAG) and a unique **E-key power**: VESSEL, LANCER,
   AEGIS, HELIOS, WRAITH, HORNET, PYRE, GLACIA, TEMPEST, UMBRA, ORACLE,
   ECLIPSE. Most are long-term unlocks: 5,000-100,000 coins or hard

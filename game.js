@@ -2,10 +2,10 @@
 /* VOIDBORN — endless arena roguelike. Original code, canvas art, WebAudio sound. */
 
 // ---------------- Constants & helpers ----------------
-const W = 960, H = 540;                    // logical resolution (16:9)
-const PIXEL_W = 960, PIXEL_H = 540;        // finer pixel-art internal resolution, nearest-neighbour upscale
+const W = 1280, H = 720;                   // logical resolution (16:9)
+const PIXEL_W = 1280, PIXEL_H = 720;       // full-res smooth rendering (name kept for test hooks)
 const WORLD_W = 6400, WORLD_H = 4600;      // vast endless void arena
-const VIEW_SCALE = 0.72;                   // zoomed-out camera: wider span of view
+const VIEW_SCALE = 0.96;                   // zoomed-out camera: wider span of view
 const TIER_TIME = 120;                     // tier up every 2:00
 const BOSS_EVERY = 150;                    // named boss every 2:30
 const $ = id => document.getElementById(id);
@@ -763,10 +763,11 @@ const GlobalBoard = {
 // ---------------- Canvas & input ----------------
 const canvas = $('game'), ctx = canvas.getContext('2d');
 function resize() {
-  // True pixel art: fixed low-res backing store, CSS nearest-neighbour upscale.
+  // Full-resolution backing store with anti-aliased (smooth) rendering.
   canvas.width = PIXEL_W;
   canvas.height = PIXEL_H;
-  ctx.imageSmoothingEnabled = false;
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
 }
 window.addEventListener('resize', resize);
 
@@ -1573,21 +1574,67 @@ function update(dt) {
   }
   player.x = clamp(player.x + player.vx * dt, 24, WORLD_W - 24);
   player.y = clamp(player.y + player.vy * dt, 24, WORLD_H - 24);
-  // Stuck failsafe: input held but barely moving -> phase shockwave escape.
+  player.r = 15;
+  // --- Boss arena ring: SOFT boundary, applied BEFORE the stuck check ---
+  // (v7 bug: stuck detection measured pre-clamp movement, so pushing
+  // against the ring looked like moving and the failsafe never fired —
+  // the hero stayed pinned at the ring edge, e.g. under the boss beam.)
+  // Soft push: excess distance is eased back and only the outward radial
+  // velocity is cancelled, so tangential sliding along the ring always works.
+  if (run.arena) {
+    const ar = run.arena;
+    ar.r += (ar.targetR - ar.r) * Math.min(1, dt * 0.55);
+    const softIn = (o, pad, strength) => {
+      const dx = o.x - ar.x, dy = o.y - ar.y, d = Math.hypot(dx, dy);
+      const maxD = ar.r - pad;
+      if (d > maxD && d > 0.01) {
+        const ux = dx / d, uy = dy / d, excess = d - maxD;
+        const pull = Math.min(excess, excess * Math.min(1, dt * strength) + 2.5);
+        o.x -= ux * pull; o.y -= uy * pull;
+        const vr = o.vx * ux + o.vy * uy;      // outward radial velocity
+        if (vr > 0) { o.vx -= ux * vr; o.vy -= uy * vr; }
+      }
+    };
+    if (!player.dead) softIn(player, player.r + 6, 14);
+    if (run.boss && !run.boss.dead) softIn(run.boss, run.boss.r + 4, 8);
+    for (const e of enemies) if (!e.dead && e.type !== 'boss') softIn(e, e.r + 2, 10);
+  }
+  // Stuck failsafe: measured on POST-clamp displacement, works everywhere
+  // including inside the boss arena. Escape direction blends input with
+  // "toward arena centre / tangential" so it never phases into the ring.
   {
     const moved = Math.hypot(player.x - player.lastX, player.y - player.lastY);
-    if (ml > 0.3 && moved < moveSpeed * dt * 0.22 && player.dashT <= 0) player.stuckT += dt;
+    if (ml > 0.3 && moved < moveSpeed * dt * 0.22 && player.dashT <= 0 && !player.dead) player.stuckT += dt;
     else player.stuckT = 0;
     player.lastX = player.x; player.lastY = player.y;
-    if (player.stuckT > 0.45) {
+    if (player.stuckT > 0.4) {
       player.stuckT = 0;
-      player.hurtCd = Math.max(player.hurtCd, 0.6);
-      player.vx = mx * 680; player.vy = my * 680;
-      rings.push({ x: player.x, y: player.y, r: 8, maxR: 260, life: 0.45, color: '#e7c873' });
+      player.hurtCd = Math.max(player.hurtCd, 0.7);
+      let ex = mx, ey = my;
+      if (run.arena) {
+        const dx = run.arena.x - player.x, dy = run.arena.y - player.y;
+        const d = Math.hypot(dx, dy) || 1;
+        // If input points outward past the ring, escape inward+tangential.
+        if ((mx * -dx + my * -dy) / d > 0.35) { ex = dx / d - dy / d * 0.7; ey = dy / d + dx / d * 0.7; }
+        else { ex = mx + dx / d * 0.45; ey = my + dy / d * 0.45; }
+      }
+      const el = Math.hypot(ex, ey) || 1; ex /= el; ey /= el;
+      // Phase step guarantees real displacement even if fully surrounded.
+      player.x = clamp(player.x + ex * 110, 24, WORLD_W - 24);
+      player.y = clamp(player.y + ey * 110, 24, WORLD_H - 24);
+      if (run.arena) {
+        const dx = player.x - run.arena.x, dy = player.y - run.arena.y;
+        const d = Math.hypot(dx, dy), maxD = run.arena.r - player.r - 10;
+        if (d > maxD && d > 0.01) { player.x = run.arena.x + dx / d * maxD; player.y = run.arena.y + dy / d * maxD; }
+      }
+      player.lastX = player.x; player.lastY = player.y;
+      player.vx = ex * 720; player.vy = ey * 720;
+      player.dashCd = 0; // dash immediately available after an escape
+      rings.push({ x: player.x, y: player.y, r: 8, maxR: 280, life: 0.45, color: '#e7c873' });
       for (const e of enemies) { if (e.dead) continue;
         const d2 = dist2(player.x, player.y, e.x, e.y);
-        if (d2 < 280 * 280) { const a = Math.atan2(e.y - player.y, e.x - player.x);
-          e.vx += Math.cos(a) * 780; e.vy += Math.sin(a) * 780; e.stunT = Math.max(e.stunT, 0.7); } }
+        if (d2 < 300 * 300) { const a = Math.atan2(e.y - player.y, e.x - player.x);
+          e.vx += Math.cos(a) * 820; e.vy += Math.sin(a) * 820; e.stunT = Math.max(e.stunT, 0.8); } }
       AudioSys.nova();
     }
   }
@@ -1611,20 +1658,6 @@ function update(dt) {
   player.hurtCd = Math.max(0, player.hurtCd - dt);
   if (stats.regen > 0) player.hp = Math.min(stats.maxHp, player.hp + stats.regen * dt);
   player.r = 15;
-
-  // --- Boss arena ring: shrink + keep hero and boss inside ---
-  if (run.arena) {
-    const ar = run.arena;
-    ar.r += (ar.targetR - ar.r) * Math.min(1, dt * 0.55);
-    const clampIn = (o, pad) => {
-      const dx = o.x - ar.x, dy = o.y - ar.y, d = Math.hypot(dx, dy);
-      const maxD = ar.r - pad;
-      if (d > maxD && d > 0.01) { o.x = ar.x + dx / d * maxD; o.y = ar.y + dy / d * maxD; }
-    };
-    if (!player.dead) clampIn(player, player.r + 6);
-    if (run.boss && !run.boss.dead) clampIn(run.boss, run.boss.r + 4);
-    for (const e of enemies) if (!e.dead && e.type !== 'boss') clampIn(e, e.r + 2);
-  }
 
   // --- Auto-fire: cinematic energy orbs ---
   player.fireCd -= dt;
@@ -1922,7 +1955,7 @@ function update(dt) {
       if (!player.dead && d < 760) {
         let da = Math.atan2(dy, dx) - e.laserA;
         while (da > Math.PI) da -= TAU; while (da < -Math.PI) da += TAU;
-        if (Math.abs(da) < 0.030) hurtPlayer(Math.max(4, Math.round(e.dmg * 0.32)), 'laser');
+        if (Math.abs(da) < 0.030) hurtPlayer(Math.max(4, Math.round(e.dmg * 0.32)), 'laser'); // damage only: no knockback, no stun, movement untouched
       }
     }
     if (e.type === 'goblin') { wantX = -wantX; wantY = -wantY; }
@@ -1951,10 +1984,12 @@ function update(dt) {
       const hx = e.x - player.x, hy = e.y - player.y;
       const hd = Math.hypot(hx, hy), minD = e.r + player.r - 3;
       if (!player.dead && hd > 0.01 && hd < minD) {
-        const pushOut = e.type === 'boss' ? 0.35 : 1;
+        const pushOut = 1; // boss included: body never rests on the hero
         e.x += hx / hd * (minD - hd) * pushOut;
         e.y += hy / hd * (minD - hd) * pushOut;
         e.vx += hx / hd * 190 * enemyDt; e.vy += hy / hd * 190 * enemyDt;
+        if (e.type === 'boss') { const vr = e.vx * -hx / hd + e.vy * -hy / hd;
+          if (vr > 0) { e.vx += hx / hd * vr; e.vy += hy / hd * vr; } }
       }
       if (!player.dead && e.touchCd <= 0 && hd < e.r + player.r + 2) {
         e.touchCd = 0.7;
@@ -2081,21 +2116,59 @@ function gainXp(v) {
   }
 }
 
-// ---------------- Pixel-art render ----------------
-// True pixel art: canvas backing store is PIXEL_W x PIXEL_H (480x270),
-// CSS-upscaled with image-rendering:pixelated. Every sprite is a
-// hand-defined pixel map (string grid) rasterised once and cached.
+// ---------------- Smooth detailed render ----------------
+// Canvas backing store is 1280x720 with anti-aliasing. Sprites start as
+// hand-defined maps (string grids) rasterised supersampled with shading,
+// then drawn large — detailed vector/pixel-hybrid, not chunky pixels.
 function makeSprite(rows, pal, flash) {
+  // Smooth detailed sprite: each map cell is supersampled 6x with rounded
+  // joins and a vertical light gradient, so characters read as painted
+  // vector/pixel-hybrid art instead of chunky blocks.
+  const SS = 6;
   const w = Math.max(...rows.map(r => r.length)), h = rows.length;
-  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const c = document.createElement('canvas'); c.width = w * SS; c.height = h * SS;
   const g = c.getContext('2d');
+  const cell = (x, y) => (rows[y] && rows[y][x]) || '.';
   for (let y = 0; y < h; y++) for (let x = 0; x < rows[y].length; x++) {
     const ch = rows[y][x];
     if (ch === '.' || ch === ' ') continue;
-    g.fillStyle = flash ? '#ffffff' : (pal[ch] || '#f0f');
-    g.fillRect(x, y, 1, 1);
+    const base = flash ? '#ffffff' : (pal[ch] || '#f0f');
+    const grad = g.createLinearGradient(0, y * SS, 0, (y + 1) * SS);
+    grad.addColorStop(0, base); grad.addColorStop(1, flash ? '#e8e8f2' : shadeCss(base, 0.82));
+    g.fillStyle = grad;
+    // Expand into same-colour neighbours so shapes merge smoothly.
+    const x0 = x * SS - (cell(x - 1, y) === ch ? 1.5 : 0);
+    const x1 = (x + 1) * SS + (cell(x + 1, y) === ch ? 1.5 : 0);
+    const y0 = y * SS - (cell(x, y - 1) === ch ? 1.5 : 0);
+    const y1 = (y + 1) * SS + (cell(x, y + 1) === ch ? 1.5 : 0);
+    const r = (cell(x-1,y)!==ch && cell(x,y-1)!==ch) || (cell(x+1,y)!==ch && cell(x,y+1)!==ch) ? 2.4 : 0.6;
+    g.beginPath(); g.roundRect(x0, y0, x1 - x0, y1 - y0, r); g.fill();
   }
-  return c;
+  // Soft top-light sheen
+  if (!flash) {
+    const sheen = g.createLinearGradient(0, 0, 0, h * SS);
+    sheen.addColorStop(0, 'rgba(255,255,255,0.14)');
+    sheen.addColorStop(0.45, 'rgba(255,255,255,0)');
+    sheen.addColorStop(1, 'rgba(0,0,10,0.16)');
+    g.globalCompositeOperation = 'source-atop';
+    g.fillStyle = sheen; g.fillRect(0, 0, w * SS, h * SS);
+    g.globalCompositeOperation = 'source-over';
+  }
+  // Softening pass: blurred copy under a translucent sharp copy melts the
+  // hard cell edges into painted shapes while keeping detail readable.
+  const out = document.createElement('canvas'); out.width = c.width; out.height = c.height;
+  const og = out.getContext('2d');
+  og.imageSmoothingEnabled = true; og.imageSmoothingQuality = 'high';
+  try { og.filter = 'blur(1.6px)'; } catch (e) {}
+  og.drawImage(c, 0, 0);
+  try { og.filter = 'none'; } catch (e) {}
+  og.globalAlpha = 0.48; og.drawImage(c, 0, 0); og.globalAlpha = 1;
+  return out;
+}
+function shadeCss(col, f) {
+  if (col[0] === '#') return shade(col, f);
+  const m = col.match(/\d+/g); if (!m) return col;
+  return 'rgb(' + m.slice(0,3).map(v => Math.round(v * f)).join(',') + ')';
 }
 const spriteCache = new Map();
 function cachedSprite(key, rows, pal, flash) {
@@ -2288,43 +2361,58 @@ function tileSprite(ground, variant) {
   let c = spriteCache.get(key);
   if (c) return c;
   const pal = GROUND_PAL[ground] || GROUND_PAL.void;
-  c = document.createElement('canvas'); c.width = c.height = 32;
+  c = document.createElement('canvas'); c.width = c.height = 128;
   const g = c.getContext('2d');
-  g.fillStyle = variant % 2 ? pal.alt : pal.base; g.fillRect(0, 0, 32, 32);
+  const grad = g.createLinearGradient(0, 0, 128, 128);
+  grad.addColorStop(0, pal.base);
+  grad.addColorStop(1, shadeCss(pal.base, 0.94));
+  g.fillStyle = grad; g.fillRect(0, 0, 128, 128);
   let seed = variant * 7919 + ground.length * 131;
   const rnd = () => { seed = (Math.imul(seed, 1103515245) + 12345) >>> 0; return seed / 4294967296; };
-  for (let i = 0; i < 6; i++) {
-    g.fillStyle = rnd() < 0.6 ? pal.detail : pal.dark;
-    g.fillRect((rnd() * 32) | 0, (rnd() * 32) | 0, rnd() < 0.3 ? 2 : 1, 1);
+  // Soft painted blotches
+  for (let i = 0; i < 9; i++) {
+    const x = rnd() * 128, y = rnd() * 128, r = 10 + rnd() * 30;
+    const rg = g.createRadialGradient(x, y, 0, x, y, r);
+    const col = rnd() < 0.55 ? pal.detail : pal.dark;
+    rg.addColorStop(0, col + '55'); rg.addColorStop(1, col + '00');
+    g.fillStyle = rg; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill();
   }
-  // cracks / paths / glow seams
-  g.fillStyle = ground === 'lava' ? pal.accent : pal.dark;
-  let x = (rnd() * 32) | 0, y = 0;
-  while (y < 32 && variant % 3 === 0) { g.fillRect(x, y, ground === 'lava' ? 2 : 1, 2); x = clamp(x + ((rnd() * 3) | 0) - 1, 0, 31); y += 2; }
-  if (ground === 'grass') for (let i = 0; i < 2; i++) {
-    g.fillStyle = pal.accent;
-    const gx = (rnd() * 30) | 0, gy = (rnd() * 30) | 0;
-    g.fillRect(gx, gy, 1, 3); g.fillRect(gx + 2, gy + 1, 1, 2);
+  // Fine speckle
+  for (let i = 0; i < 70; i++) {
+    g.fillStyle = rnd() < 0.6 ? pal.detail : pal.accent;
+    g.globalAlpha = 0.16 + rnd() * 0.3;
+    g.beginPath(); g.arc(rnd() * 128, rnd() * 128, 0.7 + rnd() * 1.6, 0, TAU); g.fill();
   }
-  if (ground === 'ice' || ground === 'void') for (let i = 0; i < 5; i++) {
-    g.fillStyle = pal.accent;
-    g.fillRect((rnd() * 31) | 0, (rnd() * 31) | 0, 1, 1);
+  g.globalAlpha = 1;
+  // Smooth cracks / glow seams
+  if (variant % 3 === 0) {
+    g.strokeStyle = ground === 'lava' ? pal.accent : pal.dark;
+    g.globalAlpha = ground === 'lava' ? 0.75 : 0.55;
+    g.lineWidth = ground === 'lava' ? 2.4 : 1.6; g.lineCap = 'round';
+    g.beginPath();
+    let x = rnd() * 128; g.moveTo(x, 0);
+    for (let y = 16; y <= 128; y += 16) { x = clamp(x + (rnd() - 0.5) * 26, 2, 126); g.lineTo(x, y); }
+    g.stroke(); g.globalAlpha = 1;
   }
+  if (ground === 'grass') for (let i = 0; i < 14; i++) {
+    g.strokeStyle = pal.accent; g.globalAlpha = 0.5; g.lineWidth = 1.6; g.lineCap = 'round';
+    const gx = rnd() * 124, gy = 8 + rnd() * 116;
+    g.beginPath(); g.moveTo(gx, gy); g.quadraticCurveTo(gx + 2, gy - 6, gx + (rnd() - 0.5) * 7, gy - 10 - rnd() * 6); g.stroke();
+  }
+  g.globalAlpha = 1;
   spriteCache.set(key, c);
   return c;
 }
 function lightSprite() {
   let c = spriteCache.get('light');
   if (c) return c;
-  c = document.createElement('canvas'); c.width = c.height = 64;
+  c = document.createElement('canvas'); c.width = c.height = 256;
   const g = c.getContext('2d');
-  for (let y = 0; y < 64; y++) for (let x = 0; x < 64; x++) {
-    const d = Math.hypot(x - 32, y - 32) / 32;
-    if (d >= 1) continue;
-    const step = Math.floor((1 - d) * 6) / 6; // posterised = pixel bands
-    g.fillStyle = 'rgba(255,190,90,' + (step * 0.30).toFixed(3) + ')';
-    g.fillRect(x, y, 1, 1);
-  }
+  const rg = g.createRadialGradient(128, 128, 0, 128, 128, 128);
+  rg.addColorStop(0, 'rgba(255,205,120,0.34)');
+  rg.addColorStop(0.5, 'rgba(255,190,90,0.15)');
+  rg.addColorStop(1, 'rgba(255,190,90,0)');
+  g.fillStyle = rg; g.fillRect(0, 0, 256, 256);
   spriteCache.set('light', c);
   return c;
 }
@@ -2332,62 +2420,72 @@ function mountainStrip(color, seedOff) {
   const key = 'mount:' + color + ':' + seedOff;
   let c = spriteCache.get(key);
   if (c) return c;
-  c = document.createElement('canvas'); c.width = 960; c.height = 110;
-  const g = c.getContext('2d'); g.fillStyle = color;
+  c = document.createElement('canvas'); c.width = 1280; c.height = 150;
+  const g = c.getContext('2d');
+  const grad = g.createLinearGradient(0, 0, 0, 150);
+  grad.addColorStop(0, color); grad.addColorStop(1, 'rgba(5,3,18,0.9)');
+  g.fillStyle = grad;
+  g.beginPath(); g.moveTo(0, 150);
   let x = 0, i = 0;
-  while (x < 960) {
-    const w = 40 + hash2(i + seedOff, 7) * 70, h = 34 + hash2(i + seedOff, 13) * 66;
-    for (let px = 0; px < w; px += 2) {
-      const f = 1 - Math.abs(px / w - 0.5) * 2;
-      const ph = Math.floor(h * f / 2) * 2;
-      g.fillRect(x + px, 110 - ph, 2, ph);
-    }
-    x += w * 0.72; i++;
+  while (x < 1280) {
+    const w = 90 + hash2(i + seedOff, 7) * 150, h = 42 + hash2(i + seedOff, 13) * 92;
+    g.quadraticCurveTo(x + w * 0.28, 150 - h * 0.82, x + w * 0.5, 150 - h);
+    g.quadraticCurveTo(x + w * 0.74, 150 - h * 0.78, x + w, 150);
+    x += w * 0.78; i++;
   }
+  g.lineTo(1280, 150); g.closePath(); g.fill();
   spriteCache.set(key, c);
   return c;
 }
 const px = v => Math.round(v);
 function drawPx(spr, x, y, w, h, flip) {
-  if (flip) { ctx.save(); ctx.translate(px(x), px(y)); ctx.scale(-1, 1);
-    ctx.drawImage(spr, -px(w / 2), -px(h / 2), px(w), px(h)); ctx.restore(); }
-  else ctx.drawImage(spr, px(x - w / 2), px(y - h / 2), px(w), px(h));
+  if (flip) { ctx.save(); ctx.translate(x, y); ctx.scale(-1, 1);
+    ctx.drawImage(spr, -w / 2, -h / 2, w, h); ctx.restore(); }
+  else ctx.drawImage(spr, x - w / 2, y - h / 2, w, h);
 }
 function pxRing(x, y, r, color, size) {
-  ctx.fillStyle = color;
-  const n = Math.max(10, Math.floor(r / 9));
-  for (let i = 0; i < n; i++) {
-    const a = i / n * TAU;
-    ctx.fillRect(px(x + Math.cos(a) * r - size / 2), px(y + Math.sin(a) * r - size / 2), size, size);
-  }
+  ctx.save();
+  ctx.strokeStyle = color; ctx.lineWidth = Math.max(1.6, size * 0.55);
+  ctx.shadowColor = color; ctx.shadowBlur = size * 1.6;
+  ctx.beginPath(); ctx.arc(x, y, Math.max(1, r), 0, TAU); ctx.stroke();
+  ctx.restore();
 }
 const torchLights = [];
 
 function render() {
-  ctx.imageSmoothingEnabled = false;
+  ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
   const sx = canvas.width / W, sy = canvas.height / H;
   ctx.setTransform(sx, 0, 0, sy, 0, 0);
   const inGame = ['playing', 'levelup', 'paused', 'dying', 'end'].includes(state) && player;
   const def = inGame ? tierDef(run.t) : TIERS[0];
   const cx = inGame ? cam.x : WORLD_W / 2 + Math.sin(globalT * 0.1) * 320;
   const cy = inGame ? cam.y : WORLD_H / 2 + Math.cos(globalT * 0.085) * 220;
-  // Sky bands + pixel stars + parallax mountains
-  const sky = ['#070512', '#0d0a24', '#150f36', '#1d1445'];
-  for (let i = 0; i < 4; i++) { ctx.fillStyle = sky[i]; ctx.fillRect(0, i * H / 4, W, H / 4 + 1); }
-  ctx.fillStyle = '#e8f6ff';
+  // Smooth sky gradient + stars + parallax mountains
+  const skyGrad = ctx.createLinearGradient(0, 0, 0, H);
+  skyGrad.addColorStop(0, '#070512'); skyGrad.addColorStop(0.45, '#100b2c');
+  skyGrad.addColorStop(1, '#1d1445');
+  ctx.fillStyle = skyGrad; ctx.fillRect(0, 0, W, H);
   for (const s of farStars) {
     const pxp = ((s.x - cx * 0.06) % W + W) % W, pyp = ((s.y - cy * 0.06) % (H * 0.62) + H * 0.62) % (H * 0.62);
-    if (Math.sin(globalT * 2 + s.tw) > -0.4) ctx.fillRect(px(pxp), px(pyp), s.r > 1.4 ? 3 : 2, s.r > 1.4 ? 3 : 2);
+    const tw = 0.45 + 0.55 * (0.5 + 0.5 * Math.sin(globalT * 2 + s.tw));
+    ctx.globalAlpha = tw; ctx.fillStyle = '#e8f6ff';
+    ctx.beginPath(); ctx.arc(pxp, pyp, s.r > 1.4 ? 2.1 : 1.3, 0, TAU); ctx.fill();
   }
-  // pixel moon
-  ctx.fillStyle = '#e8e2cc';
-  for (let y = -5; y <= 5; y++) for (let x = -5; x <= 5; x++)
-    if (x * x + y * y <= 26) ctx.fillRect(W * 0.86 + x * 6, 64 + y * 6, 6, 6);
-  ctx.fillStyle = '#c9c0a4'; ctx.fillRect(W * 0.86 - 12, 52, 6, 6); ctx.fillRect(W * 0.86 + 12, 76, 6, 6);
-  for (const [col, par, yOff, seed] of [['#1a1440', 0.05, 128, 3], ['#120e2e', 0.11, 168, 9]]) {
+  ctx.globalAlpha = 1;
+  // Smooth moon with glow
+  const moonGrad = ctx.createRadialGradient(W * 0.86 - 10, 54, 4, W * 0.86, 72, 42);
+  moonGrad.addColorStop(0, '#fffbe8'); moonGrad.addColorStop(0.75, '#e8e2cc'); moonGrad.addColorStop(1, '#b8ae8e');
+  ctx.save(); ctx.shadowColor = 'rgba(240,230,190,0.8)'; ctx.shadowBlur = 46;
+  ctx.fillStyle = moonGrad;
+  ctx.beginPath(); ctx.arc(W * 0.86, 72, 34, 0, TAU); ctx.fill(); ctx.restore();
+  ctx.fillStyle = 'rgba(160,148,112,0.5)';
+  for (const [mx2, my2, mr] of [[-12, -8, 6], [13, 10, 7], [4, -18, 4], [-4, 16, 5]]) {
+    ctx.beginPath(); ctx.arc(W * 0.86 + mx2, 72 + my2, mr, 0, TAU); ctx.fill();
+  }
+  for (const [col, par, yOff, seed] of [['#1a1440', 0.05, 150, 3], ['#120e2e', 0.11, 196, 9]]) {
     const strip = mountainStrip(col, seed);
-    const off = -(((cx * par) % 960) + 960) % 960;
-    for (let x = off - 960; x < W; x += 960) ctx.drawImage(strip, px(x), H - yOff - 110, 960, 220);
+    const off = -(((cx * par) % 1280) + 1280) % 1280;
+    for (let x = off - 1280; x < W; x += 1280) ctx.drawImage(strip, x, H - yOff - 150, 1280, 300);
   }
   if (run && run.burstT > 0) { ctx.fillStyle = 'rgba(167,139,250,0.10)'; ctx.fillRect(0, 0, W, H); }
   if (run && run.freezeT > 0) { ctx.fillStyle = 'rgba(165,243,252,0.12)'; ctx.fillRect(0, 0, W, H); }
@@ -2447,12 +2545,16 @@ function render() {
     for (const tg of telegraphs) {
       const frac = 1 - tg.t / tg.max;
       if (tg.kind === 'slam' || tg.kind === 'meteor') {
+        ctx.save();
         ctx.fillStyle = tg.kind === 'meteor' ? 'rgba(251,146,60,0.20)' : 'rgba(225,29,72,0.18)';
-        for (let y = -tg.r; y < tg.r; y += 16) for (let x = -tg.r; x < tg.r; x += 16)
-          if (x * x + y * y < tg.r * tg.r && ((x + y) / 16) % 2 === 0)
-            ctx.fillRect(px(tg.x + x), px(tg.y + y), 16, 16);
-        pxRing(tg.x, tg.y, tg.r, tg.color, 7);
-        pxRing(tg.x, tg.y, tg.r * frac, '#ff2d40', 6);
+        ctx.beginPath(); ctx.arc(tg.x, tg.y, tg.r, 0, TAU); ctx.fill();
+        ctx.strokeStyle = tg.color; ctx.lineWidth = 3;
+        ctx.setLineDash([14, 10]); ctx.lineDashOffset = -globalT * 40;
+        ctx.beginPath(); ctx.arc(tg.x, tg.y, tg.r, 0, TAU); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = 'rgba(255,45,64,0.30)';
+        ctx.beginPath(); ctx.arc(tg.x, tg.y, tg.r * frac, 0, TAU); ctx.fill();
+        ctx.restore();
       } else if (tg.kind === 'line') {
         ctx.save(); ctx.translate(tg.x, tg.y); ctx.rotate(tg.angle);
         ctx.fillStyle = 'rgba(225,29,72,' + (0.12 + frac * 0.24) + ')';
@@ -2503,75 +2605,97 @@ function render() {
     const vis = enemies.filter(e => e.x > viewL - 60 && e.x < viewR + 60 && e.y > viewT - 60 && e.y < viewB + 60);
     vis.sort((a, b) => a.y - b.y);
     for (const e of vis) drawEnemy(e);
-    // Enemy orbs: pixel diamonds
+    // Enemy orbs: glowing spheres
     for (const b of ebullets) {
-      ctx.fillStyle = '#e84393';
-      ctx.fillRect(px(b.x - 6), px(b.y - 6), 12, 12);
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(px(b.x - 2), px(b.y - 2), 5, 5);
+      const og = ctx.createRadialGradient(b.x - 2, b.y - 2, 1, b.x, b.y, 9);
+      og.addColorStop(0, '#ffffff'); og.addColorStop(0.4, '#f472b6'); og.addColorStop(1, 'rgba(232,67,147,0.15)');
+      ctx.fillStyle = og;
+      ctx.beginPath(); ctx.arc(b.x, b.y, 9, 0, TAU); ctx.fill();
     }
-    // Hero bolts: chunky pixel streaks
+    // Hero bolts: glowing energy streaks
+    ctx.save(); ctx.lineCap = 'round';
     for (const b of bullets) {
-      const a = Math.atan2(b.vy, b.vx);
-      ctx.save(); ctx.translate(px(b.x), px(b.y)); ctx.rotate(a);
-      ctx.fillStyle = b.mega ? '#c084fc' : '#ffb347';
-      ctx.fillRect(b.mega ? -20 : -13, b.mega ? -6 : -4, b.mega ? 34 : 22, b.mega ? 12 : 8);
-      ctx.fillStyle = '#fff7d6';
-      ctx.fillRect(b.mega ? 8 : 4, b.mega ? -4 : -3, b.mega ? 9 : 7, b.mega ? 8 : 6);
-      ctx.restore();
+      const a = Math.atan2(b.vy, b.vx), len = b.mega ? 38 : 26;
+      ctx.strokeStyle = b.mega ? 'rgba(192,132,252,0.55)' : 'rgba(255,179,71,0.5)';
+      ctx.lineWidth = b.mega ? 11 : 8;
+      ctx.beginPath(); ctx.moveTo(b.x - Math.cos(a) * len, b.y - Math.sin(a) * len);
+      ctx.lineTo(b.x, b.y); ctx.stroke();
+      ctx.strokeStyle = '#fff7d6'; ctx.lineWidth = b.mega ? 5 : 3.6;
+      ctx.beginPath(); ctx.moveTo(b.x - Math.cos(a) * len * 0.72, b.y - Math.sin(a) * len * 0.72);
+      ctx.lineTo(b.x + Math.cos(a) * 5, b.y + Math.sin(a) * 5); ctx.stroke();
     }
+    ctx.restore();
     if (run.solarT > 0 && !player.dead) {
       const lx = Math.cos(run.solarA), ly = Math.sin(run.solarA);
-      for (let d = 30; d < 1080; d += 26) {
-        ctx.fillStyle = d % 52 ? 'rgba(251,191,36,0.85)' : '#fff7d6';
-        const wdt = 44 - d / 40;
-        ctx.fillRect(px(player.x + lx * d - wdt / 2), px(player.y + ly * d - wdt / 2), px(wdt), px(wdt));
-      }
+      ctx.save(); ctx.lineCap = 'round';
+      ctx.shadowColor = '#fbbf24'; ctx.shadowBlur = 26;
+      ctx.strokeStyle = 'rgba(251,191,36,0.55)'; ctx.lineWidth = 40;
+      ctx.beginPath(); ctx.moveTo(player.x + lx * 26, player.y + ly * 26);
+      ctx.lineTo(player.x + lx * 1080, player.y + ly * 1080); ctx.stroke();
+      ctx.strokeStyle = '#fff7d6'; ctx.lineWidth = 15;
+      ctx.beginPath(); ctx.moveTo(player.x + lx * 26, player.y + ly * 26);
+      ctx.lineTo(player.x + lx * 1080, player.y + ly * 1080); ctx.stroke();
+      ctx.restore();
     }
     if (run.boss && !run.boss.dead && (run.boss.laserT > 0 || run.boss.laserWarnT > 0)) {
       const b = run.boss, lx = Math.cos(b.laserA), ly = Math.sin(b.laserA);
       const warn = b.laserWarnT > 0;
-      for (let d = 48; d < 760; d += warn ? 34 : 30) {
-        if (!warn && (d / 30) % 3 === 2) continue; // dodgeable gaps in the beam
-        ctx.fillStyle = warn ? (Math.floor(globalT * 10) % 2 ? 'rgba(251,113,133,0.75)' : 'rgba(255,255,255,0.55)')
-                             : (d % 60 ? '#fb7185' : '#ffffff');
-        const wdt = warn ? 5 : 9;
-        ctx.fillRect(px(b.x + lx * d - wdt / 2), px(b.y + ly * d - wdt / 2), wdt, wdt);
+      ctx.save(); ctx.lineCap = 'round';
+      if (warn) {
+        ctx.strokeStyle = Math.floor(globalT * 10) % 2 ? 'rgba(251,113,133,0.8)' : 'rgba(255,255,255,0.55)';
+        ctx.lineWidth = 3; ctx.setLineDash([18, 14]); ctx.lineDashOffset = -globalT * 90;
+        ctx.beginPath(); ctx.moveTo(b.x + lx * 48, b.y + ly * 48);
+        ctx.lineTo(b.x + lx * 760, b.y + ly * 760); ctx.stroke();
+      } else {
+        // Segmented beam keeps the dodgeable gaps, drawn smooth with glow.
+        ctx.shadowColor = '#fb7185'; ctx.shadowBlur = 20;
+        for (let d = 48; d < 760; d += 90) {
+          ctx.strokeStyle = 'rgba(251,113,133,0.6)'; ctx.lineWidth = 17;
+          ctx.beginPath(); ctx.moveTo(b.x + lx * d, b.y + ly * d);
+          ctx.lineTo(b.x + lx * (d + 60), b.y + ly * (d + 60)); ctx.stroke();
+          ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 6;
+          ctx.beginPath(); ctx.moveTo(b.x + lx * d, b.y + ly * d);
+          ctx.lineTo(b.x + lx * (d + 60), b.y + ly * (d + 60)); ctx.stroke();
+        }
       }
+      ctx.restore();
     }
-    // Chain lightning: stepped pixel bolts
+    // Chain lightning: jagged glowing bolts
+    ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     for (const z of zaps) {
       ctx.globalAlpha = clamp(z.life * 6, 0, 1);
-      ctx.fillStyle = '#a5f3fc';
+      ctx.shadowColor = '#a5f3fc'; ctx.shadowBlur = 14;
+      ctx.strokeStyle = '#a5f3fc'; ctx.lineWidth = 3.4;
+      ctx.beginPath(); ctx.moveTo(z.x1, z.y1);
       const segs = 9;
-      for (let i = 0; i <= segs; i++) {
+      for (let i = 1; i < segs; i++) {
         const f = i / segs;
-        const jx = i && i < segs ? rr(-12, 12) : 0, jy = i && i < segs ? rr(-12, 12) : 0;
-        ctx.fillRect(px(z.x1 + (z.x2 - z.x1) * f + jx - 3), px(z.y1 + (z.y2 - z.y1) * f + jy - 3), 7, 7);
+        ctx.lineTo(z.x1 + (z.x2 - z.x1) * f + rr(-13, 13), z.y1 + (z.y2 - z.y1) * f + rr(-13, 13));
       }
-      ctx.globalAlpha = 1;
+      ctx.lineTo(z.x2, z.y2); ctx.stroke();
     }
+    ctx.restore(); ctx.globalAlpha = 1;
     if (!player.dead) drawPlayer();
     if (run.dronesT > 0 && !player.dead) {
       const spr = heroSprite(heroOf('hornet'), Math.floor(globalT * 8) % 2, false);
       for (let i = 0; i < 4; i++) {
         const a = globalT * 2.1 + i / 4 * TAU;
-        drawPx(spr, player.x + Math.cos(a) * 118, player.y + Math.sin(a) * 118, 36, 36, Math.cos(a) < 0);
+        drawPx(spr, player.x + Math.cos(a) * 118, player.y + Math.sin(a) * 118, 46, 46, Math.cos(a) < 0);
       }
     }
     if (run.cloneT > 0 && !player.dead) {
       const ca = globalT * 1.7;
       ctx.globalAlpha = run.cloneT < 2 ? (Math.floor(globalT * 8) % 2 ? 0.35 : 0.9) : 0.9;
       drawPx(heroSprite(heroOf(run.character), Math.floor(globalT * 9) % 2, false),
-        player.x + Math.cos(ca) * 92, player.y + Math.sin(ca) * 92, 50, 50, Math.cos(ca) < 0);
+        player.x + Math.cos(ca) * 92, player.y + Math.sin(ca) * 92, 64, 64, Math.cos(ca) < 0);
       ctx.globalAlpha = 1;
     }
     // Pixel burst particles (squares)
     for (const p of particles) {
       ctx.globalAlpha = clamp(p.life / p.maxLife, 0, 1);
       ctx.fillStyle = p.color;
-      const sz = Math.max(3, p.size * 1.7);
-      ctx.fillRect(px(p.x - sz / 2), px(p.y - sz / 2), px(sz), px(sz));
+      const sz = Math.max(2.2, p.size * 1.15);
+      ctx.beginPath(); ctx.arc(p.x, p.y, sz, 0, TAU); ctx.fill();
     }
     ctx.globalAlpha = 1;
     ctx.textAlign = 'center';
@@ -2622,13 +2746,10 @@ function render() {
     ctx.restore(); ctx.globalAlpha = 1;
   }
   if (inGame) { drawEdgeIndicators(cx, cy); drawMinimap(); }
-  // Stepped vignette (pixel bands, no smooth gradient)
-  for (let i = 0; i < 5; i++) {
-    ctx.fillStyle = 'rgba(3,2,12,' + (0.10 + i * 0.07) + ')';
-    const m = i * 16;
-    ctx.fillRect(0, m, W, 16); ctx.fillRect(0, H - m - 16, W, 16);
-    ctx.fillRect(m, 0, 16, H); ctx.fillRect(W - m - 16, 0, 16, H);
-  }
+  // Smooth radial vignette
+  const vg = ctx.createRadialGradient(W / 2, H / 2, H * 0.42, W / 2, H / 2, W * 0.72);
+  vg.addColorStop(0, 'rgba(3,2,12,0)'); vg.addColorStop(1, 'rgba(3,2,12,0.52)');
+  ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
   if (inGame && hasMutator('fog') && !player.dead) {
     for (let i = 0; i < 6; i++) {
       ctx.fillStyle = 'rgba(11,16,38,' + (0.16 + i * 0.12) + ')';
@@ -2726,10 +2847,10 @@ function drawEnemy(e) {
   const moving = Math.hypot(e.vx, e.vy) > 24;
   const frame = moving ? Math.floor(globalT * 7 + e.wob) % 4 : 0;
   const spr = enemyPxSprite(e, frame, e.flash > 0);
-  const size = e.r * 3.1;
+  const size = e.r * 3.65;
   const bob = moving ? Math.abs(Math.sin(globalT * 7 + e.wob)) * -4 : Math.sin(globalT * 2 + e.wob) * 2;
-  ctx.fillStyle = 'rgba(0,0,0,0.35)';
-  ctx.fillRect(px(e.x - e.r * 0.8), px(e.y + e.r * 0.82), px(e.r * 1.6), 8);
+  ctx.fillStyle = 'rgba(0,0,0,0.38)';
+  ctx.beginPath(); ctx.ellipse(e.x, e.y + e.r * 0.95, e.r * 0.95, e.r * 0.30, 0, 0, TAU); ctx.fill();
   if (frozen) ctx.globalAlpha = 0.85;
   drawPx(spr, e.x, e.y + bob, size, size * spr.height / spr.width, e.vx < -8);
   ctx.globalAlpha = 1;
@@ -2753,7 +2874,7 @@ function drawEnemy(e) {
     bar(e.y - e.r - 15, e.hp / e.maxHp, '#ff6b81', 6);
 }
 function drawHeroPreview(g, hero, scale) {
-  g.imageSmoothingEnabled = false;
+  g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
   const spr = heroSprite(hero, 0, false);
   const size = 52 * (scale || 1);
   g.drawImage(spr, -size / 2, -size / 2, size, size);
@@ -2792,8 +2913,8 @@ function drawPlayer() {
       ctx.restore();
     }
   }
-  ctx.fillStyle = 'rgba(0,0,0,0.35)';
-  ctx.fillRect(-20, 22, 40, 8);
+  ctx.fillStyle = 'rgba(0,0,0,0.38)';
+  ctx.beginPath(); ctx.ellipse(0, 30, 27, 9, 0, 0, TAU); ctx.fill();
   const blink = player.hurtCd > 0 && run.shieldT <= 0 && run.cloakT <= 0 && Math.floor(globalT * 18) % 2 === 0;
   const speedNow = Math.hypot(player.vx, player.vy);
   const frame = speedNow > 30 ? Math.floor(globalT * 10) % 4 : 0;
@@ -2805,7 +2926,7 @@ function drawPlayer() {
       ctx.fillRect(px(-player.dashX * i * 22 - 8), px(-player.dashY * i * 22 - 8), 16, 16);
   }
   const spr = heroSprite(hero, frame, false);
-  drawPx(spr, 0, bob, 58, 58, Math.cos(player.angle) < 0);
+  drawPx(spr, 0, bob, 74, 74, Math.cos(player.angle) < 0);
   ctx.globalAlpha = 1;
   ctx.restore();
 }
@@ -2818,7 +2939,7 @@ function drawMenuAmbience(cx, cy, def) {
     const type = types[i % types.length];
     const fake = { type, color: ENEMY_TYPES[type].color, hp: 1, maxHp: 1, stunT: 0, chargeT: 0, dashT: 0, flash: 0 };
     const spr = enemyPxSprite(fake, Math.floor(globalT * 6 + i) % 2, false);
-    const size = 46 + (i % 4) * 16;
+    const size = 62 + (i % 4) * 20;
     ctx.globalAlpha = 0.9;
     drawPx(spr, x, y + Math.sin(globalT * 2 + seed) * 6, size, size * spr.height / spr.width, Math.cos(globalT * 0.14 + seed) < 0);
   }
@@ -3061,7 +3182,7 @@ function renderCharacters() {
       (unlocked ? '' : '<span class="hero-lock">🔒 ' + c.unlock + '</span>');
     const cv = b.querySelector('.hero-preview');
     if (cv) { const g = cv.getContext('2d');
-      g.imageSmoothingEnabled = false;
+      g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
       g.translate(56, 32);
       if (!unlocked) g.globalAlpha = 0.45;
       drawHeroPreview(g, c, 1.1);
