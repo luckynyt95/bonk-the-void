@@ -1,4 +1,4 @@
-/* VOIDBORN v6 — pixel RPG UI: monospace, chunky borders, hard shadows,
+/* VOIDBORN v7 — pixel RPG UI: monospace, chunky borders, hard shadows,
    square corners, segmented bars. No glass, no smooth gradients. */
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html, body { height: 100%; background: #070512; overflow: hidden; }
@@ -143,11 +143,11 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 .char-btn.selected { border-color: #ffd166; background: #2b2110; }
 .char-btn.locked { opacity: 0.75; }
 .char-btn b { font-size: 16px; letter-spacing: 2px; }
-.ship-preview { width: 84px; height: 48px; image-rendering: pixelated; }
-.ship-desc { font-size: 11.5px; color: #b9b3d9; line-height: 1.4; }
-.ship-power { font-size: 12px; font-weight: bold; color: #7ef0d4; }
-.ship-power-desc { font-size: 11px; color: #b9b3d9; line-height: 1.4; }
-.ship-lock { font-size: 11.5px; font-weight: bold; color: #ff6b81; }
+.hero-preview { width: 84px; height: 48px; image-rendering: pixelated; }
+.hero-desc { font-size: 11.5px; color: #b9b3d9; line-height: 1.4; }
+.hero-power { font-size: 12px; font-weight: bold; color: #7ef0d4; }
+.hero-power-desc { font-size: 11px; color: #b9b3d9; line-height: 1.4; }
+.hero-lock { font-size: 11.5px; font-weight: bold; color: #ff6b81; }
 .stat-bars { width: 100%; margin-top: 4px; display: flex; flex-direction: column; gap: 3px; }
 .stat-row { display: flex; align-items: center; gap: 6px; font-size: 10px; font-weight: bold; }
 .stat-row em { font-style: normal; width: 28px; text-align: right; color: #b9b3d9; }
@@ -236,7 +236,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
   padding: 8px 14px; font-size: 13px; font-weight: bold; letter-spacing: 1px;
 }
 .lb-tab.active { border-color: #ffd166; color: #ffd166; background: #2b2110; }
-#lb-ship-filter {
+#lb-hero-filter {
   background: #070512; color: #ffd166; border: 3px solid #ffd166;
   font-family: inherit; font-weight: bold; padding: 6px 8px; letter-spacing: 1px;
 }
@@ -274,10 +274,10 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 #char-select { grid-template-columns: repeat(6, 1fr); gap: 7px; margin-bottom: 8px; }
 .char-btn { padding: 7px 5px; gap: 2px; min-width: 0; }
 .char-btn b { font-size: 13px; letter-spacing: 1px; }
-.ship-preview { width: 54px; height: 32px; }
-.ship-desc, .ship-power-desc { display: none; }
-.ship-power { font-size: 10.5px; line-height: 1.3; }
-.ship-lock { font-size: 10px; line-height: 1.3; }
+.hero-preview { width: 54px; height: 32px; }
+.hero-desc, .hero-power-desc { display: none; }
+.hero-power { font-size: 10.5px; line-height: 1.3; }
+.hero-lock { font-size: 10px; line-height: 1.3; }
 .stat-bars { gap: 2px; }
 .secondary-row { flex-direction: row; flex-wrap: wrap; gap: 7px; }
 .secondary-row .big-btn { width: auto; flex: 1 1 30%; padding: 9px 8px; font-size: 13px; }
@@ -290,7 +290,33 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 }
 @media (max-height: 620px) {
   .menu-panel .logo { font-size: 30px; }
-  .ship-preview { width: 42px; height: 25px; }
+  .hero-preview { width: 42px; height: 25px; }
   .stat-bars, .controls-line { display: none; }
   .play-row .big-btn { padding: 9px 8px; }
 }
+
+/* v7: 12 heroes, quests, power-up shop */
+#quest-line { font-size:12px; font-weight:bold; color:#ffd166; background:#120e26; border:3px solid #45455c; box-shadow:3px 3px 0 #000; padding:6px 9px; margin-bottom:8px; line-height:1.55; }
+#quest-line .done { color:#7ef0d4; }
+.shop-head { color:#7ef0d4; letter-spacing:2px; font-size:15px; margin:14px 0 9px; text-align:left; }
+#power-shop-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:10px; margin-bottom:16px; }
+.shop-item.unlocked { border-color:#2dd4bf; }
+.si-cost { color:#ffd166; font-weight:bold; font-size:12px; margin:5px 0 8px; }
+#char-select { grid-template-columns:repeat(6,1fr); }
+.char-btn .hero-lock { color:#ffd166; }
+@media (max-height:620px){ #quest-line{display:none} }
+/* v7 menu fit: 12 heroes + quests + all buttons inside viewport */
+.menu-panel .logo { font-size: clamp(28px,4.6vh,44px); margin-bottom:4px; }
+#profile-card { padding:5px 9px; margin-bottom:6px; }
+#quest-line { padding:4px 8px; margin-bottom:6px; font-size:11px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.play-row { margin-bottom:6px; } .play-row .big-btn { padding:9px 8px; } .play-row #btn-play{font-size:21px}
+#char-select { gap:5px; margin-bottom:6px; }
+.char-btn { padding:4px 3px; gap:1px; }
+.char-btn b { font-size:12px; }
+.hero-preview { width:38px; height:23px; }
+.hero-power { font-size:9.5px; }
+.hero-lock { font-size:9px; }
+.stat-bars { display:none; }
+.secondary-row .big-btn { padding:7px 6px; font-size:12px; }
+#menu-meta { margin-top:4px; font-size:12px; }
+#volume-row { margin-top:2px; } .controls-line{margin-top:2px;font-size:10.5px}

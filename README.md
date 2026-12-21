@@ -10,13 +10,13 @@ WebAudio (original chiptune-metal). Total game size well under 1 MB.
 
 ## Art direction — pixel art
 
-- True low-resolution rendering: the canvas backing store is **480×270**,
+- True low-resolution rendering: the canvas backing store is **960×540** (finer pixels),
   CSS-upscaled with `image-rendering: pixelated` (nearest-neighbour).
-- Hand-defined pixel sprite maps (string grids) for the **6 heroes**,
+- Hand-defined pixel sprite maps (string grids) for the **12 heroes**,
   **12 enemy types** (skeleton, bat, ghost wolf, ogre, stone golem, slime,
   cultist, necromancer, goblin, demon knight, great-demon bosses…),
   gems, power-up icons and props (torches, bones, crystals, ruins, stumps).
-- 2-frame walk/flap animation, facing flip, white hit-flash, square pixel
+- 4-frame walk/flap animation, facing flip, white hit-flash, square pixel
   death bursts, expressions that shift (idle / enraged / stunned).
 - **Tiled pixel ground per sector** — grass, stone, lava, ice and void
   tiles with cracks, tufts and glow seams — plus parallax pixel stars,
@@ -62,19 +62,23 @@ the single-file `VOIDBORN-play.html` playtest build, or serve the folder:
   every 2:30 — the ring seals, the horde is cleared, and you duel the boss
   alone (VEXALITH, THE HOLLOW KING, NYXARA, OBSIDIAN MAW, SERAPH OF RUIN,
   KAIZAROTH, MOTHER OF THORNS, THE LAST ECLIPSE) through phased radial
-  spirals, charges, slam zones, laser sweeps and phase-3 adds.
-- **6 heroes**, each with a distinct pixel sprite, stat profile
-  (SPD/ARM/DMG/MAG) and a unique **E-key power**: VESSEL Void Nova,
-  LANCER Phantom Cloak, AEGIS Gravity Singularity, HELIOS Solar Flare,
-  WRAITH Time Dilation, HORNET Swarm Drones (cooldowns 20–30s).
-  Unlocks via survival, boss kills, kill milestones or coins.
-- **10 power-ups**, fewer and stronger, each a clear gameplay changer:
-  Holy Nova (screen clear), Time Stop, Magnet Vacuum (every gem),
-  Double Damage, Invincible, Treasure Chest (coins + instant level-up),
-  Void Bomb, Full Heart, Overclock (speed + fire rate), Clone.
+  spirals, charges, slam zones, telegraphed narrow beam sweeps (1s warning, dodgeable gaps) and phase-3 adds.
+- **12 heroes** (not ships), each with a distinct pixel sprite, stat
+  profile (SPD/ARM/DMG/MAG) and a unique **E-key power**: VESSEL, LANCER,
+  AEGIS, HELIOS, WRAITH, HORNET, PYRE, GLACIA, TEMPEST, UMBRA, ORACLE,
+  ECLIPSE. Most are long-term unlocks: 5,000-100,000 coins or hard
+  achievements (survival, boss kills, kill/sector milestones).
+- **18 power-ups**: Magnet Vacuum, Treasure Chest, Void Bomb, Full Heart
+  and Overclock drop free; Double Damage, Invincible, Time Stop, Clone,
+  Holy Nova, Freeze Nova, Meteor Rain, Lightning Chain, Black Hole,
+  Healing Aura, Thorn Armor, Ghost Dash and Coin Storm are permanent
+  coin unlocks (4,000-9,000) in the Shop drop pool.
+- **Rewards:** coins from kills, sector bonuses, bosses/elites, chests,
+  survival time, daily quests (3/day), achievement coin rewards and a
+  daily login streak. End screen breaks down every coin source.
 - **Level-up evolutions:** paired upgrades evolve at rank 2
   (Storm Array, Aegis Saw, Tempest Engine, Supernova Core, Event Horizon).
-- Permanent upgrade shop, achievements, daily seed run, Overdrive
+- Shop (permanent upgrades + power-up unlocks), achievements with coin rewards, daily quests, login streak, daily seed run, Overdrive
   (+50% score), revive via rewarded ad where the portal supports it.
 
 ## Leaderboard & player identity

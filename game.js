@@ -3,7 +3,7 @@
 
 // ---------------- Constants & helpers ----------------
 const W = 960, H = 540;                    // logical resolution (16:9)
-const PIXEL_W = 480, PIXEL_H = 270;        // true pixel-art internal resolution, nearest-neighbour upscale
+const PIXEL_W = 960, PIXEL_H = 540;        // finer pixel-art internal resolution, nearest-neighbour upscale
 const WORLD_W = 6400, WORLD_H = 4600;      // vast endless void arena
 const VIEW_SCALE = 0.72;                   // zoomed-out camera: wider span of view
 const TIER_TIME = 120;                     // tier up every 2:00
@@ -94,23 +94,41 @@ const CHARACTERS = [
   { id:'vessel', name:'VESSEL', desc:'Balanced hero. Standard bolts.', unlock:null, cost:0,
     hull:'#2dd4bf', accent:'#d4af37', trail:'#2dd4bf', power:'VOID NOVA', powerDesc:'Shockwave blasts and hurls back the horde', cd:22,
     bars:{SPD:3,ARM:3,DMG:3,MAG:3} },
-  { id:'lancer', name:'LANCER', desc:'Fast, piercing bolts. Fragile.', unlock:'Survive 5:00 or 300 coins', cost:300,
+  { id:'lancer', name:'LANCER', desc:'Fast, piercing bolts. Fragile.', unlock:'Survive 5:00 or 5,000 coins', cost:5000,
     hull:'#38bdf8', accent:'#e7c873', trail:'#38bdf8', power:'PHANTOM CLOAK', powerDesc:'Invulnerable and +60% speed for 3s', cd:20,
     bars:{SPD:5,ARM:1,DMG:3,MAG:2} },
-  { id:'aegis', name:'AEGIS', desc:'Armored. Starts with orbit blade.', unlock:'Defeat a boss or 600 coins', cost:600,
+  { id:'aegis', name:'AEGIS', desc:'Armored. Starts with orbit blade.', unlock:'Defeat a boss or 8,000 coins', cost:8000,
     hull:'#d4af37', accent:'#2dd4bf', trail:'#e7c873', power:'GRAVITY SINGULARITY', powerDesc:'Pulls the horde in and crushes it', cd:28,
     bars:{SPD:2,ARM:5,DMG:3,MAG:3} },
-  { id:'helios', name:'HELIOS', desc:'Heavy solar bolts. Slow, devastating.', unlock:'Defeat 3 bosses or 900 coins', cost:900,
+  { id:'helios', name:'HELIOS', desc:'Heavy solar bolts. Slow, devastating.', unlock:'Defeat 3 bosses or 12,000 coins', cost:12000,
     hull:'#f59e0b', accent:'#fff7d6', trail:'#fb923c', power:'SOLAR FLARE', powerDesc:'Searing beam that melts everything it crosses', cd:26,
     bars:{SPD:2,ARM:3,DMG:5,MAG:2} },
-  { id:'wraith', name:'WRAITH', desc:'Blistering speed, huge magnet. Glass cannon.', unlock:'Survive 8:00 or 1200 coins', cost:1200,
+  { id:'wraith', name:'WRAITH', desc:'Blistering speed, huge magnet. Glass cannon.', unlock:'Survive 8:00 or 18,000 coins', cost:18000,
     hull:'#a78bfa', accent:'#2dd4bf', trail:'#8b5cf6', power:'TIME DILATION', powerDesc:'Enemies crawl at 25% speed for 4s', cd:24,
     bars:{SPD:5,ARM:1,DMG:2,MAG:5} },
-  { id:'hornet', name:'HORNET', desc:'Orbit blade + chain lightning. Swarm tech.', unlock:'1,000 kills in a run or 1500 coins', cost:1500,
+  { id:'hornet', name:'HORNET', desc:'Orbit blade + chain lightning. Swarm tech.', unlock:'1,000 kills in a run or 25,000 coins', cost:25000,
     hull:'#84cc16', accent:'#d4af37', trail:'#a3e635', power:'SWARM DRONES', powerDesc:'Four combat drones fight beside you for 15s', cd:30,
     bars:{SPD:3,ARM:2,DMG:4,MAG:4} },
+  { id:'pyre', name:'PYRE', desc:'Burning bolts and nova core. Relentless.', unlock:'Defeat 8 bosses or 35,000 coins', cost:35000,
+    hull:'#ef4444', accent:'#fbbf24', trail:'#f97316', power:'METEOR STORM', powerDesc:'Meteors hammer the horde for 6s', cd:28,
+    bars:{SPD:3,ARM:2,DMG:5,MAG:2} },
+  { id:'glacia', name:'GLACIA', desc:'Frost armor, slowing presence, huge HP.', unlock:'Survive 12:00 or 45,000 coins', cost:45000,
+    hull:'#7dd3fc', accent:'#e0f2fe', trail:'#38bdf8', power:'ABSOLUTE ZERO', powerDesc:'Freezes and shatters nearby enemies', cd:30,
+    bars:{SPD:2,ARM:5,DMG:3,MAG:3} },
+  { id:'tempest', name:'TEMPEST', desc:'Chain lightning incarnate. Fast fire.', unlock:'2,000 kills in a run or 60,000 coins', cost:60000,
+    hull:'#facc15', accent:'#38bdf8', trail:'#fde047', power:'STORMCALLER', powerDesc:'Lightning chains across the horde for 6s', cd:26,
+    bars:{SPD:4,ARM:2,DMG:4,MAG:3} },
+  { id:'umbra', name:'UMBRA', desc:'Shadow assassin. Crits and phantom speed.', unlock:'Reach Sector 8 or 75,000 coins', cost:75000,
+    hull:'#4c1d95', accent:'#c084fc', trail:'#7c3aed', power:'SHADOW LEGION', powerDesc:'Cloak, clone and critical fury for 8s', cd:30,
+    bars:{SPD:5,ARM:1,DMG:5,MAG:2} },
+  { id:'oracle', name:'ORACLE', desc:'Sees every gem. XP and coin sage.', unlock:'Survive 15:00 or 90,000 coins', cost:90000,
+    hull:'#f9a8d4', accent:'#fff7d6', trail:'#f472b6', power:'RADIANT PROPHECY', powerDesc:'Heal, invincibility and total vacuum', cd:34,
+    bars:{SPD:3,ARM:3,DMG:2,MAG:5} },
+  { id:'eclipse', name:'ECLIPSE', desc:'The final hero. Gravity, nova, ruin.', unlock:'Defeat 15 bosses or 100,000 coins', cost:100000,
+    hull:'#111827', accent:'#ffd166', trail:'#a78bfa', power:'EVENT COLLAPSE', powerDesc:'Black hole plus void nova detonation', cd:36,
+    bars:{SPD:4,ARM:4,DMG:5,MAG:4} },
 ];
-const shipOf = id => CHARACTERS.find(c => c.id === id) || CHARACTERS[0];
+const heroOf = id => CHARACTERS.find(c => c.id === id) || CHARACTERS[0];
 const EVOLUTIONS = [
   { id:'storm', name:'STORM ARRAY', need:['multi','crit'], desc:'+2 projectiles, +2 pierce, crits chain' },
   { id:'saw', name:'AEGIS SAW', need:['orbit','armor'], desc:'Orbit blades doubled in size and damage' },
@@ -119,21 +137,25 @@ const EVOLUTIONS = [
   { id:'horizon', name:'EVENT HORIZON', need:['magnet','xp'], desc:'XP gains doubled (magnet radius unchanged)' },
 ];
 const ACHIEVEMENTS = [
-  { id:'first', name:'First Signal', desc:'Finish a run', test:m=>m.runs>=1 },
-  { id:'surv5', name:'Five Minutes', desc:'Survive 5:00 in one run', test:m=>m.bestTime>=300 },
-  { id:'surv10', name:'Ten Minutes', desc:'Survive 10:00 in one run', test:m=>m.bestTime>=600 },
-  { id:'kills1k', name:'Void Reaper', desc:'1,000 kills in one run', test:m=>m.bestKills>=1000 },
-  { id:'boss1', name:'Boss Down', desc:'Defeat a boss', test:m=>(m.bossesTotal||0)>=1 },
-  { id:'boss5', name:'Boss Hunter', desc:'Defeat 5 bosses total', test:m=>(m.bossesTotal||0)>=5 },
-  { id:'evo1', name:'Evolution', desc:'Evolve a weapon', test:m=>(m.evolutionsTotal||0)>=1 },
-  { id:'rich', name:'War Chest', desc:'Hold 1,000 coins', test:m=>m.coins>=1000 },
-  { id:'over', name:'Overdrive', desc:'Survive 3:00 on Overdrive', test:m=>(m.bestOverdrive||0)>=180 },
+  { id:'first', name:'First Signal', desc:'Finish a run', reward:100, test:m=>m.runs>=1 },
+  { id:'surv5', name:'Five Minutes', desc:'Survive 5:00 in one run', reward:500, test:m=>m.bestTime>=300 },
+  { id:'surv10', name:'Ten Minutes', desc:'Survive 10:00 in one run', reward:1500, test:m=>m.bestTime>=600 },
+  { id:'surv15', name:'Quarter Hour', desc:'Survive 15:00 in one run', reward:4000, test:m=>m.bestTime>=900 },
+  { id:'kills1k', name:'Void Reaper', desc:'1,000 kills in one run', reward:1200, test:m=>m.bestKills>=1000 },
+  { id:'kills2k', name:'Horde Breaker', desc:'2,000 kills in one run', reward:3500, test:m=>m.bestKills>=2000 },
+  { id:'boss1', name:'Boss Down', desc:'Defeat a boss', reward:600, test:m=>(m.bossesTotal||0)>=1 },
+  { id:'boss5', name:'Boss Hunter', desc:'Defeat 5 bosses total', reward:2000, test:m=>(m.bossesTotal||0)>=5 },
+  { id:'boss15', name:'Throne Breaker', desc:'Defeat 15 bosses total', reward:8000, test:m=>(m.bossesTotal||0)>=15 },
+  { id:'sector8', name:'Deep Void', desc:'Reach Sector 8', reward:3000, test:m=>(m.bestTier||0)>=8 },
+  { id:'evo1', name:'Evolution', desc:'Evolve a weapon', reward:800, test:m=>(m.evolutionsTotal||0)>=1 },
+  { id:'rich', name:'War Chest', desc:'Hold 10,000 coins', reward:1000, test:m=>m.coins>=10000 },
+  { id:'over', name:'Overdrive', desc:'Survive 3:00 on Overdrive', reward:1000, test:m=>(m.bestOverdrive||0)>=180 },
 ];
 
 // ---------------- Persistent meta (coins, shop, records) ----------------
 const SAVE_KEY = 'voidborn_meta_v1';
 let meta = { coins: 0, shop: {}, bestTime: 0, bestKills: 0, wins: 0, runs: 0,
-             muted: false, volume: 0.85, playerName: 'YOU', leaderboard: [], character:'vessel', unlocked:{vessel:true}, achievements:{}, bossesTotal:0, evolutionsTotal:0, bestOverdrive:0, overdrive:false, playerId:'', playerCode:'', totalKills:0 };
+             muted: false, volume: 0.85, playerName: 'YOU', leaderboard: [], character:'vessel', unlocked:{vessel:true}, achievements:{}, achRewarded:{}, bossesTotal:0, evolutionsTotal:0, bestOverdrive:0, overdrive:false, playerId:'', playerCode:'', totalKills:0, bestTier:0, powerUnlocks:{}, quests:null, lastLogin:'', streakDays:0, streakBonus:0 };
 try {
   const raw = localStorage.getItem(SAVE_KEY);
   if (raw) meta = Object.assign(meta, JSON.parse(raw));
@@ -141,6 +163,8 @@ try {
   if (typeof meta.volume !== 'number') meta.volume = 0.85;
   meta.unlocked = meta.unlocked || {vessel:true}; meta.achievements = meta.achievements || {};
   if (typeof meta.totalKills !== 'number') meta.totalKills = 0;
+  meta.achRewarded = meta.achRewarded || {}; meta.powerUnlocks = meta.powerUnlocks || {};
+  if (typeof meta.bestTier !== 'number') meta.bestTier = 0;
 } catch (e) { /* storage unavailable — play session-only */ }
 function saveMeta() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(meta)); } catch (e) {} }
 // Persistent guest identity: UUID + short player code, set once, editable name.
@@ -176,15 +200,60 @@ function identity() {
 }
 
 const SHOP = [
-  { id: 'vit',   icon: '❤️', name: 'Void Heart',   desc: '+15 max HP every run',        max: 5, base: 50 },
-  { id: 'pow',   icon: '💥', name: 'Dark Power',   desc: '+8% damage every run',        max: 5, base: 60 },
-  { id: 'swift', icon: '👟', name: 'Phase Boots',  desc: '+4% move speed every run',    max: 5, base: 40 },
-  { id: 'greed', icon: '🪙', name: 'Greed Sigil',  desc: '+15% coins every run',        max: 5, base: 70 },
-  { id: 'mag',   icon: '🧲', name: 'Void Magnet',  desc: '+8 XP pickup radius (capped)',        max: 4, base: 40 },
-  { id: 'arm',   icon: '🛡️', name: 'Aegis Plating',desc: '+1 armor (less damage taken)',max: 4, base: 80 },
+  { id: 'vit',   icon: '❤️', name: 'Void Heart',   desc: '+15 max HP every run',        max: 5, base: 250 },
+  { id: 'pow',   icon: '💥', name: 'Dark Power',   desc: '+8% damage every run',        max: 5, base: 300 },
+  { id: 'swift', icon: '👟', name: 'Phase Boots',  desc: '+4% move speed every run',    max: 5, base: 200 },
+  { id: 'greed', icon: '🪙', name: 'Greed Sigil',  desc: '+15% coins every run',        max: 5, base: 350 },
+  { id: 'mag',   icon: '🧲', name: 'Void Magnet',  desc: '+8 XP pickup radius (capped)',        max: 4, base: 200 },
+  { id: 'arm',   icon: '🛡️', name: 'Aegis Plating',desc: '+1 armor (less damage taken)',max: 4, base: 400 },
 ];
 const shopLvl = id => meta.shop[id] || 0;
 const shopCost = def => Math.round(def.base * Math.pow(1.75, shopLvl(def.id)));
+
+
+// ---------------- Rewards: quests, streak, coin sources ----------------
+const QUEST_POOL = [
+  { id:'kills300', name:'Slay 300 enemies', goal:300, reward:600, metric:r=>r.kills },
+  { id:'survive240', name:'Survive 4:00', goal:240, reward:750, metric:r=>Math.floor(r.t) },
+  { id:'boss1', name:'Defeat 1 boss', goal:1, reward:1000, metric:r=>r.bossesBonked },
+  { id:'kills700', name:'Slay 700 enemies', goal:700, reward:1200, metric:r=>r.kills },
+  { id:'level12', name:'Reach level 12', goal:12, reward:800, metric:(r,pl)=>pl ? pl.level : 1 },
+  { id:'sector4', name:'Reach Sector 4', goal:4, reward:900, metric:r=>r.tier },
+];
+function questDateKey(d) { d = d || new Date(); return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); }
+function ensureQuests() {
+  const today = questDateKey();
+  if (!meta.quests || meta.quests.date !== today) {
+    const seed = hashStr('quests-' + today), picks = [];
+    for (let i = 0; picks.length < 3 && i < 20; i++) {
+      const q = QUEST_POOL[(seed + i * 2) % QUEST_POOL.length];
+      if (!picks.some(x => x.id === q.id)) picks.push({ id:q.id, progress:0, claimed:false });
+    }
+    meta.quests = { date: today, items: picks };
+    saveMeta();
+  }
+  return meta.quests;
+}
+function questDef(id) { return QUEST_POOL.find(q => q.id === id); }
+function claimLoginStreak() {
+  const today = questDateKey();
+  if (meta.lastLogin === today) return 0;
+  const y = new Date(); y.setDate(y.getDate() - 1);
+  meta.streakDays = meta.lastLogin === questDateKey(y) ? (meta.streakDays || 0) + 1 : 1;
+  meta.lastLogin = today;
+  meta.streakBonus = 100 * Math.min(7, meta.streakDays);
+  meta.coins += meta.streakBonus;
+  saveMeta();
+  return meta.streakBonus;
+}
+function addCoins(amount, source) {
+  amount = Math.round(amount || 0);
+  if (!amount || !run) return 0;
+  run.coins += amount;
+  run.rewards = run.rewards || {};
+  run.rewards[source || 'run'] = (run.rewards[source || 'run'] || 0) + amount;
+  return amount;
+}
 
 // ---------------- Upgrades ----------------
 const UPGRADES = [
@@ -207,17 +276,26 @@ const STEM_OF = {}; UPGRADES.forEach(u => { STEM_OF[u.id] = u.stem; });
 
 // ---------------- Power-up drops ----------------
 const POWERUPS = {
-  holynova: { icon: '✝', name: 'HOLY NOVA!', color: '#ffe9a8', w: 0.55 },
-  timestop: { icon: '◷', name: 'TIME STOP!', color: '#a5f3fc', w: 0.8 },
-  vacuum:   { icon: '◎', name: 'MAGNET VACUUM!', color: '#22d3ee', w: 1 },
-  doubledmg:{ icon: '⚔', name: 'DOUBLE DAMAGE!', color: '#ff4757', w: 0.9 },
-  invincible:{ icon: '⛨', name: 'INVINCIBLE!', color: '#7dd3fc', w: 0.85 },
-  chest:    { icon: '▣', name: 'TREASURE CHEST!', color: '#ffd166', w: 0.7 },
-  bomb:     { icon: '●', name: 'VOID BOMB!', color: '#ff6b81', w: 0.9 },
-  heart:    { icon: '♥', name: 'FULL HEART!', color: '#ff6b81', w: 0.95 },
-  overclock:{ icon: '»', name: 'OVERCLOCK!', color: '#2dd4bf', w: 0.9 },
-  clone:    { icon: '♟', name: 'CLONE!', color: '#a78bfa', w: 0.75 },
+  vacuum:   { icon: '◎', name: 'MAGNET VACUUM!', color: '#22d3ee', w: 1, cost: 0, desc:'Every XP gem flies to you' },
+  chest:    { icon: '▣', name: 'TREASURE CHEST!', color: '#ffd166', w: 0.75, cost: 0, desc:'Coins, healing and instant level-up' },
+  bomb:     { icon: '●', name: 'VOID BOMB!', color: '#ff6b81', w: 0.9, cost: 0, desc:'Huge blast around you' },
+  heart:    { icon: '♥', name: 'FULL HEART!', color: '#ff6b81', w: 0.95, cost: 0, desc:'Restore 40% HP' },
+  overclock:{ icon: '»', name: 'OVERCLOCK!', color: '#2dd4bf', w: 0.9, cost: 0, desc:'+35% speed, +60% fire rate, 10s' },
+  doubledmg:{ icon: '⚔', name: 'DOUBLE DAMAGE!', color: '#ff4757', w: 0.85, cost: 5000, desc:'Double weapon damage for 12s' },
+  invincible:{ icon: '⛨', name: 'INVINCIBLE!', color: '#7dd3fc', w: 0.8, cost: 5000, desc:'Invulnerable for 6s' },
+  timestop: { icon: '◷', name: 'TIME STOP!', color: '#a5f3fc', w: 0.75, cost: 6000, desc:'Freeze the horde for 4s' },
+  clone:    { icon: '♟', name: 'CLONE!', color: '#a78bfa', w: 0.7, cost: 7000, desc:'A clone fights beside you for 20s' },
+  holynova: { icon: '✝', name: 'HOLY NOVA!', color: '#ffe9a8', w: 0.5, cost: 8000, desc:'Screen clear; bosses lose 20% HP' },
+  freezenova:{ icon: '❄', name: 'FREEZE NOVA!', color: '#a5f3fc', w: 0.8, cost: 4000, desc:'Freeze and damage everything nearby' },
+  meteor:   { icon: '☄', name: 'METEOR RAIN!', color: '#fb923c', w: 0.75, cost: 6500, desc:'Meteors strike enemies for 6s' },
+  lightning:{ icon: 'ϟ', name: 'LIGHTNING CHAIN!', color: '#fde047', w: 0.8, cost: 5500, desc:'Storm chains through 18 enemies' },
+  blackhole:{ icon: '◉', name: 'BLACK HOLE!', color: '#c084fc', w: 0.65, cost: 9000, desc:'Pull and crush the horde' },
+  healingaura:{ icon: '✚', name: 'HEALING AURA!', color: '#86efac', w: 0.8, cost: 4500, desc:'Heal and burn nearby enemies, 10s' },
+  thornarmor:{ icon: '♜', name: 'THORN ARMOR!', color: '#a3e635', w: 0.8, cost: 5000, desc:'Reflect contact damage for 15s' },
+  ghostdash:{ icon: '♞', name: 'GHOST DASH!', color: '#e9d5ff', w: 0.75, cost: 6000, desc:'Phantom speed and damaging trail, 8s' },
+  coinstorm:{ icon: '◍', name: 'COIN STORM!', color: '#ffd166', w: 0.7, cost: 7500, desc:'Coins rain and gems vacuum, 10s' },
 };
+const powerUnlocked = id => !POWERUPS[id] || !POWERUPS[id].cost || !!(meta.powerUnlocks && meta.powerUnlocks[id]);
 
 // ---------------- Audio: viby generative music + soothing SFX ----------------
 const AudioSys = {
@@ -338,60 +416,68 @@ const AudioSys = {
     this.musicOn = true;
   },
   playStep(step, def, mode, stepDur, delay) { delay = delay || 0;
-    // Original chiptune-metal loop composed for VOIDBORN (no samples):
-    // square-wave lead riff, triangle gallop bass, noise drums. Boss
-    // variant: faster feel, double-kick, darker riff. Upgrade stems add
-    // harmony/arp layers.
-    const bar = Math.floor(step / 16) % 4, s16 = step % 16;
-    const soft = mode === 'menu' ? 0.6 : 1;
+    // Original layered chiptune-metal composed for VOIDBORN (no samples):
+    // 8-bar chord progression, memorable square lead hook, triangle pad
+    // chords, gallop bass, noise drums. Intensity adds hats/arp/harmony;
+    // boss variant darkens progression and doubles the kick.
+    const bar = Math.floor(step / 16) % 8, s16 = step % 16;
+    const soft = mode === 'menu' ? 0.55 : 1;
     const inten = this.intensity || 0.6;
     const stems = this.stems();
     const boss = !!(run && run.boss && !run.boss.dead);
-    const prog = boss ? [0, 0, -2, 1][bar] : [0, -4, 3, -2][bar];
+    // i - VI - III - VII - i - VI - iv - V (semitone roots), boss: i i bII i...
+    const prog = boss ? [0, 0, 1, 0, -2, -2, 1, 3][bar] : [0, -4, 3, -2, 0, -4, 5, 7][bar];
+    const minor = [1,3,6].includes(bar) || boss;
     const root = def.root * Math.pow(2, prog / 12);
     const mg = this.musicGain;
-    // Drums: kick on beats, gallop double-kick in boss, snare 2&4, noise hats
-    if (s16 % 4 === 0) this.tone(150, 0.11, 'sine', 0.36 * soft, 44, mg, delay);
-    if (boss && (s16 === 6 || s16 === 14)) this.tone(150, 0.09, 'sine', 0.26 * soft, 48, mg, delay);
-    if (s16 === 4 || s16 === 12) this.noise(0.09, 0.11 * soft, 1800, 'bandpass', mg, delay);
-    if (s16 % 2 === 0) this.noise(0.03, 0.028 * soft, 8200, 'highpass', mg, delay);
-    else if (inten > 0.65) this.noise(0.02, 0.016 * soft, 9000, 'highpass', mg, delay);
-    if (s16 === 14) this.noise(0.16, 0.05 * soft, 6800, 'highpass', mg, delay); // open hat
-    // Triangle gallop bass: 8th-note chug with octave/fifth accents
-    const gallop = [0, -1, 0, 0, -1, 0, 12, 0, 0, -1, 0, 0, 3, 0, 10, 12];
+    // Drums
+    if (s16 % 4 === 0) this.tone(150, 0.11, 'sine', 0.34 * soft, 44, mg, delay);
+    if ((boss || inten > 0.9) && (s16 === 6 || s16 === 14)) this.tone(150, 0.09, 'sine', 0.24 * soft, 48, mg, delay);
+    if (s16 === 4 || s16 === 12) this.noise(0.09, 0.105 * soft, 1800, 'bandpass', mg, delay);
+    if (s16 % 2 === 0) this.noise(0.03, 0.026 * soft, 8200, 'highpass', mg, delay);
+    else if (inten > 0.6 || stems.hats) this.noise(0.02, 0.015 * soft, 9000, 'highpass', mg, delay);
+    if (s16 === 14 && inten > 0.75) this.noise(0.16, 0.045 * soft, 6800, 'highpass', mg, delay);
+    // Gallop bass following chord root, fifth/octave accents
+    const gallop = [0,-1,0,0,-1,0,12,0, 0,-1,0,0,7,0,10,12];
     if (gallop[s16] >= 0)
-      this.tone(root * Math.pow(2, gallop[s16] / 12), stepDur * 1.6, 'triangle', 0.20 * soft, null, mg, delay);
-    // Square lead riff: original minor motif, call-and-response by bar
-    const riffA = [12, -1, 15, 12, -1, 10, 12, -1, 17, -1, 15, 12, 10, -1, 7, 10];
-    const riffB = [12, -1, 12, 19, -1, 17, 15, 12, -1, 15, 17, 19, 22, -1, 19, 17];
-    const riffBoss = [12, 12, -1, 13, 12, -1, 12, 10, 12, 12, -1, 13, 18, -1, 17, 13];
-    const riff = boss ? riffBoss : (bar % 2 ? riffB : riffA);
-    if (riff[s16] >= 0 && (mode !== 'menu' || s16 % 2 === 0))
-      this.tone(root * 2 * Math.pow(2, riff[s16] / 12), stepDur * 1.7, 'square', 0.042 * soft, null, mg, delay);
-    // Harmony stem (pad upgrades): fifth above lead, quieter
-    if (stems.pad && riff[s16] >= 0)
-      this.tone(root * 2 * Math.pow(2, (riff[s16] + 7) / 12), stepDur * 1.7, 'square', 0.018 * soft, null, mg, delay);
-    // Arp stem: 16th broken chord sparkle
-    if (stems.arp || inten > 0.95) {
-      const seq = [0, 3, 7, 12, 7, 3];
-      this.tone(root * 4 * Math.pow(2, seq[step % seq.length] / 12), stepDur * 1.1, 'square', 0.016 * soft, null, mg, delay);
+      this.tone(root * Math.pow(2, gallop[s16] / 12), stepDur * 1.55, 'triangle', 0.19 * soft, null, mg, delay);
+    // Pad chord at bar start: root + third + fifth (triangle, soft)
+    if (s16 === 0 && (stems.pad || stems.warm || mode === 'menu' || inten > 0.7)) {
+      const third = minor ? 3 : 4;
+      [12, 12 + third, 19].forEach(semi =>
+        this.tone(root * Math.pow(2, semi / 12), stepDur * 15, 'triangle', 0.032 * soft, null, mg, delay));
     }
-    if (stems.warm && s16 === 0)
-      this.tone(root * 2, stepDur * 15, 'triangle', 0.05 * soft, null, mg, delay);
+    // Lead hook: 2-bar call, 2-bar answer, rises in bars 5-8
+    const hookA = [12,-1,15,19,-1,17,15,12,-1,10,12,-1,15,-1,-1,-1];
+    const hookB = [17,-1,15,12,-1,10,12,15,-1,-1,19,-1,17,15,12,-1];
+    const hookC = [19,-1,22,19,-1,17,19,22,-1,24,-1,22,19,17,15,-1];
+    const hookBoss = [12,12,-1,13,12,-1,12,10,12,12,-1,13,18,-1,17,13];
+    const hook = boss ? hookBoss : bar < 2 ? hookA : bar < 4 ? hookB : bar < 6 ? hookA : hookC;
+    if (hook[s16] >= 0 && (mode !== 'menu' || s16 % 2 === 0)) {
+      const f = root * 2 * Math.pow(2, hook[s16] / 12);
+      this.tone(f, stepDur * 1.8, 'square', 0.040 * soft, null, mg, delay);
+      if (stems.pad || inten > 1.0) // harmony a third/fifth up at high intensity
+        this.tone(f * Math.pow(2, 7 / 12), stepDur * 1.8, 'square', 0.016 * soft, null, mg, delay);
+    }
+    // Arp layer: broken chord, gated by stems/intensity
+    if (stems.arp || inten > 0.92) {
+      const seq = minor ? [0,3,7,12,15,12,7,3] : [0,4,7,12,16,12,7,4];
+      this.tone(root * 4 * Math.pow(2, seq[step % seq.length] / 12), stepDur * 1.05, 'square', 0.014 * soft, null, mg, delay);
+    }
     if (stems.pluck && s16 % 8 === 4)
-      this.tone(root * 4 * Math.pow(2, def.scale[bar % def.scale.length] / 12), stepDur * 3, 'triangle', 0.05 * soft, null, mg, delay);
-    // Riser before boss / sudden wave
+      this.tone(root * 4 * Math.pow(2, def.scale[bar % def.scale.length] / 12), stepDur * 3, 'triangle', 0.045 * soft, null, mg, delay);
+    // Risers + burst drop
     if (mode === 'playing' && run && s16 === 0) {
       const bossIn = run.bossAt - run.t;
       const waveIn = run.pendingWave ? run.pendingWave.t : 99;
       if ((bossIn > 0 && bossIn < 5) || waveIn < 2.2) {
-        this.noise(stepDur * 16, 0.05, 2600, 'bandpass', mg, delay);
-        this.tone(220, stepDur * 16, 'square', 0.022, 880, mg, delay);
+        this.noise(stepDur * 16, 0.045, 2600, 'bandpass', mg, delay);
+        this.tone(220, stepDur * 16, 'square', 0.02, 880, mg, delay);
       }
     }
     if (run && run.burstT > 0 && s16 === 0) {
-      this.tone(55, stepDur * 14, 'triangle', 0.24, 32, mg, delay);
-      this.noise(0.25, 0.05, 4200, 'highpass', mg, delay);
+      this.tone(55, stepDur * 14, 'triangle', 0.22, 32, mg, delay);
+      this.noise(0.25, 0.045, 4200, 'highpass', mg, delay);
     }
   },
   setMuted(m) {
@@ -558,8 +644,8 @@ const GlobalBoard = {
       name: { stringValue: cleanName(entry.name || idn.name) },
       playerId: { stringValue: String(entry.playerId || idn.playerId) },
       playerCode: { stringValue: String(entry.playerCode || idn.playerCode) },
-      ship: { stringValue: String(entry.ship || '') },
-      shipName: { stringValue: String(entry.shipName || '') },
+      hero: { stringValue: String(entry.hero || entry.ship || '') },
+      heroName: { stringValue: String(entry.heroName || entry.shipName || '') },
       score: { integerValue: String(Math.min(10000000, Math.max(0, Math.floor(entry.score)))) },
       time: { integerValue: String(Math.floor(entry.time || 0)) },
       kills: { integerValue: String(Math.floor(entry.kills || 0)) },
@@ -622,7 +708,7 @@ const GlobalBoard = {
       rows.push({
         docId: (item.document.name || '').split('/').pop(),
         name: cleanName(str('name')), playerId: str('playerId'),
-        playerCode: str('playerCode'), ship: str('ship'), shipName: str('shipName'),
+        playerCode: str('playerCode'), hero: str('hero') || str('ship'), heroName: str('heroName') || str('shipName'),
         score: num('score'), time: num('time'), kills: num('kills'),
         level: num('level'), tier: num('tier'), bosses: num('bosses'),
         dailySeed: str('dailySeed'), date: str('date'),
@@ -745,7 +831,7 @@ let player, stats, enemies, bullets, ebullets, gems, particles, dmgNums, zaps, r
 let cam = { x: WORLD_W / 2, y: WORLD_H / 2 }, shake = 0, hitFlash = 0, globalT = 0, pulseT = 0;
 let run = null, pendingLevels = 0, currentCards = [], toastTimer = null, subtoastTimer = null;
 // Layered void scenery (generated once, tinted per tier at draw time)
-const farStars = Array.from({ length: 90 }, () => ({ x: Math.random() * W, y: Math.random() * H, r: Math.random() * 1.6 + 0.4, tw: Math.random() * TAU }));
+const farStars = Array.from({ length: 46 }, () => ({ x: Math.random() * W, y: Math.random() * H, r: Math.random() * 1.6 + 0.4, tw: Math.random() * TAU }));
 const stars = Array.from({ length: 520 }, () => ({ x: Math.random() * WORLD_W, y: Math.random() * WORLD_H, r: Math.random() * 2 + 0.5, tw: Math.random() * TAU }));
 const nebulas = Array.from({ length: 30 }, (_, i) => ({
   x: Math.random() * WORLD_W, y: Math.random() * WORLD_H, r: 220 + Math.random() * 420, c: i % 4
@@ -782,6 +868,12 @@ function startRun(daily) {
   if (ch === 'helios') { stats.dmg *= 1.85; stats.fireRate *= 0.62; stats.projectiles += 1; stats.speed *= 0.9; stats.maxHp = Math.round(stats.maxHp * 1.12); }
   if (ch === 'wraith') { stats.speed *= 1.34; stats.magnet = 130; stats.fireRate *= 1.12; stats.dmg *= 0.85; stats.maxHp = Math.round(stats.maxHp * 0.66); }
   if (ch === 'hornet') { stats.orbit += 1; stats.lightning += 1; stats.dmg *= 1.08; stats.magnet = Math.min(130, stats.magnet + 22); stats.maxHp = Math.round(stats.maxHp * 0.88); }
+  if (ch === 'pyre') { stats.dmg *= 1.45; stats.nova += 1; stats.fireRate *= 1.1; stats.maxHp = Math.round(stats.maxHp * 0.9); }
+  if (ch === 'glacia') { stats.armor += 6; stats.maxHp = Math.round(stats.maxHp * 1.55); stats.speed *= 0.9; stats.regen += 1.2; }
+  if (ch === 'tempest') { stats.lightning += 2; stats.fireRate *= 1.35; stats.speed *= 1.12; stats.maxHp = Math.round(stats.maxHp * 0.85); }
+  if (ch === 'umbra') { stats.crit += 0.28; stats.speed *= 1.28; stats.dmg *= 1.25; stats.maxHp = Math.round(stats.maxHp * 0.68); }
+  if (ch === 'oracle') { stats.magnet = 130; stats.xpMul *= 1.45; stats.regen += 1.6; stats.dmg *= 0.9; }
+  if (ch === 'eclipse') { stats.dmg *= 1.55; stats.nova += 1; stats.orbit += 1; stats.armor += 3; stats.speed *= 1.1; stats.maxHp = Math.round(stats.maxHp * 1.2); }
   player = {
     x: WORLD_W / 2, y: WORLD_H / 2, vx: 0, vy: 0, r: 15, hp: stats.maxHp,
     angle: -Math.PI / 2, lean: 0, squash: 0, fireCd: 0.3, hurtCd: 0, level: 1, xp: 0, xpNeed: 5,
@@ -799,7 +891,8 @@ function startRun(daily) {
     cloneT: 0, cloneCd: 0, gravityT: 0, gravityX: 0, gravityY: 0, flashT: 0,
     cloakT: 0, dilationT: 0, dronesT: 0, droneCd: 0, solarT: 0, solarA: 0, contactCd: 0,
     waveCd: 52, pendingWave: null, waveCount: 0, mutator2: null, arena: null,
-    overclockT: 0, tauntCd: 14, bossPhase: 0, submitted: false,
+    overclockT: 0, tauntCd: 14, bossPhase: 0, submitted: false, rewards:{}, bonusCoins:0,
+    meteorT:0, meteorCd:0, stormT:0, stormCd:0, auraT:0, thornT:0, ghostT:0, coinStormT:0, coinStormCd:0, critT:0,
   };
   pendingLevels = 0; shake = 0; hitFlash = 0; pulseT = 0.35;
   cam.x = player.x; cam.y = player.y;
@@ -867,7 +960,7 @@ function spawnEnemy(type, x, y, opts) {
     dmg: Math.round(d.dmg * (1 + Math.min(3.2, run.t / 430)) * (run.overdrive ? 1.45 : 1) * (opts.dmgMul || 1)),
     xp: d.xp, color: opts.color || d.color,
     name: opts.name || null, icon: opts.icon || null, shield: (d.shield||0) * bigScale, maxShield:(d.shield||0)*bigScale, dashCd: rr(1.5,3), dashT:0, summonCd: rr(3,5),
-    flash: 0, touchCd: 0, shootCd: rr(1.2, 2.6), orbitCd: 0, wob: rr(0, TAU), atkCd: rr(2.5, 5), chargeT: 0, chargeX: 0, chargeY: 0, laserT: 0, laserA: 0, stunT: 0,
+    flash: 0, touchCd: 0, shootCd: rr(1.2, 2.6), orbitCd: 0, wob: rr(0, TAU), atkCd: rr(2.5, 5), chargeT: 0, chargeX: 0, chargeY: 0, laserT: 0, laserWarnT: 0, laserA: 0, stunT: 0,
     phaseT: 0, dead: false,
   };
   enemies.push(e);
@@ -897,7 +990,8 @@ function director(dt) {
   if (newTier > run.tier) {
     run.tier = newTier;
     const def = tierDef(run.t);
-    toast('Tier ' + newTier + ' — ' + def.name, def.accent);
+    toast('Sector ' + newTier + ' — ' + def.name, def.accent);
+    addCoins(75 + newTier * 35, 'sector'); subtoast('Sector bonus +' + (75 + newTier * 35) + ' coins');
     run.mutator = MUTATORS[(newTier - 2) % MUTATORS.length];
     run.mutator2 = newTier >= 6 ? MUTATORS[(newTier + 1) % MUTATORS.length] : null;
     if (run.mutator2 && run.mutator2.id === run.mutator.id) run.mutator2 = MUTATORS[(newTier + 3) % MUTATORS.length];
@@ -1007,7 +1101,7 @@ function director(dt) {
 function dropPowerup(x, y, forcedType) {
   let type = forcedType;
   if (!type) {
-    const types = Object.keys(POWERUPS);
+    const types = Object.keys(POWERUPS).filter(id => powerUnlocked(id));
     const hurt = player.hp < stats.maxHp * 0.45;
     const weight = t => POWERUPS[t].w * (hurt && (t === 'heart' || t === 'chest') ? 3.2 : 1);
     let total = 0; for (const t of types) total += weight(t);
@@ -1042,7 +1136,7 @@ function applyPowerup(p) {
       break;
     case 'chest': {
       const coins = Math.round((60 + player.level * 6 + run.tier * 20) * (1 + 0.15 * shopLvl('greed')));
-      run.coins += coins;
+      addCoins(coins, 'chest');
       player.hp = Math.min(stats.maxHp, player.hp + 25);
       gainXp(player.xpNeed); // guaranteed level-up
       subtoast('▣ +' + coins + ' coins, +25 HP, LEVEL UP');
@@ -1061,6 +1155,33 @@ function applyPowerup(p) {
       }
       break;
     }
+    case 'freezenova': {
+      run.freezeT = Math.max(run.freezeT, 2.2); AudioSys.freezeSnd();
+      rings.push({ x: player.x, y: player.y, r: 12, maxR: 620, life: 0.65, color: '#a5f3fc' });
+      for (const e of enemies) { if (!e.dead && dist2(player.x,player.y,e.x,e.y) < 620*620) { e.stunT = Math.max(e.stunT, 2.2); damageEnemy(e, 90 + player.level * 14, 0, 0); } }
+      break;
+    }
+    case 'meteor': run.meteorT = 6; run.meteorCd = 0; break;
+    case 'lightning': {
+      let from = { x: player.x, y: player.y }; const hit = new Set();
+      for (let i = 0; i < 18; i++) {
+        let best = null, bd = 420 * 420;
+        for (const e of enemies) { if (e.dead || hit.has(e.id)) continue; const d = dist2(from.x,from.y,e.x,e.y); if (d < bd) { bd = d; best = e; } }
+        if (!best) break;
+        hit.add(best.id); zaps.push({ x1:from.x, y1:from.y, x2:best.x, y2:best.y, life:0.2 });
+        damageEnemy(best, effDmg() * 4.5 + 60, 0, 0); from = best;
+      }
+      AudioSys.zap(); break;
+    }
+    case 'blackhole': {
+      const t = nearestEnemy(player.x, player.y, 900);
+      run.gravityT = 5.5; run.gravityX = t ? t.x : player.x; run.gravityY = t ? t.y : player.y;
+      AudioSys.nova(); shake = Math.max(shake, 10); break;
+    }
+    case 'healingaura': run.auraT = 10; break;
+    case 'thornarmor': run.thornT = 15; break;
+    case 'ghostdash': run.ghostT = 8; run.cloakT = Math.max(run.cloakT, 8); break;
+    case 'coinstorm': run.coinStormT = 10; run.coinStormCd = 0; run.vacuumT = Math.max(run.vacuumT, 3); break;
     case 'holynova': { // screen clear; bosses take 20% max HP
       run.flashT = 0.55; shake = Math.max(shake, 18);
       AudioSys.burst();
@@ -1100,7 +1221,7 @@ function bossSay(kind) {
     say(run.boss, BOSS_LINES[kind][Math.floor(rand() * BOSS_LINES[kind].length)], 3.2);
 }
 
-// ---------------- Dash & ship ability ----------------
+// ---------------- Dash & hero ability ----------------
 function tryDash() {
   if (!player || player.dead || state !== 'playing') return;
   if (player.dashCd > 0) {
@@ -1116,14 +1237,14 @@ function tryDash() {
   player.hurtCd = Math.max(player.hurtCd, 0.3); // i-frames through the dash
   player.vx = dx * 1020; player.vy = dy * 1020;
   AudioSys.dash();
-  addParticles(player.x, player.y, shipOf(run.character).trail, 18, 240, 0.4, 3.6);
-  rings.push({ x: player.x, y: player.y, r: 6, maxR: 74, life: 0.3, color: shipOf(run.character).trail });
+  addParticles(player.x, player.y, heroOf(run.character).trail, 18, 240, 0.4, 3.6);
+  rings.push({ x: player.x, y: player.y, r: 6, maxR: 74, life: 0.3, color: heroOf(run.character).trail });
 }
 function useAbility() {
   if (!player || player.dead || state !== 'playing' || player.abilityCd > 0) return;
-  const ship = shipOf(run.character);
-  player.abilityCd = ship.cd;
-  toast(ship.power, ship.accent);
+  const hero = heroOf(run.character);
+  player.abilityCd = hero.cd;
+  toast(hero.power, hero.accent);
   const R = 460 + player.level * 6;
   switch (run.character) {
     case 'vessel': // VOID NOVA shockwave
@@ -1155,6 +1276,26 @@ function useAbility() {
       run.dilationT = 4; AudioSys.freezeSnd();
       rings.push({ x: player.x, y: player.y, r: 12, maxR: 900, life: 0.9, color: '#a78bfa' });
       break;
+    case 'pyre': run.meteorT = 6; run.meteorCd = 0; AudioSys.burst(); break;
+    case 'glacia': {
+      run.freezeT = Math.max(run.freezeT, 3); AudioSys.freezeSnd();
+      rings.push({ x: player.x, y: player.y, r: 14, maxR: 700, life: 0.8, color: '#a5f3fc' });
+      for (const e of enemies) if (!e.dead && dist2(player.x,player.y,e.x,e.y) < 700*700) { e.stunT = Math.max(e.stunT,3); damageEnemy(e, effDmg()*5+100, 0, 0); }
+      break;
+    }
+    case 'tempest': run.stormT = 6; run.stormCd = 0; AudioSys.zap(); break;
+    case 'umbra': run.cloakT = 8; run.ghostT = 8; run.cloneT = 8; run.critT = 8; AudioSys.dash(); break;
+    case 'oracle':
+      player.hp = Math.min(stats.maxHp, player.hp + Math.round(stats.maxHp * 0.45));
+      run.shieldT = Math.max(run.shieldT, 5); run.vacuumT = 4; gainXp(player.xpNeed * 0.5);
+      AudioSys.levelup(); break;
+    case 'eclipse': {
+      const t = nearestEnemy(player.x, player.y, 900);
+      run.gravityT = 6; run.gravityX = t ? t.x : player.x; run.gravityY = t ? t.y : player.y;
+      rings.push({ x: player.x, y: player.y, r: 14, maxR: R, life: 0.8, color: '#ffd166' });
+      for (const e of enemies) if (!e.dead && dist2(player.x,player.y,e.x,e.y) < R*R) damageEnemy(e, effDmg()*7+160, 0, 0);
+      AudioSys.burst(); shake = Math.max(shake, 16); break;
+    }
     case 'hornet': // SWARM DRONES
       run.dronesT = 15; run.droneCd = 0; AudioSys.powerup();
       addParticles(player.x, player.y, '#a3e635', 44, 320, 0.7, 4);
@@ -1244,7 +1385,7 @@ function addDmgNum(x, y, val, crit) {
 }
 function damageEnemy(e, dmg, kx, ky) {
   if (e.dead) return;
-  const crit = rand() < stats.crit;
+  const crit = rand() < stats.crit + (run && run.critT > 0 ? 0.45 : 0);
   let final = crit ? dmg * 3 : dmg;
   if (e.shield > 0) { const absorbed = Math.min(e.shield, final); e.shield -= absorbed; final -= absorbed; if (e.shield<=0) rings.push({x:e.x,y:e.y,r:e.r,maxR:e.r*2.2,life:0.35,color:'#2dd4bf'}); }
   e.hp -= final; e.flash = 0.09; e.stunT = Math.max(e.stunT || 0, 0.28);
@@ -1276,10 +1417,10 @@ function killEnemy(e) {
   let coinGain = 0;
   if (e.type === 'boss') coinGain = 160;
   else if (e.type === 'elite') coinGain = 38;
-  else if (rand() < 0.12) coinGain = 1 + Math.floor(rand() * 3);
+  else if (rand() < 0.16) coinGain = 1 + Math.floor(rand() * 4);
   if (coinGain > 0) {
     if (run.burstT > 0) coinGain *= 2;
-    run.coins += Math.round(coinGain * (1 + 0.15 * shopLvl('greed')));
+    addCoins(Math.round(coinGain * (1 + 0.15 * shopLvl('greed'))), e.type === 'boss' || e.type === 'elite' ? 'boss' : 'kills');
     if (coinGain >= 10) AudioSys.coin();
   }
   if (e.type === 'splitter') {
@@ -1288,7 +1429,7 @@ function killEnemy(e) {
       m.vx = rr(-180, 180); m.vy = rr(-180, 180);
     }
   }
-  if (e.type === 'goblin') { run.coins += 250; dropPowerup(e.x,e.y); dropPowerup(e.x,e.y); toast('LOOT GOBLIN DOWN +250', '#2dd4bf'); }
+  if (e.type === 'goblin') { addCoins(250, 'chest'); dropPowerup(e.x,e.y); dropPowerup(e.x,e.y); toast('LOOT GOBLIN DOWN +250', '#2dd4bf'); }
   if (e.type === 'elite') {
     player.hp = Math.min(stats.maxHp, player.hp + 20);
     toast((e.name || 'ELITE') + ' DOWN +20 HP', '#2dd4bf');
@@ -1309,7 +1450,7 @@ function killEnemy(e) {
     dropPowerup(e.x, e.y); // guaranteed drop
     if (run.arena) {
       run.arena = null;
-      run.coins += 120;
+      addCoins(120, 'boss');
       dropPowerup(player.x + 90, player.y);
       toast('ARENA CLEARED +120', '#e7c873');
       rings.push({ x: player.x, y: player.y, r: 16, maxR: 900, life: 0.9, color: '#d4af37' });
@@ -1330,7 +1471,10 @@ function hurtPlayer(raw, source) {
     AudioSys.tone(880, 0.12, 'sine', 0.05, 1320);
     return;
   }
-  const dmg = Math.max(1, raw - stats.armor);
+  if (run.thornT > 0 && source === 'contact') {
+    for (const e of enemies) if (!e.dead && dist2(player.x,player.y,e.x,e.y) < 150*150) damageEnemy(e, raw * 2.2 + 30, 0, 0);
+  }
+  const dmg = Math.max(1, raw - stats.armor - (run.thornT > 0 ? 4 : 0));
   player.hp -= dmg;
   player.hurtCd = 0.85;
   hitFlash = 0.55; shake = Math.max(shake, 6);
@@ -1377,6 +1521,10 @@ function update(dt) {
   run.solarT = Math.max(0, run.solarT - dt);
   run.contactCd = Math.max(0, run.contactCd - dt);
   run.overclockT = Math.max(0, run.overclockT - dt);
+  run.meteorT = Math.max(0, run.meteorT - dt); run.stormT = Math.max(0, run.stormT - dt);
+  run.auraT = Math.max(0, run.auraT - dt); run.thornT = Math.max(0, run.thornT - dt);
+  run.ghostT = Math.max(0, run.ghostT - dt); run.coinStormT = Math.max(0, run.coinStormT - dt);
+  run.critT = Math.max(0, run.critT - dt);
   if (player) { player.dashCd = Math.max(0, player.dashCd - dt);
     player.dashT = Math.max(0, player.dashT - dt);
     player.abilityCd = Math.max(0, player.abilityCd - dt); }
@@ -1417,7 +1565,7 @@ function update(dt) {
   if (ml > 1) { mx /= ml; my /= ml; }
   if (ml > 0.05) { player.moveX = mx; player.moveY = my; }
   const accel = ml > 0.05 ? 10.5 : 7; // snappy start, glidey stop
-  const moveSpeed = stats.speed * (run.cloakT > 0 ? 1.6 : 1) * (run.overclockT > 0 ? 1.35 : 1);
+  const moveSpeed = stats.speed * (run.cloakT > 0 ? 1.6 : 1) * (run.overclockT > 0 ? 1.35 : 1) * (run.ghostT > 0 ? 1.18 : 1);
   if (player.dashT > 0) { player.vx = player.dashX * 1020; player.vy = player.dashY * 1020; }
   else {
     player.vx += (mx * moveSpeed - player.vx) * Math.min(1, dt * accel);
@@ -1592,7 +1740,7 @@ function update(dt) {
     }
   }
 
-  // --- Clone buddy: mini ship orbits and auto-fires ---
+  // --- Clone buddy: mini hero orbits and auto-fires ---
   if (run.cloneT > 0 && !player.dead) {
     run.cloneCd -= dt;
     const ca = globalT * 1.7;
@@ -1622,6 +1770,45 @@ function update(dt) {
     }
     if (Math.random() < 0.8)
       addParticles(run.gravityX + rr(-150, 150), run.gravityY + rr(-150, 150), '#5b5bd6', 2, 130, 0.4, 3.4);
+  }
+
+  // --- Timed power-up / hero effects ---
+  if (run.meteorT > 0 && !player.dead) {
+    run.meteorCd -= dt;
+    if (run.meteorCd <= 0) {
+      run.meteorCd = 0.42;
+      const t = nearestEnemy(player.x, player.y, 950);
+      const mx = t ? t.x + rr(-70,70) : player.x + rr(-420,420), my = t ? t.y + rr(-70,70) : player.y + rr(-300,300);
+      telegraphs.push({ kind:'meteor', x:mx, y:my, r:118, t:0.55, max:0.55, dmg:effDmg()*5+90, color:'#fb923c' });
+    }
+  }
+  if (run.stormT > 0 && !player.dead) {
+    run.stormCd -= dt;
+    if (run.stormCd <= 0) {
+      run.stormCd = 0.5;
+      let from = { x: player.x, y: player.y }; const hit = new Set();
+      for (let i = 0; i < 7; i++) {
+        let best = null, bd = 430*430;
+        for (const e of enemies) { if (e.dead || hit.has(e.id)) continue; const d = dist2(from.x,from.y,e.x,e.y); if (d<bd){bd=d;best=e;} }
+        if (!best) break;
+        hit.add(best.id); zaps.push({x1:from.x,y1:from.y,x2:best.x,y2:best.y,life:0.18});
+        damageEnemy(best, effDmg()*2.8+40, 0, 0); from = best;
+      }
+      if (hit.size) AudioSys.zap();
+    }
+  }
+  if (run.auraT > 0 && !player.dead) {
+    player.hp = Math.min(stats.maxHp, player.hp + stats.maxHp * 0.018 * dt);
+    for (const e of enemies) if (!e.dead && dist2(player.x,player.y,e.x,e.y) < 210*210) damageEnemy(e, effDmg()*1.6*dt, 0, 0);
+    if (Math.random() < 0.5) addParticles(player.x+rr(-90,90), player.y+rr(-90,90), '#86efac', 1, 50, 0.5, 3);
+  }
+  if (run.ghostT > 0 && !player.dead && Math.hypot(player.vx,player.vy) > 120) {
+    for (const e of enemies) if (!e.dead && dist2(player.x,player.y,e.x,e.y) < 120*120) damageEnemy(e, effDmg()*2.4*dt, player.vx*0.25, player.vy*0.25);
+  }
+  if (run.coinStormT > 0 && !player.dead) {
+    run.coinStormCd -= dt;
+    if (run.coinStormCd <= 0) { run.coinStormCd = 0.5; addCoins(6 + run.tier * 2, 'chest'); AudioSys.coin();
+      addParticles(player.x+rr(-160,160), player.y-140, '#ffd166', 3, 70, 0.6, 3.5); }
   }
   // --- Bullets (spatial grid collision) ---
   for (const b of bullets) {
@@ -1711,10 +1898,10 @@ function update(dt) {
         e.atkCd = rr(5, 7);
         telegraphs.push({ kind: 'summon', x: e.x, y: e.y, r: 74, t: 0.75, max: 0.75, color: '#8b5cf6' });
       } else if (e.type === 'boss') {
-        e.atkCd = e.hp < e.maxHp * 0.35 ? rr(2.6, 3.6) : rr(3.6, 4.8);
+        e.atkCd = e.hp < e.maxHp * 0.35 ? rr(4.2, 5.4) : rr(5.2, 6.6);
         const roll = rand();
         if (roll < 0.34) telegraphs.push({ kind: 'slam', x: player.x, y: player.y, r: 185, t: 0.95, max: 0.95, dmg: e.dmg + 22, color: '#e11d48' });
-        else if (roll < 0.62) { e.laserT = 1.7; e.laserA = Math.atan2(dy, dx); AudioSys.horn(); }
+        else if (roll < 0.62) { e.laserWarnT = 1.05; e.laserA = Math.atan2(dy, dx); AudioSys.horn(); subtoast('Beam charging — move!'); }
         else if (roll < 0.82 && e.hp < e.maxHp * 0.35) telegraphs.push({ kind: 'summon', x: e.x, y: e.y, r: 110, t: 0.8, max: 0.8, boss: true, color: '#8b5cf6' });
         else { e.chargeT = 0.5; e.chargeX = dx / d; e.chargeY = dy / d;
           telegraphs.push({ kind: 'line', x: e.x, y: e.y, angle: Math.atan2(dy, dx), len: 700, w: e.r * 1.7, t: 0.5, max: 0.5, color: '#e11d48' }); }
@@ -1724,14 +1911,18 @@ function update(dt) {
       e.summonCd -= enemyDt;
       if (e.summonCd <= 0) { e.summonCd = 5.5; for (let i = 0; i < 2; i++) spawnEnemy('mini', e.x + rr(-50, 50), e.y + rr(-50, 50)); }
     }
-    // Boss laser sweep
-    if (e.laserT > 0) {
+    // Boss beam: long telegraph, then a narrower, slower, weaker sweep
+    // with safe gaps. Damage is a fraction of contact damage.
+    if (e.laserWarnT > 0) {
+      e.laserWarnT -= enemyDt;
+      if (e.laserWarnT <= 0) e.laserT = 1.25;
+    } else if (e.laserT > 0) {
       e.laserT -= enemyDt;
-      e.laserA += enemyDt * (e.hp < e.maxHp * 0.35 ? 0.85 : 0.6) * (e.id % 2 ? 1 : -1);
-      if (!player.dead && d < 860) {
+      e.laserA += enemyDt * (e.hp < e.maxHp * 0.35 ? 0.42 : 0.30) * (e.id % 2 ? 1 : -1);
+      if (!player.dead && d < 760) {
         let da = Math.atan2(dy, dx) - e.laserA;
         while (da > Math.PI) da -= TAU; while (da < -Math.PI) da += TAU;
-        if (Math.abs(da) < 0.055) hurtPlayer(Math.round(e.dmg * 0.8), 'laser');
+        if (Math.abs(da) < 0.030) hurtPlayer(Math.max(4, Math.round(e.dmg * 0.32)), 'laser');
       }
     }
     if (e.type === 'goblin') { wantX = -wantX; wantY = -wantY; }
@@ -1779,7 +1970,12 @@ function update(dt) {
   for (const tg of telegraphs) {
     tg.t -= dt;
     if (tg.t > 0) continue;
-    if (tg.kind === 'slam') {
+    if (tg.kind === 'meteor') {
+      shake = Math.max(shake, 7); AudioSys.nova();
+      rings.push({ x: tg.x, y: tg.y, r: 12, maxR: tg.r * 1.3, life: 0.5, color: tg.color });
+      addParticles(tg.x, tg.y, '#fb923c', 36, 360, 0.6, 4.4);
+      for (const e of enemies) if (!e.dead && dist2(e.x,e.y,tg.x,tg.y) < (tg.r+e.r)**2) damageEnemy(e, tg.dmg, 0, 0);
+    } else if (tg.kind === 'slam') {
       shake = Math.max(shake, 9); AudioSys.nova();
       rings.push({ x: tg.x, y: tg.y, r: 12, maxR: tg.r * 1.25, life: 0.5, color: tg.color });
       addParticles(tg.x, tg.y, tg.color, 42, 380, 0.6, 4.4);
@@ -1935,24 +2131,33 @@ const HERO_MAP = [
   '...KBBK..KBBK...',
   '...KKKK..KKKK...',
 ];
-const HERO_ACC = { // per-ship accessory pixels [x,y,char]
+const HERO_ACC = { // per-hero accessory pixels [x,y,char]
   vessel: [[7,0,'D'],[8,0,'D'],[7,1,'W']],
   lancer: [[4,2,'C'],[11,2,'C'],[3,3,'C'],[12,3,'C'],[7,0,'W']],
   aegis:  [[2,8,'G'],[2,9,'G'],[2,10,'G'],[3,9,'W'],[13,8,'G'],[13,9,'G'],[13,10,'G']],
   helios: [[7,-1,'G'],[3,1,'G'],[12,1,'G'],[2,4,'G'],[13,4,'G']],
   wraith: [[5,0,'C'],[6,0,'C'],[4,1,'C'],[11,1,'C'],[3,6,'C'],[12,6,'C']],
   hornet: [[4,0,'D'],[11,0,'D'],[3,-1,'W'],[12,-1,'W'],[1,7,'D'],[14,7,'D']],
+  pyre: [[7,-1,'G'],[8,-1,'D'],[6,0,'D'],[9,0,'D'],[2,7,'G'],[13,7,'G']],
+  glacia: [[7,-1,'W'],[4,0,'W'],[11,0,'W'],[3,3,'D'],[12,3,'D'],[7,8,'W']],
+  tempest: [[7,-1,'G'],[6,0,'G'],[8,1,'G'],[2,6,'D'],[13,6,'D']],
+  umbra: [[4,1,'C'],[11,1,'C'],[5,2,'C'],[10,2,'C'],[7,3,'D'],[1,9,'C'],[14,9,'C']],
+  oracle: [[6,-1,'G'],[9,-1,'G'],[7,0,'W'],[8,0,'W'],[4,8,'D'],[11,8,'D']],
+  eclipse: [[5,-1,'G'],[10,-1,'G'],[4,0,'D'],[11,0,'D'],[7,8,'G'],[8,8,'G'],[2,7,'C'],[13,7,'C']],
 };
-function heroSprite(ship, frame, flash) {
-  const key = 'hero:' + ship.id + ':' + frame;
+function heroSprite(hero, frame, flash) {
+  const key = 'hero:' + hero.id + ':' + frame;
   if (spriteCache.has(key + (flash ? '|F' : ''))) return spriteCache.get(key + (flash ? '|F' : ''));
   let rows = HERO_MAP.map(r => r.split(''));
-  for (const [x, y, ch] of (HERO_ACC[ship.id] || []))
+  for (const [x, y, ch] of (HERO_ACC[hero.id] || []))
     if (rows[y] && x >= 0 && x < 16) rows[y][x] = ch;
+  // Fine detail pixels (visible at 960x540): belt gem, boot trim, eye shine.
+  if (rows[8]) rows[8][7] = 'W';
+  if (rows[13]) { rows[13][4] = 'D'; rows[13][11] = 'D'; }
   rows = rows.map(r => r.join(''));
-  if (frame) rows = frameB(rows, 3);
-  const pal = { K: '#14101f', A: ship.hull, B: shade(ship.hull, 0.55),
-    C: shade(ship.hull, 0.38), D: ship.accent, G: '#ffd166',
+  if (frame % 2) rows = frameB(rows, 3);
+  const pal = { K: '#14101f', A: hero.hull, B: shade(hero.hull, 0.55),
+    C: shade(hero.hull, 0.38), D: hero.accent, G: '#ffd166',
     S: '#f2c79b', W: '#ffffff' };
   return cachedSprite(key, rows, pal, flash);
 }
@@ -2028,7 +2233,7 @@ function enemyPxSprite(e, frame, flash) {
     : (e.hp < e.maxHp * 0.35 || e.chargeT > 0 || e.dashT > 0) ? 'rage' : 'idle';
   const key = 'enemy:' + type + ':' + e.color + ':' + frame + ':' + expr;
   let rows = ENEMY_MAPS[type];
-  if (frame) rows = frameB(rows, 2);
+  if (frame % 2) rows = frameB(rows, 2);
   const pal = { K: '#14101f', A: e.color, B: shade(e.color, 0.55),
     W: '#f4f1e6', S: '#e8dcc0', D: '#ffd166',
     E: expr === 'rage' ? '#ff2d40' : expr === 'stun' ? '#fde68a' : '#ffe9a8' };
@@ -2046,6 +2251,14 @@ const ICON_MAPS = {
   heart:    ['.KKK....KKK.','KAAAK..KAAAK','KAAAAKKAAAAK','KAAAAAAAAAAK','.KAAAAAAAAK.','..KAAAAAAK..','...KAAAAK...','....KAAK....','.....KK.....'],
   overclock:['....KKKK....','...KAAAAK...','..KAAKKAAK..','.....KAAK...','....KAAK....','...KAAK.....','..KAAK......','.KAAK.......','KKK.........'],
   clone:    ['..KKK..KKK..','.KAAAKKAAAK.','.KAAAKKAAAK.','..KKK..KKK..','.KAAAAAAAK..','KAAKAAAAKAAK','KAK.KAAK.KAK','KK..KAAK..KK','....KKKK....'],
+  freezenova:['....K..K....','.K..KAAK..K.','..K.KAAK.K..','...KAAAAK...','KKKAAAAAAKKK','...KAAAAK...','..K.KAAK.K..','.K..KAAK..K.','....K..K....'],
+  meteor:   ['......KKKK..','.....KAAAAK.','....KAAWAAK.','...KAAAAAAK.','..KKAAAAKK..','.K.K.K.K....','K...K...K...'],
+  lightning:['.....KKKK...','....KAAAAK..','...KAAAK....','..KAAAAKKK..','.....KAAK...','....KAAK....','...KAAK.....','..KKK.......'],
+  blackhole:['...KKKKKK...','..KAAAAAAK..','.KAAKKKKAAK.','.KAK....KAK.','.KAK.KK.KAK.','.KAK....KAK.','.KAAKKKKAAK.','..KAAAAAAK..','...KKKKKK...'],
+  healingaura:['....KKKK....','....KAAK....','....KAAK....','.KKKAAAAKKK.','.KAAAAAAAAK.','.KKKAAAAKKK.','....KAAK....','....KAAK....','....KKKK....'],
+  thornarmor:['...KKKKKK...','..KAAAAAAK..','.KAAKAAKAAK.','.KAAAAAAAAK.','.KAAKAAKAAK.','..KAAAAAAK..','...KAAAAK...','....KAAK....','.....KK.....'],
+  ghostdash:['...KKKKKK...','..KWWWWWWK..','.KWWKWWKWWK.','.KWWWWWWWWK.','.KWWWWWWWWK.','.KWWKWWKWWK.','.KW.KWWK.WK.','....K..K....'],
+  coinstorm:['..KK.KK.KK..','.KAAKAAKAAK.','..KK.KK.KK..','...KKKKKK...','..KAAAAAAK..','.KAAKDDKAAK.','.KAAKDDKAAK.','..KAAAAAAK..','...KKKKKK...'],
 };
 const PROP_MAPS = {
   torch: { pal: { K:'#14101f', A:'#ff9f2e', W:'#ffe9a8', B:'#7a4a21' }, rows: [
@@ -2063,11 +2276,11 @@ const PROP_MAPS = {
     '..KKKKKK..','.KAAAAAAK.','KAAKAAKAAK','KAAAAAAAAK','.KABBBBAK.','..KAAAAK..','KKK....KKK'] },
 };
 const GROUND_PAL = {
-  grass: { base:'#1d3a1e', alt:'#22451f', dark:'#122613', detail:'#2f6b33', accent:'#7fae4c' },
-  stone: { base:'#2b2b38', alt:'#323242', dark:'#1c1c26', detail:'#45455c', accent:'#8a8aa8' },
-  lava:  { base:'#200d0d', alt:'#2a1010', dark:'#120606', detail:'#5c1a0d', accent:'#ff7a2e' },
-  ice:   { base:'#17394a', alt:'#1c4356', dark:'#0f2836', detail:'#2a5a72', accent:'#bfefff' },
-  void:  { base:'#120e26', alt:'#171233', dark:'#0a0718', detail:'#2a1f5c', accent:'#a78bfa' },
+  grass: { base:'#1b3320', alt:'#1e3822', dark:'#162a19', detail:'#274a2b', accent:'#5f8f45' },
+  stone: { base:'#292936', alt:'#2d2d3a', dark:'#22222d', detail:'#3a3a4c', accent:'#77778f' },
+  lava:  { base:'#211111', alt:'#251313', dark:'#180b0b', detail:'#472016', accent:'#d96a2b' },
+  ice:   { base:'#183644', alt:'#1b3c4a', dark:'#132c38', detail:'#275162', accent:'#a8dcef' },
+  void:  { base:'#141126', alt:'#171331', dark:'#100d20', detail:'#241c4c', accent:'#8f7bd8' },
 };
 function hash2(x, y) { let h = (x * 374761393 + y * 668265263) | 0; h = Math.imul(h ^ (h >> 13), 1274126177); return ((h ^ (h >> 16)) >>> 0) / 4294967296; }
 function tileSprite(ground, variant) {
@@ -2080,15 +2293,15 @@ function tileSprite(ground, variant) {
   g.fillStyle = variant % 2 ? pal.alt : pal.base; g.fillRect(0, 0, 32, 32);
   let seed = variant * 7919 + ground.length * 131;
   const rnd = () => { seed = (Math.imul(seed, 1103515245) + 12345) >>> 0; return seed / 4294967296; };
-  for (let i = 0; i < 46; i++) {
+  for (let i = 0; i < 6; i++) {
     g.fillStyle = rnd() < 0.6 ? pal.detail : pal.dark;
     g.fillRect((rnd() * 32) | 0, (rnd() * 32) | 0, rnd() < 0.3 ? 2 : 1, 1);
   }
   // cracks / paths / glow seams
   g.fillStyle = ground === 'lava' ? pal.accent : pal.dark;
   let x = (rnd() * 32) | 0, y = 0;
-  while (y < 32) { g.fillRect(x, y, ground === 'lava' ? 2 : 1, 2); x = clamp(x + ((rnd() * 3) | 0) - 1, 0, 31); y += 2; }
-  if (ground === 'grass') for (let i = 0; i < 7; i++) {
+  while (y < 32 && variant % 3 === 0) { g.fillRect(x, y, ground === 'lava' ? 2 : 1, 2); x = clamp(x + ((rnd() * 3) | 0) - 1, 0, 31); y += 2; }
+  if (ground === 'grass') for (let i = 0; i < 2; i++) {
     g.fillStyle = pal.accent;
     const gx = (rnd() * 30) | 0, gy = (rnd() * 30) | 0;
     g.fillRect(gx, gy, 1, 3); g.fillRect(gx + 2, gy + 1, 1, 2);
@@ -2119,10 +2332,10 @@ function mountainStrip(color, seedOff) {
   const key = 'mount:' + color + ':' + seedOff;
   let c = spriteCache.get(key);
   if (c) return c;
-  c = document.createElement('canvas'); c.width = 480; c.height = 110;
+  c = document.createElement('canvas'); c.width = 960; c.height = 110;
   const g = c.getContext('2d'); g.fillStyle = color;
   let x = 0, i = 0;
-  while (x < 480) {
+  while (x < 960) {
     const w = 40 + hash2(i + seedOff, 7) * 70, h = 34 + hash2(i + seedOff, 13) * 66;
     for (let px = 0; px < w; px += 2) {
       const f = 1 - Math.abs(px / w - 0.5) * 2;
@@ -2202,7 +2415,7 @@ function render() {
     : ['torch', 'crystal', 'bones', 'ruin'];
   for (let ty = ty0; ty <= ty1; ty++) for (let tx = tx0; tx <= tx1; tx++) {
     const h = hash2(tx * 3 + 11, ty * 5 + 7);
-    if (h > 0.16) continue;
+    if (h > 0.045) continue;
     const kind = propKinds[Math.floor(hash2(tx, ty * 9) * propKinds.length)];
     const defP = PROP_MAPS[kind];
     const wx = tx * TILE + 24 + hash2(tx, ty) * 80, wy = ty * TILE + 24 + hash2(ty, tx) * 80;
@@ -2233,8 +2446,8 @@ function render() {
     // Telegraphs (pixel markers)
     for (const tg of telegraphs) {
       const frac = 1 - tg.t / tg.max;
-      if (tg.kind === 'slam') {
-        ctx.fillStyle = 'rgba(225,29,72,0.18)';
+      if (tg.kind === 'slam' || tg.kind === 'meteor') {
+        ctx.fillStyle = tg.kind === 'meteor' ? 'rgba(251,146,60,0.20)' : 'rgba(225,29,72,0.18)';
         for (let y = -tg.r; y < tg.r; y += 16) for (let x = -tg.r; x < tg.r; x += 16)
           if (x * x + y * y < tg.r * tg.r && ((x + y) / 16) % 2 === 0)
             ctx.fillRect(px(tg.x + x), px(tg.y + y), 16, 16);
@@ -2315,11 +2528,15 @@ function render() {
         ctx.fillRect(px(player.x + lx * d - wdt / 2), px(player.y + ly * d - wdt / 2), px(wdt), px(wdt));
       }
     }
-    if (run.boss && !run.boss.dead && run.boss.laserT > 0) {
+    if (run.boss && !run.boss.dead && (run.boss.laserT > 0 || run.boss.laserWarnT > 0)) {
       const b = run.boss, lx = Math.cos(b.laserA), ly = Math.sin(b.laserA);
-      for (let d = 40; d < 900; d += 24) {
-        ctx.fillStyle = d % 48 ? '#fb7185' : '#ffffff';
-        ctx.fillRect(px(b.x + lx * d - 7), px(b.y + ly * d - 7), 14, 14);
+      const warn = b.laserWarnT > 0;
+      for (let d = 48; d < 760; d += warn ? 34 : 30) {
+        if (!warn && (d / 30) % 3 === 2) continue; // dodgeable gaps in the beam
+        ctx.fillStyle = warn ? (Math.floor(globalT * 10) % 2 ? 'rgba(251,113,133,0.75)' : 'rgba(255,255,255,0.55)')
+                             : (d % 60 ? '#fb7185' : '#ffffff');
+        const wdt = warn ? 5 : 9;
+        ctx.fillRect(px(b.x + lx * d - wdt / 2), px(b.y + ly * d - wdt / 2), wdt, wdt);
       }
     }
     // Chain lightning: stepped pixel bolts
@@ -2336,7 +2553,7 @@ function render() {
     }
     if (!player.dead) drawPlayer();
     if (run.dronesT > 0 && !player.dead) {
-      const spr = heroSprite(shipOf('hornet'), Math.floor(globalT * 8) % 2, false);
+      const spr = heroSprite(heroOf('hornet'), Math.floor(globalT * 8) % 2, false);
       for (let i = 0; i < 4; i++) {
         const a = globalT * 2.1 + i / 4 * TAU;
         drawPx(spr, player.x + Math.cos(a) * 118, player.y + Math.sin(a) * 118, 36, 36, Math.cos(a) < 0);
@@ -2345,7 +2562,7 @@ function render() {
     if (run.cloneT > 0 && !player.dead) {
       const ca = globalT * 1.7;
       ctx.globalAlpha = run.cloneT < 2 ? (Math.floor(globalT * 8) % 2 ? 0.35 : 0.9) : 0.9;
-      drawPx(heroSprite(shipOf(run.character), Math.floor(globalT * 9) % 2, false),
+      drawPx(heroSprite(heroOf(run.character), Math.floor(globalT * 9) % 2, false),
         player.x + Math.cos(ca) * 92, player.y + Math.sin(ca) * 92, 50, 50, Math.cos(ca) < 0);
       ctx.globalAlpha = 1;
     }
@@ -2507,7 +2724,7 @@ function drawEdgeIndicators(cx, cy) {
 function drawEnemy(e) {
   const frozen = run.freezeT > 0;
   const moving = Math.hypot(e.vx, e.vy) > 24;
-  const frame = moving ? Math.floor(globalT * 7 + e.wob) % 2 : 0;
+  const frame = moving ? Math.floor(globalT * 7 + e.wob) % 4 : 0;
   const spr = enemyPxSprite(e, frame, e.flash > 0);
   const size = e.r * 3.1;
   const bob = moving ? Math.abs(Math.sin(globalT * 7 + e.wob)) * -4 : Math.sin(globalT * 2 + e.wob) * 2;
@@ -2535,18 +2752,18 @@ function drawEnemy(e) {
   if ((e.type === 'tank' || e.type === 'elite' || e.type === 'warden') && e.hp < e.maxHp)
     bar(e.y - e.r - 15, e.hp / e.maxHp, '#ff6b81', 6);
 }
-function drawHeroPreview(g, ship, scale) {
+function drawHeroPreview(g, hero, scale) {
   g.imageSmoothingEnabled = false;
-  const spr = heroSprite(ship, 0, false);
+  const spr = heroSprite(hero, 0, false);
   const size = 52 * (scale || 1);
   g.drawImage(spr, -size / 2, -size / 2, size, size);
 }
 function drawPlayer() {
-  const ship = shipOf(run.character);
+  const hero = heroOf(run.character);
   for (let i = 0; i < player.trail.length; i++) {
     const tr = player.trail[i], f = i / player.trail.length;
     ctx.globalAlpha = f * 0.35;
-    ctx.fillStyle = run.burstT > 0 ? '#c084fc' : ship.trail;
+    ctx.fillStyle = run.burstT > 0 ? '#c084fc' : hero.trail;
     const sz = 4 + f * 12;
     ctx.fillRect(px(tr.x - sz / 2), px(tr.y - sz / 2), px(sz), px(sz));
   }
@@ -2579,22 +2796,22 @@ function drawPlayer() {
   ctx.fillRect(-20, 22, 40, 8);
   const blink = player.hurtCd > 0 && run.shieldT <= 0 && run.cloakT <= 0 && Math.floor(globalT * 18) % 2 === 0;
   const speedNow = Math.hypot(player.vx, player.vy);
-  const frame = speedNow > 30 ? Math.floor(globalT * 10) % 2 : 0;
+  const frame = speedNow > 30 ? Math.floor(globalT * 10) % 4 : 0;
   const bob = speedNow > 30 ? -Math.abs(Math.sin(globalT * 10)) * 4 : Math.sin(globalT * 2.4) * 2;
   ctx.globalAlpha = run.cloakT > 0 ? 0.38 : blink ? 0.45 : 1;
   if (player.dashT > 0) { // dash streaks
-    ctx.fillStyle = ship.trail;
+    ctx.fillStyle = hero.trail;
     for (let i = 1; i <= 3; i++)
       ctx.fillRect(px(-player.dashX * i * 22 - 8), px(-player.dashY * i * 22 - 8), 16, 16);
   }
-  const spr = heroSprite(ship, frame, false);
+  const spr = heroSprite(hero, frame, false);
   drawPx(spr, 0, bob, 58, 58, Math.cos(player.angle) < 0);
   ctx.globalAlpha = 1;
   ctx.restore();
 }
 function drawMenuAmbience(cx, cy, def) {
   const types = ['chaser', 'splitter', 'shooter', 'mini', 'tank', 'summoner', 'speeder', 'dasher'];
-  for (let i = 0; i < 16; i++) {
+  for (let i = 0; i < 9; i++) {
     const seed = i * 137.5;
     const x = cx + Math.sin(globalT * 0.14 + seed) * 980;
     const y = cy + Math.cos(globalT * 0.11 + seed * 1.7) * 540;
@@ -2642,19 +2859,25 @@ function updateHud(force) {
   if (run.dilationT > 0) timers.push('DILATION ' + run.dilationT.toFixed(1));
   if (run.dronesT > 0) timers.push('DRONES ' + Math.ceil(run.dronesT));
   if (run.solarT > 0) timers.push('SOLAR FLARE ' + run.solarT.toFixed(1));
+  if (run.meteorT > 0) timers.push('METEORS ' + run.meteorT.toFixed(1));
+  if (run.stormT > 0) timers.push('STORM ' + run.stormT.toFixed(1));
+  if (run.auraT > 0) timers.push('AURA ' + Math.ceil(run.auraT));
+  if (run.thornT > 0) timers.push('THORNS ' + Math.ceil(run.thornT));
+  if (run.ghostT > 0) timers.push('GHOST ' + run.ghostT.toFixed(1));
+  if (run.coinStormT > 0) timers.push('COIN STORM ' + Math.ceil(run.coinStormT));
   hudSet('power-timers','textContent', timers.join('   '));
-  { const ship = shipOf(run.character);
+  { const hero = heroOf(run.character);
     const ab = $('ability-line');
     if (ab) ab.textContent = player.abilityCd > 0
-      ? 'E — ' + ship.power + ' ' + Math.ceil(player.abilityCd) + 's'
-      : 'E — ' + ship.power + ' READY';
+      ? 'E — ' + hero.power + ' ' + Math.ceil(player.abilityCd) + 's'
+      : 'E — ' + hero.power + ' READY';
     if (ab) ab.classList.toggle('ready', player.abilityCd <= 0);
     const db = $('dash-line');
     if (db) db.textContent = player.dashCd > 0 ? 'Dash ' + player.dashCd.toFixed(1) + 's' : 'Space — Dash READY';
   }
   hudSet('timer','textContent', fmtTime(run.t));
   const def = tierDef(run.t);
-  hudSet('tier-line','textContent', 'Sector ' + run.tier + ' — ' + def.name);
+  hudSet('tier-line','textContent', 'Sector ' + run.tier + ' — ' + def.name + ' • Lap ' + (Math.floor((run.tier-1)/10)+1) + ' • Endless');
   $('tier-line').style.color = def.accent;
   if (!run.boss) hudSet('objective','textContent', (run.daily ? 'Daily seed • ' : '') +
     (run.mutator ? run.mutator.name + (run.mutator2 ? ' + ' + run.mutator2.name : '') + ' • ' : '') + BOSSES[run.bossCount % BOSSES.length].name + ' ' + fmtTime(Math.max(0, run.bossAt - run.t)));
@@ -2678,9 +2901,17 @@ function renderProfile() {
       ' • Achievements <b>' + ach + '/' + ACHIEVEMENTS.length + '</b>';
   }
 }
-function refreshMenuMeta() { renderCharacters(); renderProfile();
+function renderQuests() {
+  const el = $('quest-line'); if (!el) return;
+  const q = ensureQuests();
+  el.innerHTML = 'QUESTS 🔥' + (meta.streakDays || 1) + 'd — ' +
+    q.items.map(it => { const d = questDef(it.id);
+      return '<span class="' + (it.claimed ? 'done' : '') + '">' + (it.claimed ? '✓ ' : '') + d.name +
+        ' ' + Math.min(it.progress, d.goal) + '/' + d.goal + ' (+' + d.reward + '🪙)</span>'; }).join(' &nbsp;•&nbsp; ');
+}
+function refreshMenuMeta() { renderCharacters(); renderProfile(); renderQuests();
   $('menu-meta').innerHTML =
-    'Coins: ' + meta.coins +
+    'Coins: ' + meta.coins.toLocaleString() +
     (meta.bestTime ? ' &nbsp;•&nbsp; Best score: ' + (meta.bestScore || 0).toLocaleString() + ' &nbsp;•&nbsp; Best: ' + fmtTime(meta.bestTime) + ' &nbsp;•&nbsp; Best kills: ' + meta.bestKills : '');
   renderMenuLeaderboard();
 }
@@ -2696,7 +2927,7 @@ function menuLbRowsHtml(rows, emptyMsg) {
     ((e.playerId && e.playerId === idn.playerId) || (e.playerCode && e.playerCode === idn.playerCode) ? ' me' : '') + '">' +
     '<span class="rk">' + (medals[i] || String(i + 1).padStart(2, '0')) + '</span>' +
     '<span class="nm">' + escapeHtml(e.name) + (e.daily || e.dailySeed ? ' 📅' : '') + '</span>' +
-    '<span class="tm">' + fmtTime(e.time) + (e.shipName ? ' • ' + escapeHtml(e.shipName) : '') + '</span>' +
+    '<span class="tm">' + fmtTime(e.time) + (e.heroName ? ' • ' + escapeHtml(e.heroName) : '') + '</span>' +
     '<span class="sc">' + e.score.toLocaleString() + '</span></div>'
   ).join('');
 }
@@ -2789,12 +3020,26 @@ function checkEvolutions() {
 }
 function evaluateAchievements() {
   const fresh=[];
-  for (const a of ACHIEVEMENTS) if (!meta.achievements[a.id] && a.test(meta)) { meta.achievements[a.id]=true; fresh.push(a); }
+  meta.achRewarded = meta.achRewarded || {};
+  for (const a of ACHIEVEMENTS) {
+    if (!meta.achievements[a.id] && a.test(meta)) { meta.achievements[a.id]=true; fresh.push(a); }
+    if (meta.achievements[a.id] && !meta.achRewarded[a.id]) {
+      meta.achRewarded[a.id] = true;
+      if (run && !run.finalized) addCoins(a.reward || 0, 'achievement');
+      else meta.coins += a.reward || 0;
+    }
+  }
   if (meta.bestTime>=300 && !meta.unlocked.lancer) meta.unlocked.lancer=true;
   if ((meta.bossesTotal||0)>=1 && !meta.unlocked.aegis) meta.unlocked.aegis=true;
   if ((meta.bossesTotal||0)>=3 && !meta.unlocked.helios) meta.unlocked.helios=true;
   if (meta.bestTime>=480 && !meta.unlocked.wraith) meta.unlocked.wraith=true;
   if (meta.bestKills>=1000 && !meta.unlocked.hornet) meta.unlocked.hornet=true;
+  if ((meta.bossesTotal||0)>=8 && !meta.unlocked.pyre) meta.unlocked.pyre=true;
+  if (meta.bestTime>=720 && !meta.unlocked.glacia) meta.unlocked.glacia=true;
+  if (meta.bestKills>=2000 && !meta.unlocked.tempest) meta.unlocked.tempest=true;
+  if ((meta.bestTier||0)>=8 && !meta.unlocked.umbra) meta.unlocked.umbra=true;
+  if (meta.bestTime>=900 && !meta.unlocked.oracle) meta.unlocked.oracle=true;
+  if ((meta.bossesTotal||0)>=15 && !meta.unlocked.eclipse) meta.unlocked.eclipse=true;
   saveMeta(); return fresh;
 }
 function renderCharacters() {
@@ -2807,14 +3052,14 @@ function renderCharacters() {
     const bars = Object.entries(c.bars).map(([k, v]) =>
       '<span class="stat-row"><em>' + k + '</em><span class="stat-track"><span class="stat-fill" style="width:' +
       (v * 20) + '%"></span></span></span>').join('');
-    b.innerHTML = '<canvas class="ship-preview" width="112" height="64"></canvas>' +
+    b.innerHTML = '<canvas class="hero-preview" width="112" height="64"></canvas>' +
       '<b>' + c.name + '</b>' +
-      '<span class="ship-desc">' + c.desc + '</span>' +
-      '<span class="ship-power">E — ' + c.power + ' (' + c.cd + 's)</span>' +
-      '<span class="ship-power-desc">' + c.powerDesc + '</span>' +
+      '<span class="hero-desc">' + c.desc + '</span>' +
+      '<span class="hero-power">E — ' + c.power + ' (' + c.cd + 's)</span>' +
+      '<span class="hero-power-desc">' + c.powerDesc + '</span>' +
       '<span class="stat-bars">' + bars + '</span>' +
-      (unlocked ? '' : '<span class="ship-lock">🔒 ' + c.unlock + '</span>');
-    const cv = b.querySelector('.ship-preview');
+      (unlocked ? '' : '<span class="hero-lock">🔒 ' + c.unlock + '</span>');
+    const cv = b.querySelector('.hero-preview');
     if (cv) { const g = cv.getContext('2d');
       g.imageSmoothingEnabled = false;
       g.translate(56, 32);
@@ -2865,6 +3110,16 @@ let lastSubmitResult = null, lastEntryId = null;
 function finalizeRun() {
   if (!run || run.finalized) return;
   run.finalized = true;
+  // Survival reward + daily quest progress/claims, banked with run coins.
+  addCoins(Math.floor(run.t / 10) * 4 + run.tier * 25, 'survival');
+  run.questSnapshot = JSON.stringify(meta.quests || null);
+  const quests = ensureQuests();
+  for (const it of quests.items) {
+    const d = questDef(it.id); if (!d || it.claimed) continue;
+    it.progress = Math.max(it.progress || 0, Math.floor(d.metric(run, player)));
+    if (it.progress >= d.goal) { it.claimed = true; addCoins(d.reward, 'quest'); }
+  }
+  meta.bestTier = Math.max(meta.bestTier || 0, run.tier);
   meta.coins += run.coins;
   meta.bestTime = Math.max(meta.bestTime, Math.floor(run.t));
   meta.bestKills = Math.max(meta.bestKills, run.kills);
@@ -2873,7 +3128,7 @@ function finalizeRun() {
   meta.totalBosses = (meta.totalBosses || 0) + run.bossesBonked;
   meta.bestScore = Math.max(meta.bestScore || 0, run.score || computeScore());
   if (run.overdrive) meta.bestOverdrive = Math.max(meta.bestOverdrive || 0, Math.floor(run.t));
-  evaluateAchievements(); saveMeta();
+  const coinsBeforeAch = meta.coins; evaluateAchievements(); run.bonusCoins = meta.coins - coinsBeforeAch; saveMeta();
   // EVERY finished run submits: death, quit to menu, restart, shop.
   if (run.t >= 5 && !run.submitted) {
     run.submitted = true;
@@ -2912,9 +3167,9 @@ function finishRun() {
   const entry = recordLeaderboardEntry();
   meta.bestScore = Math.max(meta.bestScore || 0, run.score); saveMeta();
   CG.gameplayStop();
-  const ship = shipOf(run.character);
+  const hero = heroOf(run.character);
   $('end-title').textContent = 'Run ended';
-  $('end-sub').textContent = ship.name + ' — Sector ' + run.tier + ' ' + tierDef(run.t).name +
+  $('end-sub').textContent = hero.name + ' — Sector ' + run.tier + ' ' + tierDef(run.t).name +
     (run.daily ? ' • Daily Seed' : ' • Endless') + (run.overdrive ? ' • Overdrive' : '');
   // Submit globally right away (queued first), then show exact status + rank.
   finalizeRun();
@@ -2936,8 +3191,12 @@ function finishRun() {
     '<span>Level reached</span><span class="v">' + player.level + ' <em>(' + (player.level * 150).toLocaleString() + ')</em></span>' +
     '<span>Bosses defeated</span><span class="v">👑 ' + run.bossesBonked + ' <em>(' + (run.bossesBonked * 1500).toLocaleString() + ')</em></span>' +
     '<span>Sector reached</span><span class="v">' + run.tier + ' — ' + tierDef(run.t).name + '</span>' +
-    '<span>Ship</span><span class="v">' + ship.name + '</span>' +
-    '<span>Coins earned</span><span class="v">🪙 ' + run.coins.toLocaleString() + '</span>' +
+    '<span>Hero</span><span class="v">' + hero.name + '</span>' +
+    '<span>Coins earned</span><span class="v">🪙 ' + (run.coins + (run.bonusCoins||0)).toLocaleString() + '</span>' +
+    Object.entries(run.rewards || {}).filter(([,v]) => v > 0).map(([k,v]) =>
+      '<span class="reward-src">↳ ' + ({kills:'Kills',boss:'Bosses/elites',sector:'Sector bonuses',chest:'Chests & storms',survival:'Survival',quest:'Daily quests',achievement:'Achievements'}[k] || k) +
+      '</span><span class="v">🪙 ' + v.toLocaleString() + '</span>').join('') +
+    ((run.bonusCoins||0) ? '<span class="reward-src">↳ Achievements</span><span class="v">🪙 ' + run.bonusCoins.toLocaleString() + '</span>' : '') +
     '<span>Best score</span><span class="v">' + (meta.bestScore || 0).toLocaleString() + (isBest ? ' ★ NEW' : '') + '</span>';
   const canRevive = !run.revived && CG.hasRewardedAd();
   $('btn-revive').classList.toggle('hidden', !canRevive);
@@ -2957,7 +3216,9 @@ function revive() {
     meta.totalRuns = Math.max(0, (meta.totalRuns || 1) - 1);
     meta.totalKills = Math.max(0, (meta.totalKills || 0) - run.kills);
     meta.totalBosses = Math.max(0, (meta.totalBosses || 0) - run.bossesBonked);
-    meta.coins = Math.max(0, meta.coins - run.coins);
+    meta.coins = Math.max(0, meta.coins - run.coins - (run.bonusCoins || 0));
+    if (run.questSnapshot) { try { meta.quests = JSON.parse(run.questSnapshot); } catch (e) {} }
+    run.rewards = {}; run.bonusCoins = 0;
     saveMeta();
     player.dead = false;
     player.hp = Math.round(stats.maxHp * 0.5);
@@ -2983,7 +3244,7 @@ function revive() {
 
 // ---------------- Shop UI ----------------
 function renderShop() {
-  $('shop-coins').textContent = 'Coins: ' + meta.coins;
+  $('shop-coins').textContent = 'Coins: ' + meta.coins.toLocaleString() + ' — heroes and power-ups are long-term unlocks.';
   const grid = $('shop-grid');
   grid.innerHTML = '';
   for (const def of SHOP) {
@@ -3009,6 +3270,33 @@ function renderShop() {
     item.appendChild(btn);
     grid.appendChild(item);
   }
+  const pgrid = $('power-shop-grid');
+  if (pgrid) {
+    pgrid.innerHTML = '';
+    for (const id of Object.keys(POWERUPS)) {
+      const def = POWERUPS[id], owned = powerUnlocked(id);
+      const item = document.createElement('div');
+      item.className = 'shop-item' + (owned ? ' unlocked' : '');
+      item.innerHTML = '<div class="si-icon" style="color:' + def.color + '">' + def.icon + '</div>' +
+        '<div class="si-name">' + def.name.replace('!','') + '</div>' +
+        '<div class="si-desc">' + def.desc + '</div>' +
+        '<div class="si-cost">' + (owned ? '✓ IN DROP POOL' : '🔒 ' + def.cost.toLocaleString() + ' coins') + '</div>';
+      const btn = document.createElement('button');
+      btn.textContent = owned ? 'Unlocked' : 'Unlock — 🪙 ' + def.cost.toLocaleString();
+      btn.disabled = owned || meta.coins < def.cost;
+      btn.addEventListener('click', () => {
+        if (powerUnlocked(id) || meta.coins < def.cost) return;
+        meta.coins -= def.cost;
+        meta.powerUnlocks = meta.powerUnlocks || {};
+        meta.powerUnlocks[id] = true;
+        saveMeta(); AudioSys.init(); AudioSys.coin(); AudioSys.powerup();
+        toast(def.name.replace('!','') + ' UNLOCKED', def.color);
+        renderShop(); refreshMenuMeta();
+      });
+      item.appendChild(btn);
+      pgrid.appendChild(item);
+    }
+  }
 }
 function openShop() {
   finalizeRun();
@@ -3033,8 +3321,8 @@ function recordLeaderboardEntry() {
     name: idn.name,
     playerId: idn.playerId,
     playerCode: idn.playerCode,
-    ship: run.character,
-    shipName: shipOf(run.character).name,
+    hero: run.character,
+    heroName: heroOf(run.character).name,
     dailySeed: todaySeed(),
     score: run.score,
     time: Math.floor(run.t),
@@ -3061,8 +3349,8 @@ let lbTab = 'all', lbReturnTo = 'menu';
 function renderLeaderboard() {
   document.querySelectorAll('.lb-tab').forEach(t =>
     t.classList.toggle('active', t.dataset.tab === lbTab));
-  const filter = $('lb-ship-filter');
-  if (filter) filter.classList.toggle('hidden', lbTab !== 'ship');
+  const filter = $('lb-hero-filter');
+  if (filter) filter.classList.toggle('hidden', lbTab !== 'hero');
   const wrap = $('lb-table-wrap');
   wrap.innerHTML = '<div class="lb-empty">Loading global scores…</div>';
   const offline = () => {
@@ -3072,10 +3360,10 @@ function renderLeaderboard() {
     if (!data) { offline(); return; }
     if (lbTab === 'daily') {
       renderLbTable(data.daily, 'No global daily scores yet today.<br>Finish a run and claim today\'s #1.');
-    } else if (lbTab === 'ship') {
-      const ship = filter ? filter.value : 'vessel';
-      const rows = data.all.filter(e => e.ship === ship);
-      renderLbTable(rows, 'No global ' + shipOf(ship).name + ' scores yet.<br>Finish a run with this hero and claim #1.');
+    } else if (lbTab === 'hero') {
+      const hero = filter ? filter.value : 'vessel';
+      const rows = data.all.filter(e => e.hero === hero);
+      renderLbTable(rows, 'No global ' + heroOf(hero).name + ' scores yet.<br>Finish a run with this hero and claim #1.');
     } else {
       renderLbTable(data.all, 'No global scores yet — finish a run and claim #1 worldwide.');
     }
@@ -3105,7 +3393,7 @@ function renderLbTable(rows, emptyMsg) {
       '<td>' + fmtTime(e.time) + '</td>' +
       '<td>' + e.kills + '</td>' +
       '<td>' + e.level + '</td>' +
-      '<td>' + escapeHtml(e.shipName || (e.ship ? shipOf(e.ship).name : '—')) + '</td>' +
+      '<td>' + escapeHtml(e.heroName || (e.hero ? heroOf(e.hero).name : '—')) + '</td>' +
       '<td>' + dateStr + '</td></tr>';
   };
   let html = '<table><thead><tr><th>#</th><th>PLAYER</th><th>SCORE</th><th>TIME</th>' +
@@ -3175,8 +3463,8 @@ on('btn-retry-submit', () => {
   lastSubmitResult = GlobalBoard.submit(entry);
   updateSubmitStatus(entry);
 });
-const shipFilterEl = $('lb-ship-filter');
-if (shipFilterEl) shipFilterEl.addEventListener('change', () => { if (lbTab === 'ship') renderLeaderboard(); });
+const heroFilterEl = $('lb-hero-filter');
+if (heroFilterEl) heroFilterEl.addEventListener('change', () => { if (lbTab === 'hero') renderLeaderboard(); });
 const menuNameEl = $('menu-name');
 if (menuNameEl) {
   menuNameEl.addEventListener('keydown', e => {
@@ -3226,6 +3514,11 @@ function frame(ts) {
 
 // ---------------- Boot ----------------
 ensureIdentity();
+ensureQuests();
+{ const bonus = claimLoginStreak();
+  if (bonus) setTimeout(() => toast('LOGIN STREAK +' + bonus + ' COINS', '#ffd166'), 700); }
+{ const sel = $('lb-hero-filter');
+  if (sel) sel.innerHTML = CHARACTERS.map(c => '<option value="' + c.id + '">' + c.name + '</option>').join(''); }
 resize();
 setTimeout(resize, 60);
 AudioSys.setMuted(AudioSys.muted);
@@ -3247,4 +3540,4 @@ window.__VOIDBORN_TEST__ = { startRun, update, get run(){return run;}, get playe
   get bullets(){return bullets;}, get particles(){return particles;}, tryDash, useAbility,
   applyPowerup, dropPowerup, get telegraphs(){return telegraphs;}, setState(v){state=v;},
   identity, ensureIdentity, finalizeRun, computeScore, heroSprite, enemyPxSprite,
-  ENEMY_MAPS, HERO_MAP, ICON_MAPS, tileSprite, get meta(){return meta;} };
+  ENEMY_MAPS, HERO_MAP, ICON_MAPS, tileSprite, get meta(){return meta;}, powerUnlocked, ensureQuests, questDef, claimLoginStreak, addCoins, PIXEL_W, PIXEL_H };

@@ -16,7 +16,7 @@
 <body>
 <div id="wrap">
   <div id="stage">
-    <canvas id="game" width="480" height="270" aria-label="VOIDBORN game canvas"></canvas>
+    <canvas id="game" width="960" height="540" aria-label="VOIDBORN game canvas"></canvas>
 
     <!-- HUD -->
     <div id="hud" class="hidden">
@@ -31,8 +31,8 @@
         </div>
         <div id="hud-center">
           <div id="timer">0:00</div>
-          <div id="tier-line">Sector 1 — Obsidian Reach</div>
-          <div id="objective">SURVIVE</div>
+          <div id="tier-line">Sector 1 — Obsidian Reach • Endless</div>
+          <div id="objective">ENDLESS — SURVIVE</div>
         </div>
         <div id="hud-right">
           <div id="stats-line"></div>
@@ -67,13 +67,14 @@
           </div>
           <div id="profile-stats"></div>
         </div>
+        <div id="quest-line"></div>
         <div class="menu-buttons play-row">
           <button id="btn-play" class="big-btn primary">▶ PLAY</button>
           <button id="btn-daily" class="big-btn">📅 DAILY SEED RUN</button>
         </div>
         <div id="char-select"></div>
         <div class="menu-buttons secondary-row">
-          <button id="btn-shop" class="big-btn">⬆ PERMANENT UPGRADES</button>
+          <button id="btn-shop" class="big-btn">⬆ SHOP — UPGRADES & POWER-UPS</button>
           <button id="btn-leaderboard" class="big-btn">🏆 LEADERBOARD</button>
           <button id="btn-achievements" class="big-btn">⭐ ACHIEVEMENTS</button>
           <button id="btn-overdrive" class="big-btn ghost">Overdrive: Off</button>
@@ -94,13 +95,13 @@
         <h2>HOW TO PLAY</h2>
         <ul class="how-list">
           <li><b>Move</b> — WASD, arrow keys, or touch. Weapons fire automatically. <b>Space</b> (or double-tap) dashes with i-frames.</li>
-          <li><b>Hero power</b> — press <b>E</b> (or the E button). Each of the 6 heroes has a unique power.</li>
+          <li><b>Hero power</b> — press <b>E</b> (or the E button). Each of the 12 heroes has a unique power. Most heroes are expensive coin unlocks (5,000–100,000) or hard achievements.</li>
           <li><b>Level up</b> — choose 1 of 3 upgrades. Paired upgrades evolve at rank 2.</li>
-          <li><b>Power-ups</b> — Holy Nova clears the screen, Time Stop freezes the horde, Magnet Vacuum pulls every gem, Double Damage, Invincible, Treasure Chest, Void Bomb, Full Heart, Overclock, Clone.</li>
+          <li><b>Power-ups</b> — 18 abilities drop in the void. Five are free; stronger ones (Holy Nova, Time Stop, Meteor Rain, Black Hole…) are permanent coin unlocks in the Shop.</li>
           <li><b>Resonance Wave</b> — kills charge the meter. Wave lasts 6s, then 24s recharge (30s cycle).</li>
-          <li><b>Sectors</b> — 10 named sectors, a new one every 2:00 with mutators. Boss every 2:30 seals you into an arena duel.</li>
+          <li><b>Endless sectors</b> — 10 named sectors, a new one every 2:00 with mutators, then laps repeat harder forever. There is no final sector. Boss every 2:30 seals you into an arena duel.</li>
           <li><b>Leaderboard</b> — every finished run submits to the global board.</li>
-          <li><b>Coins</b> — permanent upgrades, heroes, Overdrive for +50% score.</li>
+          <li><b>Rewards</b> — coins from kills, sectors, bosses, chests, daily quests, achievements and login streaks. Spend them on heroes, power-up unlocks and permanent upgrades.</li>
         </ul>
         <button id="btn-how-back" class="big-btn primary">GOT IT</button>
       </div>
@@ -109,9 +110,9 @@
     <!-- Permanent upgrade shop -->
     <div id="shop" class="overlay hidden">
       <div class="panel shop-panel">
-        <h2>PERMANENT UPGRADES</h2>
+        <h2>SHOP</h2>
         <p id="shop-coins"></p>
-        <div id="shop-grid"></div>
+        <h3 class="shop-head">PERMANENT UPGRADES</h3><div id="shop-grid"></div><h3 class="shop-head">POWER-UP UNLOCKS — permanent drop pool</h3><div id="power-shop-grid"></div>
         <button id="btn-shop-back" class="big-btn primary">BACK</button>
       </div>
     </div>
@@ -175,15 +176,8 @@
         <div id="lb-tabs">
           <button class="lb-tab active" data-tab="all">GLOBAL ALL-TIME</button>
           <button class="lb-tab" data-tab="daily">DAILY</button>
-          <button class="lb-tab" data-tab="ship">BY HERO</button>
-          <select id="lb-ship-filter" class="hidden" aria-label="Hero filter">
-            <option value="vessel">VESSEL</option>
-            <option value="lancer">LANCER</option>
-            <option value="aegis">AEGIS</option>
-            <option value="helios">HELIOS</option>
-            <option value="wraith">WRAITH</option>
-            <option value="hornet">HORNET</option>
-          </select>
+          <button class="lb-tab" data-tab="hero">BY HERO</button>
+          <select id="lb-hero-filter" class="hidden" aria-label="Hero filter"></select>
         </div>
         <div id="lb-table-wrap"></div>
         <button id="btn-lb-back" class="big-btn primary">BACK</button>
