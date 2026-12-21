@@ -1,0 +1,117 @@
+# VOIDBORN
+
+Endless pixel-art arena-survivor roguelike for web game portals. Weapons
+auto-fire; you position, collect XP gems, evolve your build, and survive
+escalating sectors of the void.
+
+Pure HTML/CSS/JS canvas. No external assets — every sprite is a
+hand-defined pixel map drawn in code, all sound is synthesized with
+WebAudio (original chiptune-metal). Total game size well under 1 MB.
+
+## Art direction — pixel art
+
+- True low-resolution rendering: the canvas backing store is **480×270**,
+  CSS-upscaled with `image-rendering: pixelated` (nearest-neighbour).
+- Hand-defined pixel sprite maps (string grids) for the **6 heroes**,
+  **12 enemy types** (skeleton, bat, ghost wolf, ogre, stone golem, slime,
+  cultist, necromancer, goblin, demon knight, great-demon bosses…),
+  gems, power-up icons and props (torches, bones, crystals, ruins, stumps).
+- 2-frame walk/flap animation, facing flip, white hit-flash, square pixel
+  death bursts, expressions that shift (idle / enraged / stunned).
+- **Tiled pixel ground per sector** — grass, stone, lava, ice and void
+  tiles with cracks, tufts and glow seams — plus parallax pixel stars,
+  mountains and moon, and flickering posterised light around the hero
+  and torches.
+- Pixel RPG UI: monospace type, chunky borders, hard shadows, segmented
+  HP/XP/Resonance bars.
+
+## Resonance Wave
+
+- Kills charge the **Resonance meter**. Wave: 6s active + 24s recharge
+  (30s cycle).
+- At full charge: **RESONANCE WAVE** — brief slow-mo, a screen-wide violet
+  shockwave, mega bolts, double XP and coins ×2.
+- Upgrade families add layers to the soundtrack; boss fights switch to a
+  darker double-kick variant.
+- **10 named sectors** (new every 2:00, mutators, combos from sector 6,
+  endless laps beyond 10): Obsidian Reach → Teal Abyss → Violet Deep →
+  Ember Crown → Shattered Halo → Crimson Eclipse → Abyssal Choir →
+  Gilded Ruin → Event Horizon → Eternal Void.
+
+## Play locally
+
+Open `index.html` in any modern browser (works from `file://`), or open
+the single-file `VOIDBORN-play.html` playtest build, or serve the folder:
+`npx serve .` / `python3 -m http.server`.
+
+## Controls
+
+| Action | Input |
+| --- | --- |
+| Move | WASD / Arrow keys / touch virtual joystick |
+| Dash | Space / Shift / double-tap (i-frames) |
+| Hero power | E or the E button (unique per hero) |
+| Aim | Automatic (nearest enemy); move the mouse to aim manually |
+| Choose upgrade | Click / tap a card, or keys 1 / 2 / 3 |
+| Pause | P or Esc (or the ❚❚ button) |
+| Mute / volume | M, speaker button, or the menu volume slider |
+
+## Features
+
+- **Endless:** elites every 75s, sudden warned waves, and a **boss arena**
+  every 2:30 — the ring seals, the horde is cleared, and you duel the boss
+  alone (VEXALITH, THE HOLLOW KING, NYXARA, OBSIDIAN MAW, SERAPH OF RUIN,
+  KAIZAROTH, MOTHER OF THORNS, THE LAST ECLIPSE) through phased radial
+  spirals, charges, slam zones, laser sweeps and phase-3 adds.
+- **6 heroes**, each with a distinct pixel sprite, stat profile
+  (SPD/ARM/DMG/MAG) and a unique **E-key power**: VESSEL Void Nova,
+  LANCER Phantom Cloak, AEGIS Gravity Singularity, HELIOS Solar Flare,
+  WRAITH Time Dilation, HORNET Swarm Drones (cooldowns 20–30s).
+  Unlocks via survival, boss kills, kill milestones or coins.
+- **10 power-ups**, fewer and stronger, each a clear gameplay changer:
+  Holy Nova (screen clear), Time Stop, Magnet Vacuum (every gem),
+  Double Damage, Invincible, Treasure Chest (coins + instant level-up),
+  Void Bomb, Full Heart, Overclock (speed + fire rate), Clone.
+- **Level-up evolutions:** paired upgrades evolve at rank 2
+  (Storm Array, Aegis Saw, Tempest Engine, Supernova Core, Event Horizon).
+- Permanent upgrade shop, achievements, daily seed run, Overdrive
+  (+50% score), revive via rewarded ad where the portal supports it.
+
+## Leaderboard & player identity
+
+- **Global only** — no local board. The menu's left panel always shows
+  the worldwide top scores.
+- Every finished run submits (death, quit to menu, restart — runs under
+  5s are ignored). Scores are **queued in localStorage first**, so an
+  offline run is never lost: the queue retries on next launch and the
+  end screen shows the exact submit status with a retry button.
+- **Guest identity, no password:** a persistent player ID (UUID in
+  localStorage). Set your name once
+  on the menu profile card (editable). On CrazyGames, the SDK username /
+  user ID is used automatically when available.
+- **Profile card:** name, player ID, best score, total runs / kills /
+  bosses, achievements.
+- **Tabs:** Global All-time / Daily / By Hero, with
+  rank / player / score / time / kills / level / hero / date columns,
+  your row highlighted and pinned if it falls outside the shown top rows.
+- Backend: Firebase Firestore (`voidborn-game-4d3ee`, Spark free tier),
+  public read + create-only score documents. CrazyGames' own leaderboard
+  is invite-only per game; the submit hook activates when a portal
+  encryption key is configured (`CG_LEADERBOARD_KEY` in `game.js`).
+
+## Packaging
+
+- `voidborn-crazygames.zip` — portal upload build (game files at zip root).
+- `voidborn-itch.zip` — itch.io HTML5 upload build.
+- `VOIDBORN-play.html` — single-file playtest (CrazyGames SDK stripped).
+  Do not submit this file to portals.
+- PWA: `manifest.webmanifest` + `sw.js` + icons (offline app shell;
+  service worker does not register inside portal iframes).
+- Android: `android/` Capacitor wrapper + `android/ANDROID.md`
+  (Play Store path; the signing keystore is generated by the account
+  holder — none is included).
+- Covers: `cover-1920x1080.png`, `cover-800x1200.png`,
+  `cover-800x800.png`, `poki-thumbnail-1024.png` (no text).
+- Per-platform submission checklists: `SUBMISSION.md`.
+
+The game is not submitted to or approved by any portal yet.

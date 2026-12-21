@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>VOIDBORN</title>
+<meta name="description" content="VOIDBORN — endless pixel-art arena roguelike. Survive, evolve your weapons, defeat bosses, climb the global leaderboard.">
+<meta name="theme-color" content="#0d0a1a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="style.css">
+<!-- CrazyGames SDK v3: optional at runtime. The game is fully playable
+     standalone/offline when this script is absent or blocked. -->
+<script src="https://sdk.crazygames.com/crazygames-sdk-v3.js"></script>
+</head>
+<body>
+<div id="wrap">
+  <div id="stage">
+    <canvas id="game" width="480" height="270" aria-label="VOIDBORN game canvas"></canvas>
+
+    <!-- HUD -->
+    <div id="hud" class="hidden">
+      <div id="hud-top">
+        <div id="hp-box">
+          <div id="hp-bar"><div id="hp-fill"></div><span id="hp-text"></span></div>
+          <div id="xp-bar"><div id="xp-fill"></div></div>
+          <div id="res-bar" title="Void Resonance"><div id="res-fill"></div><span id="res-text">RESONANCE</span></div>
+          <div id="power-timers"></div>
+          <div id="ability-line"></div>
+          <div id="dash-line"></div>
+        </div>
+        <div id="hud-center">
+          <div id="timer">0:00</div>
+          <div id="tier-line">Sector 1 — Obsidian Reach</div>
+          <div id="objective">SURVIVE</div>
+        </div>
+        <div id="hud-right">
+          <div id="stats-line"></div>
+          <div id="hud-buttons">
+            <button id="btn-ability" class="icon-btn ability-btn" title="Hero power (E)">E</button>
+            <button id="btn-pause" class="icon-btn" title="Pause (P)">&#10073;&#10073;</button>
+            <button id="btn-mute" class="icon-btn" title="Mute (M)">&#128266;</button>
+          </div>
+        </div>
+      </div>
+      <div id="boss-bar" class="hidden"><div id="boss-name">VEXALITH</div><div id="boss-track"><div id="boss-fill"></div></div></div>
+      <div id="hint" class="hidden">WASD move &nbsp;•&nbsp; Space dash &nbsp;•&nbsp; E hero power</div>
+      <div id="toast" class="hidden"></div>
+      <div id="subtoast" class="hidden"></div>
+    </div>
+
+    <!-- Main menu: global leaderboard always visible on the left -->
+    <div id="menu" class="overlay menu-overlay">
+      <aside id="menu-lb" aria-label="Global leaderboard">
+        <h3 id="menu-lb-title">GLOBAL LEADERBOARD</h3>
+        <p class="menu-lb-note" id="menu-lb-note">Top players worldwide.</p>
+        <div id="menu-lb-rows"></div>
+        <div id="menu-lb-best"></div>
+      </aside>
+      <div class="panel menu-panel">
+        <h1 class="logo">VOID<span>BORN</span></h1>
+        <div id="profile-card">
+          <div id="profile-main">
+            <label for="menu-name">PLAYER</label>
+            <input id="menu-name" type="text" maxlength="14" value="YOU" autocomplete="off" spellcheck="false">
+            <span id="profile-code" title="Your player ID"></span>
+          </div>
+          <div id="profile-stats"></div>
+        </div>
+        <div class="menu-buttons play-row">
+          <button id="btn-play" class="big-btn primary">▶ PLAY</button>
+          <button id="btn-daily" class="big-btn">📅 DAILY SEED RUN</button>
+        </div>
+        <div id="char-select"></div>
+        <div class="menu-buttons secondary-row">
+          <button id="btn-shop" class="big-btn">⬆ PERMANENT UPGRADES</button>
+          <button id="btn-leaderboard" class="big-btn">🏆 LEADERBOARD</button>
+          <button id="btn-achievements" class="big-btn">⭐ ACHIEVEMENTS</button>
+          <button id="btn-overdrive" class="big-btn ghost">Overdrive: Off</button>
+          <button id="btn-how" class="big-btn ghost">HOW TO PLAY</button>
+        </div>
+        <div id="menu-meta"></div>
+        <div id="volume-row">
+          <span>&#128266;</span>
+          <input id="volume" type="range" min="0" max="100" value="85" aria-label="Volume">
+        </div>
+        <p class="controls-line">WASD MOVE &nbsp;•&nbsp; SPACE DASH &nbsp;•&nbsp; E HERO POWER &nbsp;•&nbsp; P PAUSE &nbsp;•&nbsp; M MUTE</p>
+      </div>
+    </div>
+
+    <!-- How to play -->
+    <div id="howto" class="overlay hidden">
+      <div class="panel">
+        <h2>HOW TO PLAY</h2>
+        <ul class="how-list">
+          <li><b>Move</b> — WASD, arrow keys, or touch. Weapons fire automatically. <b>Space</b> (or double-tap) dashes with i-frames.</li>
+          <li><b>Hero power</b> — press <b>E</b> (or the E button). Each of the 6 heroes has a unique power.</li>
+          <li><b>Level up</b> — choose 1 of 3 upgrades. Paired upgrades evolve at rank 2.</li>
+          <li><b>Power-ups</b> — Holy Nova clears the screen, Time Stop freezes the horde, Magnet Vacuum pulls every gem, Double Damage, Invincible, Treasure Chest, Void Bomb, Full Heart, Overclock, Clone.</li>
+          <li><b>Resonance Wave</b> — kills charge the meter. Wave lasts 6s, then 24s recharge (30s cycle).</li>
+          <li><b>Sectors</b> — 10 named sectors, a new one every 2:00 with mutators. Boss every 2:30 seals you into an arena duel.</li>
+          <li><b>Leaderboard</b> — every finished run submits to the global board.</li>
+          <li><b>Coins</b> — permanent upgrades, heroes, Overdrive for +50% score.</li>
+        </ul>
+        <button id="btn-how-back" class="big-btn primary">GOT IT</button>
+      </div>
+    </div>
+
+    <!-- Permanent upgrade shop -->
+    <div id="shop" class="overlay hidden">
+      <div class="panel shop-panel">
+        <h2>PERMANENT UPGRADES</h2>
+        <p id="shop-coins"></p>
+        <div id="shop-grid"></div>
+        <button id="btn-shop-back" class="big-btn primary">BACK</button>
+      </div>
+    </div>
+
+    <!-- Level up -->
+    <div id="levelup" class="overlay hidden">
+      <div class="panel levelup-panel">
+        <h2 class="levelup-title">LEVEL UP!</h2>
+        <p class="levelup-sub">Choose 1 <span class="dim">(1 / 2 / 3)</span></p>
+        <div id="cards"></div>
+      </div>
+    </div>
+
+    <!-- Pause -->
+    <div id="pause" class="overlay hidden">
+      <div class="panel">
+        <h2>PAUSED</h2>
+        <div class="menu-buttons">
+          <button id="btn-resume" class="big-btn primary">RESUME</button>
+          <button id="btn-restart-pause" class="big-btn">RESTART RUN</button>
+          <button id="btn-quit-pause" class="big-btn ghost">QUIT TO MENU</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Game over (endless: death is the only ending) -->
+    <div id="end" class="overlay hidden">
+      <div class="panel">
+        <h2 id="end-title">RUN ENDED</h2>
+        <p id="end-sub"></p>
+        <div id="end-score-label">SCORE</div>
+        <div id="end-score">0</div>
+        <div id="end-rank">Submitting score…</div>
+        <button id="btn-retry-submit" class="small-btn hidden">RETRY SUBMIT</button>
+        <div id="name-entry">
+          <label for="player-name">Leaderboard name</label>
+          <input id="player-name" type="text" maxlength="14" value="YOU" autocomplete="off" spellcheck="false">
+          <button id="btn-save-name" class="small-btn">SAVE</button>
+        </div>
+        <div id="end-stats"></div>
+        <div class="menu-buttons">
+          <button id="btn-revive" class="big-btn revive hidden">▶ WATCH AD — REVIVE AT 50% HP</button>
+          <button id="btn-again" class="big-btn primary">▶ PLAY AGAIN</button>
+          <button id="btn-end-leaderboard" class="big-btn">🏆 LEADERBOARD</button>
+          <button id="btn-end-shop" class="big-btn">UPGRADE SHOP</button>
+          <button id="btn-end-menu" class="big-btn ghost">MENU</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="achievements" class="overlay hidden">
+      <div class="panel"><h2>ACHIEVEMENTS</h2><div id="ach-list"></div>
+      <button id="btn-ach-back" class="big-btn primary">BACK</button></div>
+    </div>
+
+    <!-- Leaderboard -->
+    <div id="leaderboard" class="overlay hidden">
+      <div class="panel lb-panel">
+        <h2>LEADERBOARD</h2>
+        <p class="lb-note">Worldwide scores only. Score = time&times;10 + kills&times;25 + level&times;150 + bosses&times;1500.</p>
+        <div id="lb-tabs">
+          <button class="lb-tab active" data-tab="all">GLOBAL ALL-TIME</button>
+          <button class="lb-tab" data-tab="daily">DAILY</button>
+          <button class="lb-tab" data-tab="ship">BY HERO</button>
+          <select id="lb-ship-filter" class="hidden" aria-label="Hero filter">
+            <option value="vessel">VESSEL</option>
+            <option value="lancer">LANCER</option>
+            <option value="aegis">AEGIS</option>
+            <option value="helios">HELIOS</option>
+            <option value="wraith">WRAITH</option>
+            <option value="hornet">HORNET</option>
+          </select>
+        </div>
+        <div id="lb-table-wrap"></div>
+        <button id="btn-lb-back" class="big-btn primary">BACK</button>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="game.js"></script>
+</body>
+</html>
