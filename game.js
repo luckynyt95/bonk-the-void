@@ -5,7 +5,7 @@
 const W = 1280, H = 720;                   // logical resolution (16:9)
 const PIXEL_W = 960, PIXEL_H = 540;        // true pixel-art backing store, nearest-neighbour upscale
 const WORLD_W = 6400, WORLD_H = 4600;      // vast endless void arena
-const VIEW_SCALE = 0.344;                  // v14: exactly 1.6x zoom-out from v12 (0.55/1.6), entity world sizes unchanged from v12
+const VIEW_SCALE = 0.423;                  // v14: 1.3x zoom-out from v12 (0.55/1.3), entity world sizes unchanged from v12
 const TIER_TIME = 120;                     // tier up every 2:00
 const BOSS_EVERY = 150;                    // named boss every 2:30
 const $ = id => document.getElementById(id);
@@ -3326,7 +3326,7 @@ function render() {
       if (g.x < viewL || g.x > viewR || g.y < viewT || g.y > viewB) continue;
       const col = g.v >= 10 ? '#ffd166' : g.v >= 5 ? '#c084fc' : '#2dd4bf';
       const spr = cachedSprite('gem:' + col, GEM_MAP, { K: '#14101f', A: col, W: '#ffffff' }, false);
-      const bob = Math.sin(g.t) * 3, size = g.v >= 10 ? 30 : g.v >= 5 ? 25 : 19;
+      const bob = Math.sin(g.t) * 4, size = g.v >= 10 ? 48 : g.v >= 5 ? 40 : 32; // v14: noticeably bigger XP gems
       drawPx(spr, g.x, g.y + bob, size, size);
     }
     for (const p of powerups) drawPowerup(p);
@@ -3653,15 +3653,15 @@ function drawPowerup(p) {
   ctx.save(); ctx.translate(px(p.x), px(p.y + bob));
   ctx.globalAlpha = 0.35;
   ctx.fillStyle = def.color;
-  ctx.fillRect(-26, -26, 52, 52);
+  ctx.fillRect(-42, -42, 84, 84);
   ctx.globalAlpha = 1;
   ctx.fillStyle = '#17122b';
-  ctx.fillRect(-23, -23, 46, 46);
+  ctx.fillRect(-37, -37, 74, 74);
   ctx.strokeStyle = def.color; ctx.lineWidth = 4;
-  ctx.strokeRect(-23, -23, 46, 46);
+  ctx.strokeRect(-37, -37, 74, 74);
   const spr = cachedSprite('icon:' + p.type, ICON_MAPS[p.type] || ICON_MAPS.chest,
     { K: '#14101f', A: def.color, W: '#ffffff', D: '#ffd166' }, false);
-  ctx.imageSmoothingEnabled = false; ctx.drawImage(spr, -17, -17, 34, 34);
+  ctx.imageSmoothingEnabled = false; ctx.drawImage(spr, -28, -28, 56, 56); // v14: bigger pickup
   ctx.restore();
 }
 function drawEdgeIndicators(cx, cy) {
