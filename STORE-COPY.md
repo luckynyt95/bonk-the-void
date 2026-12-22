@@ -17,7 +17,7 @@ growing horde across 10 sectors that lap forever, harder every time.
 
 - 12 heroes to unlock, each with a unique power (Void Nova, Time
   Dilation, Event Collapse and more) — the best cost up to 100,000 coins
-- 12 spells found in pickups and level-up cards, upgradeable to level 5
+- 13 spells found in pickups and level-up cards, upgradeable to level 5
   evolutions — radial barrages, spiral novas, crossfire and bullet halos
 - BONK KNOCKBACK power-up + BONK FORCE upgrade; Helios burns nearby
   enemies with a permanent Radiant Aura and hurls them back

@@ -79,7 +79,7 @@ the single-file `BONK-THE-VOID-play.html` playtest build, or serve the folder:
 
 - **Ultra-wide camera:** ~4000x2250 world units visible, so the horde
   is seen approaching from far across the arena.
-- **12 spells** from pickups + level-up cards, incl. radial bullet
+- **13 spells** (incl. BONK NOVA ultimate knockback, 10s→8s cooldown) from pickups + level-up cards, incl. radial bullet
   spells, each level 1-5 with an evolution at level 5.
 - **Knockback:** BONK FORCE upgrade card, BONK KNOCKBACK power-up pickup,
   and Helios with a permanent Radiant Aura + very strong knockback;

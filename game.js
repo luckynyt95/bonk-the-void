@@ -502,6 +502,7 @@ const SPELLS = {
   spiralnova:{ icon:'🌀', name:'SPIRAL NOVA', color:'#22d3ee', cd:6.2, evo:'GALAXY SPIRAL', desc:'Spiralling bullet arms sweep the arena' },
   crossfire: { icon:'✚', name:'CROSSFIRE', color:'#fb7185', cd:4.6, evo:'OMEGA CROSSFIRE', desc:'Four-way piercing bullet cross' },
   bullethalo:{ icon:'◎', name:'BULLET HALO', color:'#a78bfa', cd:11, evo:'VOID HALO', desc:'Orbiting bullets guard you' },
+  bonknova: { icon:'🔨', name:'BONK NOVA', color:'#ffd166', cd:10, evo:'VOID BONK', desc:'ULTIMATE knockback: radial blast from you kills and hurls the horde far away (cooldown 10s → 8s by level)' },
 };
 const MAX_SPELLS = 5;
 const powerUnlocked = id => !POWERUPS[id] || !POWERUPS[id].cost || !!(meta.powerUnlocks && meta.powerUnlocks[id]);
@@ -1766,6 +1767,20 @@ function castSpell(id, lvl) {
       bullets.push({ x: player.x, y: player.y, vx: Math.cos(a) * 980, vy: Math.sin(a) * 980, life: 1.15,
         pierce: 2 + lvl, hit: [], dmg: base * 1.8 * mul, mega: false, hue: 0.95, spell:'cross' }); }
     AudioSys.zap();
+  } else if (id === 'bonknova') { // ULTIMATE knockback, radial from hero centre
+    const R = 520 + lvl * 60 + (evo ? 160 : 0);
+    rings.push({ x: player.x, y: player.y, r: 16, maxR: R, life: 0.7, color: def.color });
+    rings.push({ x: player.x, y: player.y, r: 10, maxR: R * 0.62, life: 0.55, color: '#ffffff' });
+    addParticles(player.x, player.y, '#ffd166', evo ? 110 : 70, 620, 0.8, 5);
+    for (const e of [...enemies]) {
+      if (e.dead || dist2(player.x, player.y, e.x, e.y) > (R + e.r) ** 2) continue;
+      const a = Math.atan2(e.y - player.y, e.x - player.x);
+      e.stunT = Math.max(e.stunT || 0, e.type === 'boss' ? 0.4 : 0.7);
+      damageEnemy(e, base * 9 * mul + 120, Math.cos(a) * 2100, Math.sin(a) * 2100);
+    }
+    ebullets = []; // the blast clears enemy fire too
+    AudioSys.bonk(); AudioSys.nova(); shake = Math.max(shake, 15);
+    toast('🔨 BONK NOVA!', def.color);
   } else if (id === 'bullethalo') {
     run.haloT = 3.2 + lvl * 0.55 + (evo ? 1.4 : 0); run.haloLvl = lvl;
     toast('BULLET HALO ACTIVE', def.color); AudioSys.powerup();
@@ -1780,7 +1795,9 @@ function updateSpells(dt) {
     sp.cd -= dt;
     if (sp.cd <= 0) {
       const def = SPELLS[id];
-      sp.cd = def.cd * (sp.lvl >= 5 ? 0.72 : 1 - (sp.lvl - 1) * 0.06);
+      // BONK NOVA: 10s at LV1, -0.5s per level, minimum 8s at LV5.
+      sp.cd = id === 'bonknova' ? Math.max(8, 10 - (sp.lvl - 1) * 0.5)
+        : def.cd * (sp.lvl >= 5 ? 0.72 : 1 - (sp.lvl - 1) * 0.06);
       castSpell(id, sp.lvl);
     }
   }
@@ -4114,6 +4131,7 @@ const ICON_MAPS = {
   'spell:radial':['K....KK....K','.K...AA...K.','..K.KAAK.K..','...KAAAAK...','KKKAAAAAAKKK','...KAAAAK...','..K.KAAK.K..','.K...AA...K.','K....KK....K'],
   'spell:spiralnova':['...KKKKKK...','..KAAAAAAK..','.KAAKKKKAAK.','.KAK....KAK.','.KAK.KK.KAK.','.KAK....KAK.','.KAAKKKKAAK.','..KAAAAAAK..','...KKKKKK...'],
   'spell:crossfire':['.....KK.....','.....AA.....','.....AA.....','..KKKAAKKK..','KAAAAAAAAAAK','..KKKAAKKK..','.....AA.....','.....AA.....','.....KK.....'],
+  'spell:bonknova':['.KKKKKKKK...','KAAAAAAAAK..','KAAWWAAAAK..','KAAAAAAAAK..','.KKKKKKKK...','....KAAK....','....KAAK....','....KAAK....','...KAAAAK...'],
   'spell:bullethalo':['...KKKKKK...','..KAAKKAAK..','.KAK....KAK.','KAK..KK..KAK','KAK.KAAK.KAK','KAK..KK..KAK','.KAK....KAK.','..KAAKKAAK..','...KKKKKK...'],
   // Upgrade-card icons
   'up:dmg':['......KK....','.....KAAK...','....KAAAK...','...KAAAK....','..KAAAK.....','.KAAAK......','KAAAK.......','KKK.........'],
