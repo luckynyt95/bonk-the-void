@@ -95,6 +95,11 @@ const MUTATORS = [
   { id:'gravity', name:'GRAVITY SHIFT', desc:'The void pulls you off course' },
   { id:'rush', name:'BOSS RUSH', desc:'Bosses arrive sooner' },
 ];
+const SHRINE_KINDS = [
+  { id:'blood', name:'BLOOD SHRINE', color:'#ff6b81', desc:'+30% damage — lose 25% HP' },
+  { id:'greed', name:'GREED SHRINE', color:'#ffd166', desc:'2x coins 60s — an elite hunts you' },
+  { id:'haste', name:'HASTE SHRINE', color:'#7dd3fc', desc:'+15% speed & fire — horde faster 40s' },
+];
 const CHARACTERS = [
   { id:'vessel', name:'BONKER', desc:'Balanced hero. Standard bolts.', unlock:null, cost:0,
     hull:'#2dd4bf', accent:'#d4af37', trail:'#2dd4bf', power:'VOID NOVA', powerDesc:'Shockwave blasts and hurls back the horde', cd:22,
@@ -529,6 +534,7 @@ const AudioSys = {
   applyVolume() { if (this.master) this.master.gain.value = this.muted ? 0 : this.volume * 0.85; },
   setVolume(v) { this.volume = clamp(v, 0, 1); meta.volume = this.volume; saveMeta(); this.applyVolume(); },
   tone(freq, dur, type, vol, slideTo, dest, delay) {
+    if ((this.activeNodes = this.activeNodes || 0) > 72) return; // node flood guard
     if (!this.ctx || this.muted) return;
     const t = this.ctx.currentTime + (delay || 0);
     const o = this.ctx.createOscillator(), g = this.ctx.createGain();
@@ -537,6 +543,7 @@ const AudioSys = {
     g.gain.setValueAtTime(0.0001, t);
     g.gain.exponentialRampToValueAtTime(Math.max(0.0002, vol || 0.08), t + 0.012);
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    this.activeNodes++; o.onended = () => { this.activeNodes = Math.max(0, this.activeNodes - 1); };
     o.connect(g); g.connect(dest || this.sfxGain); o.start(t); o.stop(t + dur + 0.03);
   },
   noise(dur, vol, filterFreq, type, dest, delay) {
@@ -1269,6 +1276,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && sta
 
 // ---------------- Game state ----------------
 let state = 'menu'; // menu | playing | levelup | paused | dying | end
+let lowFx = false; // adaptive quality: set when frames run long (freeze guard)
 let player, stats, enemies, bullets, ebullets, gems, particles, dmgNums, zaps, rings, powerups, telegraphs, bubbles, spellPickups, poisonClouds, lanceFx;
 let cam = { x: WORLD_W / 2, y: WORLD_H / 2 }, shake = 0, hitFlash = 0, globalT = 0, pulseT = 0;
 let run = null, pendingLevels = 0, chestCardsLeft = 0, currentCards = [], toastTimer = null, subtoastTimer = null;
@@ -1338,6 +1346,10 @@ function startRun(daily) {
     cloneT: 0, cloneCd: 0, cloneCount: 0, crownT: 0, crownCd: 0, requiemT: 0, phoenix: false, anthemT: 0, cathedralT: 0, gemT: 0, dawnT: 0, gravityT: 0, gravityX: 0, gravityY: 0, flashT: 0,
     cloakT: 0, dilationT: 0, dronesT: 0, droneCd: 0, solarT: 0, solarA: 0, flareT: 0, flareA: 0, auraCd: 0, contactCd: 0,
     waveCd: 52, pendingWave: null, waveCount: 0, mutator2: null, arena: null,
+    combo: 0, comboT: 0, comboBest: 0, shrineCd: rr(60, 90), shrineCount: 0,
+    eventCd: rr(100, 140), eventCount: 0, meteorEventT: 0, meteorEventCd: 0,
+    goldRushT: 0, coinMulT: 0, curseT: 0, huntElite: null,
+    race: daily ? { splits: {}, finish: null } : null,
     overclockT: 0, tauntCd: 14, bossPhase: 0, submitted: false, rewards:{}, bonusCoins:0,
     meteorT:0, meteorCd:0, stormT:0, stormCd:0, ghostT:0, critT:0,
     spells:{}, heroSlowT:0, heroSlowF:1, latchT:0, spellDropCd: 26, chestCd: rr(180, 360), chestsOpened: 0, haloT:0, haloLvl:0, haloAngle:0, dmgWindowT:0, dmgWindow:0, deathCause:null, lastHitSource:null, lastHitAt:-99,
@@ -1349,12 +1361,13 @@ function startRun(daily) {
   $('hud').classList.remove('hidden');
   $('hint').classList.remove('hidden');
   $('boss-bar').classList.add('hidden');
-  $('objective').textContent = daily ? '📅 DAILY SEED — same run for everyone today'
+  $('objective').textContent = daily ? '🏁 DAILY SPEED RACE — kill Agent Raka fastest'
     : run.challenge !== null && run.challenge !== undefined ? '⚔ CHALLENGE SEED ' + run.seed + ' — beat your friend!'
     : 'BONK THE VOID';
   state = 'playing';
   CG.gameplayStart();
-  toast(daily ? '📅 DAILY SEED' : 'BONK THE VOID', '#ffd166');
+  toast(daily ? '🏁 DAILY SPEED RACE' : 'BONK THE VOID', '#ffd166');
+  if (daily) subtoast('Same seed for everyone — first boss down = race finish');
   updateHud(true);
 }
 
@@ -1478,7 +1491,8 @@ function director(dt) {
     if (run.mutator2 && run.mutator2.id === run.mutator.id) run.mutator2 = MUTATORS[(newTier + 3) % MUTATORS.length];
     subtoast(run.mutator.name + (run.mutator2 ? ' + ' + run.mutator2.name : '') + ' — ' + run.mutator.desc);
     if (run.mutator.id === 'goblin') { const gp = spawnPos(); run.goblin = spawnEnemy('goblin', gp.x, gp.y); }
-    if (run.mutator.id === 'shrine') { const sp = spawnPos(); run.shrine = { x: sp.x, y: sp.y }; }
+    if (run.mutator.id === 'shrine' && !run.shrine) { const sp = spawnPos();
+      run.shrine = { x: sp.x, y: sp.y, kind: SHRINE_KINDS[run.shrineCount++ % SHRINE_KINDS.length], life: 55 }; }
     if (run.mutator.id === 'swarm') for (let i = 0; i < 3; i++) { const ep = spawnPos();
       spawnEnemy('elite', ep.x, ep.y, { name: ELITE_NAMES[(run.eliteCount + i) % ELITE_NAMES.length], hpMul: 0.7 }); }
     if (run.mutator.id === 'rush') run.bossAt = Math.min(run.bossAt, run.t + 45);
@@ -1510,8 +1524,10 @@ function director(dt) {
     run.eliteCount++;
     const p = spawnPos();
     const name = ELITE_NAMES[(run.eliteCount - 1) % ELITE_NAMES.length];
-    spawnEnemy('elite', p.x, p.y, { name, hpMul: run.eliteCount === 1 ? 0.45 : 1 + (run.eliteCount - 1) * 0.5 });
-    toast('⚠ ' + name + ' ⚠', '#e84393');
+    const hunt = spawnEnemy('elite', p.x, p.y, { name, hpMul: run.eliteCount === 1 ? 0.45 : 1 + (run.eliteCount - 1) * 0.5 });
+    hunt.hunt = true; run.huntElite = hunt; // ELITE HUNT: marked, guaranteed spell orb
+    toast('🎯 ELITE HUNT — ' + name, '#e84393');
+    subtoast('Kill it: guaranteed spell orb + 100 coins');
     say(enemies[enemies.length - 1], TAUNTS[Math.floor(rand() * TAUNTS.length)], 2.8);
     AudioSys.boss();
   }
@@ -1604,6 +1620,41 @@ function director(dt) {
   }
   run.spellDropCd -= dt;
   if (run.spellDropCd <= 0) { run.spellDropCd = rr(34, 52); dropSpell(); }
+  // RISK SHRINES: periodic risk/reward altars (not during boss duel)
+  if (!run.arena && !player.dead) {
+    if (run.shrine) {
+      run.shrine.life -= dt;
+      if (run.shrine.life <= 0) { run.shrine = null; run.shrineCd = rr(90, 140); }
+    } else {
+      run.shrineCd -= dt;
+      if (run.shrineCd <= 0) {
+        const sp = spawnPos();
+        const kind = SHRINE_KINDS[run.shrineCount++ % SHRINE_KINDS.length];
+        run.shrine = { x: sp.x, y: sp.y, kind, life: 55 };
+        toast('⛩ ' + kind.name + ' APPEARED', kind.color);
+        subtoast(kind.desc);
+        AudioSys.horn();
+      }
+    }
+    // ARENA EVENTS: meteor shower / gold rush, alternating
+    run.eventCd -= dt;
+    if (run.eventCd <= 0) {
+      run.eventCd = rr(115, 160);
+      run.eventCount++;
+      if (run.eventCount % 2 === 1) {
+        run.meteorEventT = 6; run.meteorEventCd = 0;
+        toast('☄ METEOR SHOWER — MOVE!', '#fb923c');
+        subtoast('Meteors hurt everyone. Bait them into the horde.');
+        AudioSys.horn(); shake = Math.max(shake, 8);
+      } else {
+        run.goldRushT = 30;
+        for (let i = 0; i < 3; i++) { const gp = spawnPos(); spawnEnemy('goblin', gp.x, gp.y); }
+        toast('🪙 GOLD RUSH — 3x COINS 30s', '#ffd166');
+        subtoast('Loot goblins loose — catch them!');
+        AudioSys.coin();
+      }
+    }
+  }
   // VOID CHEST: very rare world spawn (first at 3-6 min, then every 5-9 min).
   // Timer pauses during a sealed boss duel so it never spawns unreachable.
   if (!run.arena && !player.dead) {
@@ -2312,6 +2363,14 @@ function capFx() {
   if (zaps.length > 60) zaps.splice(0, zaps.length - 60);
   if (telegraphs.length > 40) telegraphs.splice(0, telegraphs.length - 40);
   if (gems.length > 600) gems.splice(0, gems.length - 600);
+  if (bubbles.length > 24) bubbles.splice(0, bubbles.length - 24);
+  if (dmgNums.length > 48) dmgNums.splice(0, dmgNums.length - 48);
+  if (poisonClouds.length > 24) poisonClouds.splice(0, poisonClouds.length - 24);
+  if (lanceFx.length > 24) lanceFx.splice(0, lanceFx.length - 24);
+  if (spellPickups.length > 12) spellPickups.splice(0, spellPickups.length - 12);
+  if (powerups.length > 24) powerups.splice(0, powerups.length - 24);
+  const pCap = lowFx ? 170 : 320;
+  if (particles.length > pCap) particles.splice(0, particles.length - pCap);
 }
 // Spatial grid over enemies, rebuilt once per update step.
 const GRID_CELL = 110;
@@ -2380,6 +2439,10 @@ function damageEnemy(e, dmg, kx, ky, opts) {
 function killEnemy(e) {
   e.dead = true;
   run.kills++;
+  run.combo = (run.combo || 0) + 1; run.comboT = 3;
+  if (run.combo > (run.comboBest || 0)) run.comboBest = run.combo;
+  const comboBonus = { 25: 10, 50: 25, 100: 50, 200: 100, 400: 200, 800: 400 }[run.combo];
+  if (comboBonus) { addCoins(comboBonus, 'combo'); toast('🔥 COMBO x' + run.combo + ' +' + comboBonus + ' COINS', '#fb923c'); AudioSys.coin(); }
   // Funny death poof: pale cloud + squeak + kill note (the song!)
   addParticles(e.x, e.y, '#ffffff', 8, 110, 0.55, 5);
   addParticles(e.x, e.y, e.color, e.type === 'boss' ? 150 : e.type === 'elite' ? 60 : 15,
@@ -2403,6 +2466,8 @@ function killEnemy(e) {
     if (run.character === 'hornet') coinGain *= 1.2;
     if (run.character === 'oracle') coinGain *= 1.3;
     if (run.burstT > 0) coinGain *= 2;
+    if (run.coinMulT > 0) coinGain *= 2;   // greed shrine
+    if (run.goldRushT > 0) coinGain *= 3;  // gold rush event
     addCoins(Math.round(coinGain * (1 + 0.15 * shopLvl('greed'))), e.type === 'boss' || e.type === 'elite' ? 'boss' : 'kills');
     if (coinGain >= 10) AudioSys.coin();
   }
@@ -2430,11 +2495,19 @@ function killEnemy(e) {
   if (e.type === 'goblin') { addCoins(250, 'chest'); dropPowerup(e.x,e.y); dropPowerup(e.x,e.y); toast('LOOT GOBLIN DOWN +250', '#2dd4bf'); }
   if (e.type === 'elite') {
     player.hp = Math.min(stats.maxHp, player.hp + 20);
-    toast((e.name || 'ELITE') + ' DOWN +20 HP', '#2dd4bf');
     AudioSys.bonk();
     shake = Math.max(shake, 7);
-    if (rand() < 0.6) dropPowerup(e.x, e.y);
-    if (rand() < 0.55) dropSpell(e.x + 70, e.y);
+    if (e.hunt) { // ELITE HUNT complete: guaranteed spell orb
+      if (run.huntElite === e) run.huntElite = null;
+      toast('🎯 HUNT COMPLETE — SPELL ORB!', '#e84393');
+      addCoins(100, 'hunt');
+      dropSpell(e.x + 70, e.y);
+      if (rand() < 0.6) dropPowerup(e.x, e.y);
+    } else {
+      toast((e.name || 'ELITE') + ' DOWN +20 HP', '#2dd4bf');
+      if (rand() < 0.6) dropPowerup(e.x, e.y);
+      if (rand() < 0.55) dropSpell(e.x + 70, e.y);
+    }
   }
   if (e.type === 'boss') {
     run.bossesBonked++; meta.bossesTotal=(meta.bossesTotal||0)+1; if ((run.bossDamageTaken || 0) <= 0) { meta.noDamageBoss = true; subtoast('NO-DAMAGE BOSS — LEGENDARY ARMOR UNLOCKED'); } evaluateLegendary(); if(!meta.unlocked.aegis){meta.unlocked.aegis=true; subtoast('AEGIS UNLOCKED');} saveMeta();
@@ -2454,6 +2527,17 @@ function killEnemy(e) {
     toast('BOSS DOWN +' + (180 + run.bossCount * 40) + ' COINS', '#e7c873');
     rings.push({ x: player.x, y: player.y, r: 16, maxR: 900, life: 0.9, color: '#d4af37' });
     run.boss = null; run.eclipseDark = 0;
+    if (run.race && !run.race.finish) {
+      run.race.finish = run.t;
+      const bonus = Math.max(100, Math.round(900 - run.t * 2));
+      addCoins(bonus, 'race');
+      const today = todaySeed();
+      const prev = meta.dailyRace && meta.dailyRace.date === today ? meta.dailyRace.best : null;
+      if (!prev || run.t < prev) meta.dailyRace = { date: today, best: Math.round(run.t) };
+      saveMeta();
+      toast('🏁 RACE FINISH ' + fmtTime(run.t) + ' +' + bonus + ' COINS', '#ffd166');
+      subtoast('Today best: ' + fmtTime(meta.dailyRace.best) + (prev && run.t >= prev ? '' : ' — NEW BEST!'));
+    }
   }
 }
 const DEATH_CAUSES = {
@@ -2597,6 +2681,26 @@ function update(dt) {
   run.gemT = Math.max(0, (run.gemT || 0) - dt); run.dawnT = Math.max(0, (run.dawnT || 0) - dt);
   if (run.anthemT > 0) run.solarA += dt * 1.9; // rotating sun-beam
   run.critT = Math.max(0, run.critT - dt);
+  // Combo timer: kills refresh it; expiry resets the chain.
+  if (run.comboT > 0) { run.comboT -= dt; if (run.comboT <= 0) run.combo = 0; }
+  run.goldRushT = Math.max(0, (run.goldRushT || 0) - dt);
+  run.coinMulT = Math.max(0, (run.coinMulT || 0) - dt);
+  run.curseT = Math.max(0, (run.curseT || 0) - dt);
+  if (run.meteorEventT > 0 && !player.dead) {
+    run.meteorEventT -= dt; run.meteorEventCd -= dt;
+    if (run.meteorEventCd <= 0) {
+      run.meteorEventCd = 0.42;
+      const a = rr(0, TAU), d = rr(60, 780);
+      telegraphs.push({ kind:'meteor', hostile:true,
+        x: clamp(player.x + Math.cos(a) * d, 40, WORLD_W - 40),
+        y: clamp(player.y + Math.sin(a) * d, 40, WORLD_H - 40),
+        r: 120, t: 0.85, max: 0.85, dmg: effDmg() * 2.2 + 60, playerDmg: 26, color:'#fb923c' });
+    }
+  }
+  if (run.race && !run.race.finish) { // daily speed race splits
+    if (!run.race.splits.lv10 && player.level >= 10) { run.race.splits.lv10 = run.t; subtoast('🏁 SPLIT LV10 — ' + fmtTime(run.t)); }
+    if (!run.race.splits.sector2 && run.tier >= 2) { run.race.splits.sector2 = run.t; subtoast('🏁 SPLIT SECTOR 2 — ' + fmtTime(run.t)); }
+  }
   if (player) { player.dashCd = Math.max(0, player.dashCd - dt);
     player.dashT = Math.max(0, player.dashT - dt);
     player.abilityCd = Math.max(0, player.abilityCd - dt); }
@@ -2630,8 +2734,24 @@ function update(dt) {
       pushEBullet({x:player.x+Math.cos(a)*d,y:player.y+Math.sin(a)*d,vx:-Math.cos(a)*240,vy:-Math.sin(a)*240,life:3,dmg:18,rain:true}); }
   }
   if (run.shrine && !player.dead && dist2(player.x,player.y,run.shrine.x,run.shrine.y) < 70*70) {
-    run.shrine = null; stats.dmg *= 1.35; player.hp = Math.max(1, player.hp - Math.round(stats.maxHp*0.25));
-    toast('CURSED SHRINE — DAMAGE UP', '#ff6b81'); subtoast('Hull sacrificed');
+    const kind = run.shrine.kind || SHRINE_KINDS[0];
+    run.shrine = null; run.shrineCd = rr(90, 140);
+    rings.push({ x: player.x, y: player.y, r: 16, maxR: 420, life: 0.7, color: kind.color });
+    addParticles(player.x, player.y, kind.color, 60, 420, 0.7, 4.5);
+    AudioSys.bonk(); shake = Math.max(shake, 7);
+    if (kind.id === 'blood') {
+      stats.dmg *= 1.30; player.hp = Math.max(1, player.hp - Math.round(stats.maxHp * 0.25));
+      toast('🩸 BLOOD SHRINE — DAMAGE +30%', kind.color); subtoast('Hull sacrificed');
+    } else if (kind.id === 'greed') {
+      run.coinMulT = 60;
+      const p = spawnPos();
+      const hunt = spawnEnemy('elite', p.x, p.y, { name: ELITE_NAMES[run.eliteCount % ELITE_NAMES.length], hpMul: 0.9 });
+      hunt.hunt = true; run.huntElite = hunt;
+      toast('🪙 GREED SHRINE — 2x COINS 60s', kind.color); subtoast('🎯 An elite hunts you — kill it for a spell orb');
+    } else {
+      stats.speed *= 1.15; stats.fireRate *= 1.15; run.curseT = 40;
+      toast('💨 HASTE SHRINE — SPEED +15%', kind.color); subtoast('The horde quickens too (40s)');
+    }
   }
 
   // --- Player movement: buttery acceleration + lean ---
@@ -3393,7 +3513,7 @@ function update(dt) {
       const wl2 = Math.hypot(wantX, wantY) || 1; wantX /= wl2; wantY /= wl2;
     }
     const steer = stunned ? 0.25 : 3.4;
-    const abF = e.abWarn > 0 ? 0.30 : e.abBoostT > 0 ? 1.55 : 1; // telegraph crouch, then surge
+    const abF = (e.abWarn > 0 ? 0.30 : e.abBoostT > 0 ? 1.55 : 1) * (run.curseT > 0 && e.type !== 'boss' ? 1.14 : 1); // telegraph crouch, then surge
     if (e.dashT > 0) { e.dashT -= enemyDt; }
     else {
       e.vx += (wantX * e.speed * abF - e.vx) * Math.min(1, enemyDt * steer);
@@ -3440,6 +3560,8 @@ function update(dt) {
       rings.push({ x: tg.x, y: tg.y, r: 12, maxR: tg.r * 1.3, life: 0.5, color: tg.color });
       addParticles(tg.x, tg.y, '#fb923c', 36, 360, 0.6, 4.4);
       for (const e of enemies) if (!e.dead && dist2(e.x,e.y,tg.x,tg.y) < (tg.r+e.r)**2) damageEnemy(e, tg.dmg, 0, 0);
+      if (tg.hostile && !player.dead && dist2(player.x, player.y, tg.x, tg.y) < (tg.r + player.r * 0.4) ** 2)
+        hurtPlayer(tg.playerDmg || 24, 'slam', true, 'a meteor');
     } else if (tg.kind === 'slam') {
       shake = Math.max(shake, 9); AudioSys.nova();
       rings.push({ x: tg.x, y: tg.y, r: 12, maxR: tg.r * 1.25, life: 0.5, color: tg.color });
@@ -4248,7 +4370,7 @@ function drawPx(spr, x, y, w, h, flip) {
 function pxRing(x, y, r, color, size) {
   ctx.save();
   ctx.strokeStyle = color; ctx.lineWidth = Math.max(1.6, size * 0.55);
-  ctx.shadowColor = color; ctx.shadowBlur = size * 1.6;
+  ctx.shadowColor = color; ctx.shadowBlur = lowFx ? 0 : (size * 1.6);
   ctx.beginPath(); ctx.arc(x, y, Math.max(1, r), 0, TAU); ctx.stroke();
   ctx.restore();
 }
@@ -4275,7 +4397,7 @@ function render() {
   // Smooth moon with glow
   if (!def.feature) { const moonGrad = ctx.createRadialGradient(W * 0.86 - 10, 54, 4, W * 0.86, 72, 42);
   moonGrad.addColorStop(0, '#fffbe8'); moonGrad.addColorStop(0.75, '#e8e2cc'); moonGrad.addColorStop(1, '#b8ae8e');
-  ctx.save(); ctx.shadowColor = 'rgba(240,230,190,0.8)'; ctx.shadowBlur = 46;
+  ctx.save(); ctx.shadowColor = 'rgba(240,230,190,0.8)'; ctx.shadowBlur = lowFx ? 0 : (46);
   ctx.fillStyle = moonGrad;
   ctx.beginPath(); ctx.arc(W * 0.86, 72, 34, 0, TAU); ctx.fill(); ctx.restore();
   ctx.fillStyle = 'rgba(160,148,112,0.5)';
@@ -4351,13 +4473,13 @@ function render() {
       ctx.save(); ctx.translate(wx, wy);
       ctx.fillStyle = 'rgba(0,0,0,0.30)'; ctx.fillRect(-24, 24, 48, 7);
       if (def.feature === 'aurora') { // small ice-crystal cluster, soft glow
-        ctx.shadowColor = 'rgba(125,211,252,0.55)'; ctx.shadowBlur = 12 * pulse;
+        ctx.shadowColor = 'rgba(125,211,252,0.55)'; ctx.shadowBlur = lowFx ? 0 : (12 * pulse);
         for (const [ox, hh, ww, col] of [[-16,38,15,'#5b8fb8'],[0,58,19,'#7fb6d9'],[17,44,16,'#6aa3c4']]) {
           ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(ox-ww/2,26); ctx.lineTo(ox,26-hh); ctx.lineTo(ox+ww/2,26); ctx.closePath(); ctx.fill(); }
       } else { // broken golden pillar with a calm rune
         ctx.fillStyle = '#6b5636'; ctx.fillRect(-13, -52, 26, 78);
         ctx.fillStyle = '#8a6d3b'; ctx.fillRect(-18, -62, 36, 11); ctx.fillRect(-18, 18, 36, 10);
-        ctx.shadowColor = 'rgba(231,200,115,0.5)'; ctx.shadowBlur = 10 * pulse;
+        ctx.shadowColor = 'rgba(231,200,115,0.5)'; ctx.shadowBlur = lowFx ? 0 : (10 * pulse);
         ctx.fillStyle = '#e7c873'; ctx.font = 'bold 17px monospace'; ctx.textAlign = 'center'; ctx.fillText('✦', 0, -14);
       }
       ctx.restore();
@@ -4385,10 +4507,10 @@ function render() {
         rg.addColorStop(0, 'rgba(255,45,64,' + (0.05 + frac * 0.16) + ')');
         rg.addColorStop(0.8, 'rgba(225,29,72,0.10)'); rg.addColorStop(1, 'rgba(225,29,72,0)');
         ctx.fillStyle = rg; ctx.beginPath(); ctx.arc(0, 0, tg.r, 0, TAU); ctx.fill();
-        ctx.strokeStyle = tg.color; ctx.shadowColor = tg.color; ctx.shadowBlur = 12;
+        ctx.strokeStyle = tg.color; ctx.shadowColor = tg.color; ctx.shadowBlur = lowFx ? 0 : (12);
         ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(0, 0, tg.r, 0, TAU); ctx.stroke();
         ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, 0, tg.r * 0.78, 0, TAU); ctx.stroke();
-        ctx.shadowBlur = 0; ctx.fillStyle = '#fecdd3'; ctx.font = 'bold 17px monospace'; ctx.textAlign = 'center';
+        ctx.shadowBlur = lowFx ? 0 : (0); ctx.fillStyle = '#fecdd3'; ctx.font = 'bold 17px monospace'; ctx.textAlign = 'center';
         const runes = 'ᚱᚨᚦᚱᚨᚦᚱᚨᚦᚱᚨᚦ';
         for (let i = 0; i < 12; i++) { const a = globalT * 0.9 + i / 12 * TAU;
           ctx.fillText(runes[i], Math.cos(a) * tg.r * 0.89, Math.sin(a) * tg.r * 0.89 + 6); }
@@ -4404,7 +4526,7 @@ function render() {
         ctx.beginPath(); ctx.ellipse(tg.x, tg.y, tg.r, tg.r * 0.42, 0, 0, TAU); ctx.stroke();
         const mx = tg.x - (1 - frac) * 340, my = tg.y - (1 - frac) * 520;
         ctx.strokeStyle = 'rgba(251,146,60,0.75)'; ctx.lineWidth = 9; ctx.lineCap = 'round';
-        ctx.shadowColor = '#fb923c'; ctx.shadowBlur = 18;
+        ctx.shadowColor = '#fb923c'; ctx.shadowBlur = lowFx ? 0 : (18);
         ctx.beginPath(); ctx.moveTo(mx - 46, my - 72); ctx.lineTo(mx, my); ctx.stroke();
         ctx.fillStyle = '#fff7d6'; ctx.beginPath(); ctx.arc(mx, my, 11 + frac * 7, 0, TAU); ctx.fill();
         ctx.restore();
@@ -4416,7 +4538,7 @@ function render() {
         ctx.save(); ctx.lineCap = 'round';
         ctx.strokeStyle = 'rgba(251,113,133,' + (0.25 + frac * 0.55) + ')';
         ctx.lineWidth = 3 + frac * (tg.w * 0.32);
-        ctx.shadowColor = tg.color; ctx.shadowBlur = 16;
+        ctx.shadowColor = tg.color; ctx.shadowBlur = lowFx ? 0 : (16);
         ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
         ctx.strokeStyle = 'rgba(255,255,255,' + (0.35 + frac * 0.6) + ')'; ctx.lineWidth = 1.6 + frac * 3;
         ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
@@ -4433,7 +4555,7 @@ function render() {
           const cxp = tg.x + lx * dd, cyp = tg.y + ly * dd;
           const pulse = 0.35 + 0.65 * Math.abs(Math.sin(globalT * 9 - dd * 0.02));
           ctx.globalAlpha = pulse * (0.4 + frac * 0.6);
-          ctx.strokeStyle = tg.color; ctx.lineWidth = 5; ctx.shadowColor = tg.color; ctx.shadowBlur = 10;
+          ctx.strokeStyle = tg.color; ctx.lineWidth = 5; ctx.shadowColor = tg.color; ctx.shadowBlur = lowFx ? 0 : (10);
           ctx.beginPath();
           ctx.moveTo(cxp - lx * 13 - ly * 13, cyp - ly * 13 + lx * 13);
           ctx.lineTo(cxp + lx * 15, cyp + ly * 15);
@@ -4445,7 +4567,7 @@ function render() {
         pxRing(tg.x, tg.y, tg.r * (0.5 + frac * 0.5), tg.color, 7);
         pxRing(tg.x, tg.y, tg.r * 0.4, '#c4b5fd', 6);
         ctx.save(); ctx.translate(tg.x, tg.y); ctx.rotate(globalT * 2.2);
-        ctx.strokeStyle = tg.color; ctx.lineWidth = 3; ctx.shadowColor = tg.color; ctx.shadowBlur = 12;
+        ctx.strokeStyle = tg.color; ctx.lineWidth = 3; ctx.shadowColor = tg.color; ctx.shadowBlur = lowFx ? 0 : (12);
         ctx.strokeRect(-tg.r * 0.55, -tg.r * 0.55, tg.r * 1.1, tg.r * 1.1);
         ctx.rotate(Math.PI / 4); ctx.strokeRect(-tg.r * 0.55, -tg.r * 0.55, tg.r * 1.1, tg.r * 1.1);
         ctx.restore();
@@ -4477,7 +4599,7 @@ function render() {
     for (const l of lanceFx) {
       const lx = Math.cos(l.angle), ly = Math.sin(l.angle);
       ctx.save(); ctx.lineCap = 'round'; ctx.globalAlpha = clamp(l.life * 3, 0, 1);
-      ctx.shadowColor = l.color; ctx.shadowBlur = 24;
+      ctx.shadowColor = l.color; ctx.shadowBlur = lowFx ? 0 : (24);
       ctx.strokeStyle = 'rgba(255,233,168,0.6)'; ctx.lineWidth = 26;
       ctx.beginPath(); ctx.moveTo(l.x, l.y); ctx.lineTo(l.x + lx * l.len, l.y + ly * l.len); ctx.stroke();
       ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 8;
@@ -4494,7 +4616,7 @@ function render() {
       ctx.globalAlpha = 0.55 + Math.sin(globalT * 5) * 0.15; ctx.fillStyle = og;
       ctx.beginPath(); ctx.arc(0, 0, 46, 0, TAU); ctx.fill(); ctx.globalAlpha = 1;
       ctx.rotate(globalT * 1.6);
-      ctx.strokeStyle = def.color; ctx.lineWidth = 3; ctx.shadowColor = def.color; ctx.shadowBlur = 14;
+      ctx.strokeStyle = def.color; ctx.lineWidth = 3; ctx.shadowColor = def.color; ctx.shadowBlur = lowFx ? 0 : (14);
       ctx.strokeRect(-24, -24, 48, 48); ctx.rotate(Math.PI / 4); ctx.strokeRect(-24, -24, 48, 48);
       ctx.rotate(-globalT * 1.6 - Math.PI / 4);
       const ispr = cachedSprite('icon:spell:' + p.spell, ICON_MAPS['spell:' + p.spell] || ICON_MAPS.chest,
@@ -4505,10 +4627,17 @@ function render() {
       ctx.restore();
     }
     if (run.shrine) {
-      const spr = cachedSprite('prop:ruin', PROP_MAPS.ruin.rows, PROP_MAPS.ruin.pal, false);
-      drawPx(spr, run.shrine.x, run.shrine.y, 76, 76);
-      ctx.fillStyle = '#f472b6'; ctx.font = 'bold 15px monospace'; ctx.textAlign = 'center';
-      ctx.fillText('SHRINE', run.shrine.x, run.shrine.y + 58);
+      const kind = run.shrine.kind || SHRINE_KINDS[0];
+      const blink = run.shrine.life < 6 && Math.floor(globalT * 6) % 2 === 0;
+      if (!blink) {
+        const spr = cachedSprite('prop:ruin', PROP_MAPS.ruin.rows, PROP_MAPS.ruin.pal, false);
+        drawPx(spr, run.shrine.x, run.shrine.y + Math.sin(globalT * 3) * 5, 84, 84);
+        pxRing(run.shrine.x, run.shrine.y, 62 + Math.sin(globalT * 5) * 7, kind.color, 6);
+        ctx.fillStyle = kind.color; ctx.font = 'bold 16px monospace'; ctx.textAlign = 'center';
+        ctx.fillText('⛩ ' + kind.name, run.shrine.x, run.shrine.y + 66);
+        ctx.fillStyle = '#ffffff'; ctx.font = 'bold 12px monospace';
+        ctx.fillText(kind.desc, run.shrine.x, run.shrine.y + 84);
+      }
     }
     for (const r of rings) {
       ctx.globalAlpha = clamp(r.life * 1.5, 0, 0.45);
@@ -4527,6 +4656,12 @@ function render() {
     const vis = enemies.filter(e => e.x > viewL - 60 && e.x < viewR + 60 && e.y > viewT - 60 && e.y < viewB + 60);
     vis.sort((a, b) => a.y - b.y);
     for (const e of vis) drawEnemy(e);
+    if (run.huntElite && !run.huntElite.dead) { // ELITE HUNT marker
+      const h = run.huntElite, bobH = Math.sin(globalT * 6) * 6;
+      ctx.fillStyle = '#e84393'; ctx.font = 'bold 30px monospace'; ctx.textAlign = 'center';
+      ctx.fillText('🎯', h.x, h.y - h.r - 34 + bobH);
+      pxRing(h.x, h.y, h.r + 26 + Math.sin(globalT * 6) * 5, 'rgba(232,67,147,0.85)', 5);
+    }
     // Enemy orbs: glowing spheres
     for (const b of ebullets) {
       if (b.kind) { drawThrowable(b); continue; }
@@ -4552,7 +4687,7 @@ function render() {
     if (run.solarT > 0 && !player.dead) {
       const lx = Math.cos(run.solarA), ly = Math.sin(run.solarA);
       ctx.save(); ctx.lineCap = 'round';
-      ctx.shadowColor = '#fbbf24'; ctx.shadowBlur = 26;
+      ctx.shadowColor = '#fbbf24'; ctx.shadowBlur = lowFx ? 0 : (26);
       ctx.strokeStyle = 'rgba(251,191,36,0.55)'; ctx.lineWidth = 40;
       ctx.beginPath(); ctx.moveTo(player.x + lx * 26, player.y + ly * 26);
       ctx.lineTo(player.x + lx * 1080, player.y + ly * 1080); ctx.stroke();
@@ -4562,7 +4697,7 @@ function render() {
       ctx.restore();
     }
     if (run.flareT > 0 && !player.dead) { // rotating solar cross
-      ctx.save(); ctx.lineCap = 'round'; ctx.shadowColor = '#fbbf24'; ctx.shadowBlur = 24;
+      ctx.save(); ctx.lineCap = 'round'; ctx.shadowColor = '#fbbf24'; ctx.shadowBlur = lowFx ? 0 : (24);
       for (let bi = 0; bi < 4; bi++) { const a = run.flareA + bi * Math.PI / 2;
         const lx = Math.cos(a), ly = Math.sin(a);
         ctx.strokeStyle = 'rgba(251,191,36,0.50)'; ctx.lineWidth = 38;
@@ -4581,7 +4716,7 @@ function render() {
       if (warn) {
         const frac = clamp(1 - b.laserWarnT / 0.9, 0, 1);
         ctx.strokeStyle = 'rgba(251,113,133,' + (0.3 + frac * 0.6) + ')';
-        ctx.lineWidth = 2.5 + frac * 5; ctx.shadowColor = '#fb7185'; ctx.shadowBlur = 14;
+        ctx.lineWidth = 2.5 + frac * 5; ctx.shadowColor = '#fb7185'; ctx.shadowBlur = lowFx ? 0 : (14);
         ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(b.x + lx * 820, b.y + ly * 820); ctx.stroke();
         const orbR = 12 + frac * 34;
         const og = ctx.createRadialGradient(ox, oy, 0, ox, oy, orbR);
@@ -4591,7 +4726,7 @@ function render() {
           ctx.fillStyle = '#fecdd3';
           ctx.beginPath(); ctx.arc(ox + Math.cos(a) * orbR * 1.25, oy + Math.sin(a) * orbR * 1.25, 3.5, 0, TAU); ctx.fill(); }
       } else {
-        ctx.shadowColor = '#fb7185'; ctx.shadowBlur = 26;
+        ctx.shadowColor = '#fb7185'; ctx.shadowBlur = lowFx ? 0 : (26);
         ctx.strokeStyle = 'rgba(225,29,72,0.55)'; ctx.lineWidth = 34;
         ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(b.x + lx * 820, b.y + ly * 820); ctx.stroke();
         ctx.strokeStyle = 'rgba(251,113,133,0.9)'; ctx.lineWidth = 17;
@@ -4608,7 +4743,7 @@ function render() {
     ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     for (const z of zaps) {
       ctx.globalAlpha = clamp(z.life * 6, 0, 1);
-      ctx.shadowColor = '#a5f3fc'; ctx.shadowBlur = 14;
+      ctx.shadowColor = '#a5f3fc'; ctx.shadowBlur = lowFx ? 0 : (14);
       ctx.strokeStyle = '#a5f3fc'; ctx.lineWidth = 3.4;
       ctx.beginPath(); ctx.moveTo(z.x1, z.y1);
       const segs = 9;
@@ -4755,8 +4890,8 @@ function drawSpellHud() {
     const cdMax = def.cd * (sp.lvl >= 5 ? 0.72 : 1 - (sp.lvl - 1) * 0.06);
     const frac = clamp(sp.cd / cdMax, 0, 1);
     ctx.strokeStyle = sp.lvl >= 5 ? '#ffd166' : def.color; ctx.lineWidth = sp.lvl >= 5 ? 3.5 : 2.5;
-    ctx.shadowColor = def.color; ctx.shadowBlur = frac <= 0.02 ? 14 : 0;
-    ctx.strokeRect(x, y0, sz, sz); ctx.shadowBlur = 0;
+    ctx.shadowColor = def.color; ctx.shadowBlur = lowFx ? 0 : (frac <= 0.02 ? 14 : 0);
+    ctx.strokeRect(x, y0, sz, sz); ctx.shadowBlur = lowFx ? 0 : (0);
     const ispr = cachedSprite('icon:spell:' + id, ICON_MAPS['spell:' + id] || ICON_MAPS.chest,
       { K: '#14101f', A: def.color, W: '#ffffff', D: '#ffd166' }, false);
     ctx.imageSmoothingEnabled = false; ctx.drawImage(ispr, x + 7, y0 + 4, sz - 14, sz - 14);
@@ -4829,6 +4964,8 @@ function drawEdgeIndicators(cx, cy) {
   const targets = [];
   for (const p of powerups) targets.push({ x: p.x, y: p.y, type: p.type, color: POWERUPS[p.type].color });
   if (run.boss && !run.boss.dead) targets.push({ x: run.boss.x, y: run.boss.y, type: null, color: '#ffd166' });
+  if (run.shrine) targets.push({ x: run.shrine.x, y: run.shrine.y, type: null, color: (run.shrine.kind || SHRINE_KINDS[0]).color });
+  if (run.huntElite && !run.huntElite.dead) targets.push({ x: run.huntElite.x, y: run.huntElite.y, type: null, color: '#e84393' });
   for (const t of targets) {
     const sxp = (t.x - cx) * VIEW_SCALE + W / 2, syp = (t.y - cy) * VIEW_SCALE + H / 2;
     if (sxp > 34 && sxp < W - 34 && syp > 34 && syp < H - 34) continue;
@@ -4948,9 +5085,9 @@ function drawEnemy(e) {
   if (e.abWarn > 0) { // fair telegraph: crouch + "!" + shrinking ring
     const wf = clamp(e.abWarn / 0.55, 0, 1);
     ctx.strokeStyle = '#ff2d40'; ctx.lineWidth = 4;
-    ctx.shadowColor = '#ff2d40'; ctx.shadowBlur = 14;
+    ctx.shadowColor = '#ff2d40'; ctx.shadowBlur = lowFx ? 0 : (14);
     ctx.beginPath(); ctx.arc(e.x, e.y, e.r * 1.5 + wf * 46, 0, TAU); ctx.stroke();
-    ctx.shadowBlur = 0;
+    ctx.shadowBlur = lowFx ? 0 : (0);
     ctx.font = 'bold 30px monospace'; ctx.textAlign = 'center';
     ctx.fillStyle = '#14101f'; ctx.fillText('!', px(e.x) + 2, px(e.y - e.r - 30) + 2);
     ctx.fillStyle = '#ff2d40'; ctx.fillText('!', px(e.x), px(e.y - e.r - 30));
@@ -5187,6 +5324,30 @@ function drawPlayer() {
     for (let i = 0; i < 10; i++) { const a = globalT * 3 + i / 10 * TAU;
       ctx.fillRect(px(Math.cos(a) * ar - 4), px(bob + Math.sin(a) * ar - 4), 8, 8); }
   }
+  { // SPELL EVOLUTION LOOK: each LV5 spell adds aura, runes, crown, wings
+    const evos = Object.keys(run.spells || {}).filter(id => run.spells[id].lvl >= 5);
+    if (evos.length) {
+      const col = SPELLS[evos[0]].color, n = evos.length;
+      pxRing(0, bob, 104 + n * 9 + Math.sin(globalT * 6) * 6, col, 6);
+      for (let i = 0; i < n * 3; i++) { const a = globalT * 2.2 + i / (n * 3) * TAU;
+        ctx.save(); ctx.translate(px(Math.cos(a) * (104 + n * 9)), px(bob + Math.sin(a) * (104 + n * 9)));
+        ctx.rotate(a + globalT * 3); ctx.fillStyle = SPELLS[evos[i % n]].color;
+        ctx.fillRect(-7, -7, 14, 14); ctx.fillStyle = '#ffffff'; ctx.fillRect(-3, -3, 6, 6);
+        ctx.restore(); }
+      // pixel wings, wider with more evolutions
+      ctx.fillStyle = col;
+      for (let wI = 0; wI < 3 + n; wI++) {
+        const wy = bob - 46 + wI * 17, wl = 34 + n * 10 - wI * 6, flap = Math.sin(globalT * 9 + wI) * 7;
+        ctx.fillRect(px(-58 - wl), px(wy + flap), px(wl), 11);
+        ctx.fillRect(px(58), px(wy - flap), px(wl), 11);
+      }
+      // evolution crown
+      ctx.fillStyle = '#ffd166';
+      ctx.fillRect(-26, bob - 104, 52, 13);
+      for (let ci = 0; ci < 4; ci++) ctx.fillRect(-26 + ci * 14, bob - 122, 9, 20);
+      ctx.fillStyle = col; ctx.fillRect(-5, bob - 100, 10, 10);
+    }
+  }
   ctx.save(); ctx.translate(0, bob); ctx.rotate(lean); ctx.scale(face * (1 + squash), 1 - squash);
   // cape + scarf flutter behind, opposite movement, pixel blocks
   const flut = Math.sin(globalT * 13) * 9, wind = clamp(-player.vx * 0.09, -26, 26);
@@ -5283,6 +5444,15 @@ function updateHud(force) {
   if (run.cathedralT > 0) timers.push('ϟ CATHEDRAL ' + run.cathedralT.toFixed(0));
   if (run.gemT > 0) timers.push('◆ GEM ×3 ' + run.gemT.toFixed(0));
   if (run.dawnT > 0) timers.push('DAWNWARD ' + run.dawnT.toFixed(0));
+  if (run.goldRushT > 0) timers.push('🪙 GOLD RUSH ' + Math.ceil(run.goldRushT));
+  if (run.coinMulT > 0) timers.push('2x COINS ' + Math.ceil(run.coinMulT));
+  if (run.curseT > 0) timers.push('HORDE FASTER ' + Math.ceil(run.curseT));
+  { const cl = $('combo-line');
+    if (cl) {
+      const show = run.combo >= 5;
+      cl.classList.toggle('hidden', !show);
+      if (show) cl.textContent = '🔥 COMBO x' + run.combo + '  ' + '▮'.repeat(Math.max(1, Math.round(run.comboT))) ;
+    } }
   hudSet('power-timers','textContent', timers.join('   '));
   { const hero = heroOf(run.character);
     const ab = $('ability-line');
@@ -5297,7 +5467,7 @@ function updateHud(force) {
   const def = tierDef(run.t);
   hudSet('tier-line','textContent', 'Sector ' + run.tier + ' — ' + def.name + ' • Lap ' + (Math.floor((run.tier-1)/10)+1) + ' • Endless');
   $('tier-line').style.color = def.accent;
-  if (!run.boss) hudSet('objective','textContent', (run.daily ? 'Daily seed • ' : '') +
+  if (!run.boss) hudSet('objective','textContent', (run.race && !run.race.finish ? '🏁 RACE ' + fmtTime(run.t) + ' • ' : run.race && run.race.finish ? '🏁 FINISHED ' + fmtTime(run.race.finish) + ' • ' : '') +
     (run.mutator ? run.mutator.name + (run.mutator2 ? ' + ' + run.mutator2.name : '') + ' • ' : '') + BOSSES[run.bossCount % BOSSES.length].name + ' ' + fmtTime(Math.max(0, run.bossAt - run.t)));
   hudSet('stats-line','innerHTML', '☠ ' + run.kills + ' &nbsp; 🪙 ' + run.coins +
     (run.bossesBonked ? ' &nbsp; 👑×' + run.bossesBonked : ''));
@@ -5325,6 +5495,13 @@ function renderQuests() {
         ' ' + Math.min(it.progress, d.goal) + '/' + d.goal + ' (+' + d.reward + '🪙)</span>'; }).join(' &nbsp;•&nbsp; ');
 }
 function refreshMenuMeta() { renderCharacters(); renderProfile(); renderQuests();
+  { const db = $('btn-daily');
+    if (db) {
+      const today = todaySeed();
+      const best = meta.dailyRace && meta.dailyRace.date === today ? meta.dailyRace.best : null;
+      db.innerHTML = '🏁 DAILY SPEED RACE<br><small>' + today + ' • same seed for everyone • kill Agent Raka fastest' +
+        (best ? ' • your best ' + fmtTime(best) : '') + '</small>';
+    } }
   $('menu-meta').innerHTML =
     'Coins: ' + meta.coins.toLocaleString() +
     (meta.bestTime ? ' &nbsp;•&nbsp; Best score: ' + (meta.bestScore || 0).toLocaleString() + ' &nbsp;•&nbsp; Best: ' + fmtTime(meta.bestTime) + ' &nbsp;•&nbsp; Best kills: ' + meta.bestKills : '');
@@ -6187,45 +6364,80 @@ $('volume').addEventListener('input', e => { AudioSys.init(); AudioSys.setVolume
 window.addEventListener('beforeunload', () => { if (run && !run.finalized && run.t >= 5) finalizeRun(); });
 
 // ---------------- Main loop (delta-time, 60fps) ----------------
-let lastTs = 0, frameAcc = 0;
+// Crash hardening: update, audio and render each get their own error
+// boundary. One bad system can never freeze the tab: a render error resets
+// the canvas state and drops transient fx; an update error sanitises the
+// combat state and play continues. Errors are recorded (throttled) so a
+// crash report carries the actual stack instead of a guess.
+let lastTs = 0, frameAcc = 0, frameMsEma = 16, slowFrames = 0, renderErrStreak = 0, lastErrRecordAt = 0;
+function recordGameError(where, err) {
+  window.__VOIDBORN_LAST_ERROR__ = where + ': ' + String(err && err.stack || err);
+  const now = performance.now();
+  if (now - lastErrRecordAt < 5000) return;
+  lastErrRecordAt = now;
+  try { localStorage.setItem('voidborn_last_error',
+    JSON.stringify({ where, at: new Date().toISOString(), runT: run ? Math.round(run.t) : null,
+      state, msg: String(err && err.stack || err).slice(0, 1200) })); } catch (e) {}
+}
+window.addEventListener('error', e => recordGameError('window', e.error || e.message));
+window.addEventListener('unhandledrejection', e => recordGameError('promise', e.reason));
+function sanitizeCombat() {
+  ebullets = []; telegraphs = [];
+  if (enemies) compact(enemies, e => e && isFinite(e.x + e.y + e.hp));
+  if (particles && particles.length > 170) particles.length = 170;
+  if (player && !isFinite(player.x + player.y)) { player.x = WORLD_W / 2; player.y = WORLD_H / 2; player.vx = player.vy = 0; }
+  if (state === 'levelup' && !currentCards.length) { state = player && player.dead ? 'dying' : 'playing'; showOnly(null); }
+  if (state === 'dying') { try { showOnly('end'); state = 'end'; } catch (e) {} }
+}
 function frame(ts) {
   requestAnimationFrame(frame);
   if (!lastTs) lastTs = ts;
   let dt = (ts - lastTs) / 1000;   // real elapsed time (performance.now clock)
   lastTs = ts;
+  // Adaptive quality: sustained long frames -> drop shadow blur + particle
+  // budget instead of spiralling into an unresponsive tab.
+  if (dt > 0 && dt < 1) {
+    frameMsEma = frameMsEma * 0.95 + dt * 1000 * 0.05;
+    if (frameMsEma > 27) { if (++slowFrames > 90 && !lowFx) { lowFx = true; slowFrames = 0; } }
+    else if (frameMsEma < 19) { slowFrames = 0; if (lowFx) lowFx = false; }
+  }
   dt = Math.min(dt, 0.25);         // tab-switch guard only; physics substeps below
   globalT += dt;
   try {
-  if (state === 'playing') {
-    // Fixed-step accumulator, max 3 steps/frame: under heavy load the game
-    // slows briefly instead of spiralling into ever more catch-up work.
-    frameAcc = Math.min(frameAcc + dt, 3 / 60);
-    while (frameAcc >= 1 / 60 && state === 'playing') {
-      update(1 / 60);
-      frameAcc -= 1 / 60;
+    if (state === 'playing') {
+      // Fixed-step accumulator, max 3 steps/frame: under heavy load the game
+      // slows briefly instead of spiralling into ever more catch-up work.
+      frameAcc = Math.min(frameAcc + dt, 3 / 60);
+      while (frameAcc >= 1 / 60 && state === 'playing') {
+        update(1 / 60);
+        frameAcc -= 1 / 60;
+      }
+    } else if (state === 'dying') {
+      updateFx(dt);
+      shake = Math.max(0, shake - dt * 26); pulseT = Math.max(0, pulseT - dt);
+      hitFlash = Math.max(0, hitFlash - dt * 1.8);
+      if (!run || run.endTimer === undefined || !isFinite(run.endTimer)) finishRun();
+      else { run.endTimer -= dt; if (run.endTimer <= 0) finishRun(); }
     }
-  } else if (state === 'dying') {
-    updateFx(dt);
-    shake = Math.max(0, shake - dt * 26); pulseT = Math.max(0, pulseT - dt);
-    hitFlash = Math.max(0, hitFlash - dt * 1.8);
-    if (!run || run.endTimer === undefined || !isFinite(run.endTimer)) finishRun();
-    else { run.endTimer -= dt; if (run.endTimer <= 0) finishRun(); }
-  }
-  if (player && player.dead && state === 'playing') { state = 'dying'; if (run && !(run.endTimer > 0)) run.endTimer = 0.4; }
-  if (state === 'levelup' && player && player.dead) { pendingLevels = 0; chestCardsLeft = 0; state = 'dying'; if (run) run.endTimer = 0.4; } else if (state === 'end' && particles.length) {
-    updateFx(dt);
-  }
-  AudioSys.updateMusic(dt, state === 'playing' ? 'playing' : state === 'menu' ? 'menu' : null);
-  render();
+    if (player && player.dead && state === 'playing') { state = 'dying'; if (run && !(run.endTimer > 0)) run.endTimer = 0.4; }
+    if (state === 'levelup' && player && player.dead) { pendingLevels = 0; chestCardsLeft = 0; state = 'dying'; if (run) run.endTimer = 0.4; }
+    else if (state === 'end' && particles.length) updateFx(dt);
   } catch (err) {
-    // Watchdog: one bad frame must never freeze the game. Clear transient
-    // combat state that could re-trigger it and keep the loop alive.
-    window.__VOIDBORN_LAST_ERROR__ = String(err && err.stack || err);
-    frameAcc = 0; ebullets = []; telegraphs = [];
-    if (particles && particles.length > 320) particles.length = 320;
-    try { ctx.setTransform(1, 0, 0, 1, 0, 0); } catch (e) {}
-    if (state === 'levelup' && !currentCards.length) { state = player && player.dead ? 'dying' : 'playing'; showOnly(null); }
-    if (state === 'dying') { try { showOnly('end'); state = 'end'; } catch (e) {} }
+    recordGameError('update', err);
+    frameAcc = 0;
+    try { sanitizeCombat(); } catch (e) {}
+  }
+  try { AudioSys.updateMusic(dt, state === 'playing' ? 'playing' : state === 'menu' ? 'menu' : null); }
+  catch (err) { recordGameError('audio', err); }
+  try { render(); renderErrStreak = 0; }
+  catch (err) {
+    recordGameError('render', err);
+    renderErrStreak++;
+    try { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.shadowBlur = 0; } catch (e) {}
+    if (renderErrStreak > 20) { // persistent render fault: shed fx, go lowFx
+      lowFx = true; renderErrStreak = 0;
+      particles = []; rings = []; zaps = []; bubbles = []; lanceFx = []; poisonClouds = [];
+    }
   }
 }
 
@@ -6257,4 +6469,4 @@ window.__VOIDBORN_TEST__ = { startRun, update, get run(){return run;}, get playe
   get bullets(){return bullets;}, updateEnemyAbilities, fireEnemyAbility, drawEnemyGear, get particles(){return particles;}, tryDash, useAbility,
   applyPowerup, dropPowerup, spawnVoidChest, get powerups(){return powerups;}, get chestCardsLeft(){return chestCardsLeft;}, openLevelUp, gainXp, get telegraphs(){return telegraphs;}, setState(v){state=v;},
   identity, ensureIdentity, finalizeRun, computeScore, heroSprite, enemyPxSprite,   BOSSES, hurtPlayer, SPELLS, grantSpell, castSpell, dropSpell, get ebullets(){return ebullets;}, get spellPickups(){return spellPickups;},
-  ENEMY_TYPES, ENEMY_MAPS, TIERS, tierDef, pickType, HERO_MAP, ICON_MAPS, tileSprite, VIEW_SCALE, pixelIconUrl, COSTUMES, COSTUME_SLOTS, RARITIES, LEGENDARY_FEATS, legendaryProgress, evaluateLegendary, buyCostume, equipCostume, equippedCostume, renderCostumes, openCostumes, get meta(){return meta;}, get pendingLevels(){return pendingLevels;}, finishRun, powerUnlocked, evaluateAchievements, renderAchievements, achProgress, ACH_CATEGORIES, clonePos, downloadScoreCard, challengeLink, copyChallenge, ensureQuests, questDef, claimLoginStreak, addCoins, PIXEL_W, PIXEL_H };
+  ENEMY_TYPES, ENEMY_MAPS, TIERS, tierDef, pickType, HERO_MAP, ICON_MAPS, tileSprite, VIEW_SCALE, pixelIconUrl, COSTUMES, COSTUME_SLOTS, RARITIES, LEGENDARY_FEATS, legendaryProgress, evaluateLegendary, buyCostume, equipCostume, equippedCostume, renderCostumes, openCostumes, get meta(){return meta;}, get pendingLevels(){return pendingLevels;}, finishRun, powerUnlocked, evaluateAchievements, renderAchievements, achProgress, ACH_CATEGORIES, clonePos, downloadScoreCard, challengeLink, copyChallenge, ensureQuests, questDef, claimLoginStreak, addCoins, PIXEL_W, PIXEL_H, SHRINE_KINDS, killEnemy, get lowFx(){return lowFx;} };
