@@ -434,3 +434,65 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 #btn-share-card{border-color:#ffd166;color:#ffe9a8}
 #btn-challenge{border-color:#ff6b81;color:#ffd6dd}
 @media(max-width:860px){.levelup-panel{max-width:94vw}.c-icon{height:60px}.px-icon{width:52px;height:52px}}
+
+/* v19: achievements browser */
+.ach-panel{max-width:860px;width:min(94vw,860px)}
+#ach-summary{font-size:12.5px;font-weight:bold;color:#7ef0d4;line-height:1.6;margin-bottom:10px}
+.ach-controls{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-bottom:12px}
+.ach-controls input,.ach-controls select{font-family:inherit;font-weight:bold;background:#17122b;color:#f3efff;
+  border:3px solid #a78bfa;padding:9px 10px;box-shadow:3px 3px 0 #000}
+.ach-controls input{flex:1 1 220px}
+#ach-list{max-height:52vh;overflow-y:auto;padding-right:6px;scrollbar-color:#a78bfa #17122b}
+.ach-cat{color:#7ef0d4;letter-spacing:2px;font-size:10px}
+.ach-bar{display:block;height:10px;background:#0d0a1e;border:2px solid #45455c;grid-column:1;margin-top:3px}
+.ach-bar i{display:block;height:100%;background:repeating-linear-gradient(90deg,#ffd166 0 10px,#f59e0b 10px 12px)}
+.ach-row em small{color:#ffd166}
+
+/* v19: shaped level cards — arched / shield / crystal, layered frames, glow.
+   No lame squares: rarity decides the silhouette. */
+.levelup-panel{max-width:840px;background:transparent;border:none;box-shadow:none}
+#cards{gap:16px;align-items:stretch}
+.card{
+  --accent:#2dd4bf;--accent2:#0f766e;
+  border:none!important;border-radius:0!important;overflow:hidden;
+  padding:30px 20px 38px;min-height:300px;color:#f3efff;
+  background:linear-gradient(165deg,var(--accent) 0%,var(--accent2) 55%,#0d0a1e 130%);
+  clip-path:polygon(50% 0,80% 3%,94% 11%,100% 27%,100% 86%,89% 100%,11% 100%,0 86%,0 27%,6% 11%,20% 3%);
+  filter:drop-shadow(0 0 10px rgba(45,212,191,.45)) drop-shadow(6px 8px 0 rgba(0,0,0,.85));
+  animation:cardIn .38s cubic-bezier(.2,1.6,.4,1) both,cardFloat 2.8s ease-in-out infinite;
+  animation-delay:calc(var(--card-i,0)*80ms),calc(var(--card-i,0)*.45s);
+  transition:transform .16s ease,filter .16s ease;
+}
+.card::before{content:'';position:absolute;inset:6px;z-index:0;
+  background:repeating-conic-gradient(#1d1740 0 25%,#261d58 0 50%) 0 0/9px 9px;
+  clip-path:polygon(50% 0,80% 3%,94% 11%,100% 27%,100% 86%,89% 100%,11% 100%,0 86%,0 27%,6% 11%,20% 3%)}
+.card::after{content:'◆';position:absolute;top:8px;left:50%;transform:translateX(-50%);z-index:2;
+  color:var(--accent);font-size:17px;text-shadow:0 0 10px var(--accent),2px 2px 0 #000;animation:cardGem 1.8s ease-in-out infinite}
+.card>*{position:relative;z-index:1}
+.card .c-shine{z-index:3}
+.card:hover{transform:translateY(-9px) scale(1.035) rotate(-.6deg);
+  filter:drop-shadow(0 0 22px var(--accent)) drop-shadow(8px 12px 0 rgba(0,0,0,.85)) brightness(1.14)}
+.card:active{transform:translateY(2px) scale(.99)}
+.card.rarity-rare{--accent:#ffd166;--accent2:#b45309;
+  clip-path:polygon(50% 0,88% 6%,100% 19%,100% 60%,84% 87%,50% 100%,16% 87%,0 60%,0 19%,12% 6%);
+  filter:drop-shadow(0 0 16px rgba(255,209,102,.65)) drop-shadow(6px 8px 0 rgba(0,0,0,.85))}
+.card.rarity-rare::before{background:repeating-conic-gradient(#2b2110 0 25%,#3d2d12 0 50%) 0 0/9px 9px;
+  clip-path:polygon(50% 0,88% 6%,100% 19%,100% 60%,84% 87%,50% 100%,16% 87%,0 60%,0 19%,12% 6%)}
+.card.rarity-epic,.card.spell-card{--accent:#c084fc;--accent2:#6d28d9;
+  clip-path:polygon(50% 0,91% 10%,100% 37%,89% 81%,50% 100%,11% 81%,0 37%,9% 10%);
+  filter:drop-shadow(0 0 18px rgba(192,132,252,.7)) drop-shadow(6px 8px 0 rgba(0,0,0,.85))}
+.card.rarity-epic::before,.card.spell-card::before{background:repeating-conic-gradient(#241040 0 25%,#33195e 0 50%) 0 0/9px 9px;
+  clip-path:polygon(50% 0,91% 10%,100% 37%,89% 81%,50% 100%,11% 81%,0 37%,9% 10%)}
+@keyframes cardFloat{0%,100%{margin-top:0}50%{margin-top:-6px}}
+@keyframes cardGem{0%,100%{transform:translateX(-50%) scale(1)}50%{transform:translateX(-50%) scale(1.35) rotate(45deg)}}
+.c-icon{width:98px;height:98px;margin:2px auto 9px;border:none;
+  background:radial-gradient(circle at 50% 38%,#3b2a72 0 42%,#120e26 72%);
+  clip-path:polygon(50% 0,93% 25%,93% 75%,50% 100%,7% 75%,7% 25%);
+  box-shadow:none;filter:drop-shadow(0 0 9px var(--accent))}
+.c-delta{clip-path:polygon(7% 0,93% 0,100% 50%,93% 100%,7% 100%,0 50%);border:none;background:#000;padding:6px 14px}
+.c-key{top:20px;right:16px;transform:rotate(45deg);padding:2px 7px}
+.c-rarity{margin-top:8px}
+@media(max-width:860px){.card{min-height:0;padding:28px 18px 34px}}
+.card>.c-key{position:absolute;top:26px;right:22px;z-index:4}
+.card>.c-shine{position:absolute;z-index:3}
+.c-desc{padding:0 16px}

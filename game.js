@@ -155,21 +155,69 @@ const EVOLUTIONS = [
   { id:'core', name:'SUPERNOVA CORE', need:['nova','dmg'], desc:'Nova radius and damage greatly increased' },
   { id:'horizon', name:'EVENT HORIZON', need:['magnet','xp'], desc:'XP gains doubled (magnet radius unchanged)' },
 ];
+// 100 achievements. Existing ids/rewards preserved; progress reads the
+// lifetime stats already in meta, so past progress counts immediately.
+const achDef=(id,cat,name,desc,reward,value,target,fmt)=>({id,cat,name,desc,reward,value,target,fmt:fmt||'num',
+  test:m=>(value(m)||0)>=target});
+const achTiers=(cat,prefix,names,descFn,reward0,value,targets,fmt)=>targets.map((t,i)=>
+  achDef(prefix+t,cat,names[i],descFn(t),Math.round(reward0*Math.pow(2.1,i)),value,t,fmt));
 const ACHIEVEMENTS = [
-  { id:'first', name:'First Signal', desc:'Finish a run', reward:100, test:m=>m.runs>=1 },
-  { id:'surv5', name:'Five Minutes', desc:'Survive 5:00 in one run', reward:500, test:m=>m.bestTime>=300 },
-  { id:'surv10', name:'Ten Minutes', desc:'Survive 10:00 in one run', reward:1500, test:m=>m.bestTime>=600 },
-  { id:'surv15', name:'Quarter Hour', desc:'Survive 15:00 in one run', reward:4000, test:m=>m.bestTime>=900 },
-  { id:'kills1k', name:'Void Reaper', desc:'1,000 kills in one run', reward:1200, test:m=>m.bestKills>=1000 },
-  { id:'kills2k', name:'Horde Breaker', desc:'2,000 kills in one run', reward:3500, test:m=>m.bestKills>=2000 },
-  { id:'boss1', name:'Boss Down', desc:'Defeat a boss', reward:600, test:m=>(m.bossesTotal||0)>=1 },
-  { id:'boss5', name:'Boss Hunter', desc:'Defeat 5 bosses total', reward:2000, test:m=>(m.bossesTotal||0)>=5 },
-  { id:'boss15', name:'Throne Breaker', desc:'Defeat 15 bosses total', reward:8000, test:m=>(m.bossesTotal||0)>=15 },
-  { id:'sector8', name:'Deep Void', desc:'Reach Sector 8', reward:3000, test:m=>(m.bestTier||0)>=8 },
-  { id:'evo1', name:'Evolution', desc:'Evolve a weapon', reward:800, test:m=>(m.evolutionsTotal||0)>=1 },
-  { id:'rich', name:'War Chest', desc:'Hold 10,000 coins', reward:1000, test:m=>m.coins>=10000 },
-  { id:'over', name:'Overdrive', desc:'Survive 3:00 on Overdrive', reward:1000, test:m=>(m.bestOverdrive||0)>=180 },
+  // Survival (12)
+  achDef('first','Survival','First Signal','Finish a run',100,m=>m.runs||m.totalRuns||0,1),
+  ...achTiers('Survival','surv_t',['First Minute','Two-Minute Hero','Three-Minute Mark','Seven-Minute Stand','Twelve-Minute Wall','Twenty-Minute Ghost','Twenty-Five-Minute Myth','Half-Hour Legend'],
+    t=>'Survive '+fmtTime(t)+' in one run',150,m=>m.bestTime||0,[60,120,180,420,720,1200,1500,1800],'time'),
+  achDef('surv5','Survival','Five Minutes','Survive 5:00 in one run',500,m=>m.bestTime||0,300,'time'),
+  achDef('surv10','Survival','Ten Minutes','Survive 10:00 in one run',1500,m=>m.bestTime||0,600,'time'),
+  achDef('surv15','Survival','Quarter Hour','Survive 15:00 in one run',4000,m=>m.bestTime||0,900,'time'),
+  // Kills (15)
+  ...achTiers('Kills','kills_run_',['Warm-Up','First Hundred','Five-Hundred Club','Five-Thousand Fury','Ten-Thousand Storm','Twenty-Thousand Reaper','Thirty-Thousand Cataclysm'],
+    t=>t.toLocaleString()+' kills in one run',100,m=>m.bestKills||0,[50,100,500,5000,10000,20000,30000]),
+  achDef('kills1k','Kills','Void Reaper','1,000 kills in one run',1200,m=>m.bestKills||0,1000),
+  achDef('kills2k','Kills','Horde Breaker','2,000 kills in one run',3500,m=>m.bestKills||0,2000),
+  ...achTiers('Kills','kills_total_',['Lifetime Thousand','Lifetime Ten Thousand','Lifetime Fifty Thousand','Lifetime Hundred Thousand','Quarter-Million Reaper','Half-Million Legend'],
+    t=>t.toLocaleString()+' kills total',300,m=>m.totalKills||0,[1000,10000,50000,100000,250000,500000]),
+  // Bosses (15)
+  achDef('boss1','Bosses','Boss Down','Defeat a boss',600,m=>Math.max(m.bossesTotal||0,m.totalBosses||0),1),
+  ...achTiers('Bosses','boss_total_',['Triple Crown','Boss Decade','Twenty-Five Thrones','Fifty Fallen Giants','Century of Bosses','Two-Hundred-Fifty Bosses'],
+    t=>'Defeat '+t+' bosses total',700,m=>Math.max(m.bossesTotal||0,m.totalBosses||0),[3,10,25,50,100,250]),
+  achDef('boss5','Bosses','Boss Hunter','Defeat 5 bosses total',2000,m=>Math.max(m.bossesTotal||0,m.totalBosses||0),5),
+  achDef('boss15','Bosses','Throne Breaker','Defeat 15 bosses total',8000,m=>Math.max(m.bossesTotal||0,m.totalBosses||0),15),
+  ...achTiers('Bosses','boss_run_',['Double Boss','Triple Boss','Five-Boss Run','Eight-Boss Run','Twelve-Boss Run'],
+    t=>'Defeat '+t+' bosses in one run',900,m=>m.bestBossesRun||0,[2,3,5,8,12]),
+  achDef('boss_flawless','Bosses','Untouchable','Defeat a boss without taking damage',10000,m=>m.noDamageBoss?1:0,1),
+  // Sectors (10)
+  ...achTiers('Sectors','sector_',['Sector Two','Sector Four','Sector Six','Sector Ten','Sector Fifteen','Sector Twenty','Sector Thirty','Sector Forty','Sector Fifty'],
+    t=>'Reach Sector '+t,250,m=>m.bestTier||0,[2,4,6,10,15,20,30,40,50]),
+  achDef('sector8','Sectors','Deep Void','Reach Sector 8',3000,m=>m.bestTier||0,8),
+  // Mastery (13)
+  ...achTiers('Mastery','level_',['Level Five','Level Ten','Level Twenty-Five','Level Fifty','Level Seventy-Five','Level Hundred','Level One-Fifty'],
+    t=>'Reach level '+t+' in one run',200,m=>m.bestLevel||0,[5,10,25,50,75,100,150]),
+  ...achTiers('Mastery','score_',['Ten-Thousand Score','Hundred-Thousand Score','Half-Million Score','Million Score','Two-Million Score'],
+    t=>'Score '+t.toLocaleString()+' in one run',300,m=>m.bestScore||0,[10000,100000,500000,1000000,2000000]),
+  achDef('evo1','Mastery','Evolution','Evolve a weapon',800,m=>m.evolutionsTotal||0,1),
+  // Collection (15)
+  ...achTiers('Collection','heroes_',['Second Hero','Four Heroes','Six Heroes','Eight Heroes','Ten Heroes','Full Roster'],
+    t=>'Unlock '+t+' heroes',500,m=>Object.keys(m.unlocked||{}).filter(k=>m.unlocked[k]).length,[2,4,6,8,10,12]),
+  ...achTiers('Collection','powers_',['First Power Unlock','Five Power Unlocks','Ten Power Unlocks','Fifteen Power Unlocks','Complete Power Pool'],
+    t=>'Unlock '+t+' shop power-ups',600,m=>Object.keys(m.powerUnlocks||{}).filter(k=>m.powerUnlocks[k]).length,[1,5,10,15,19]),
+  ...achTiers('Collection','costumes_',['First Costume','Ten Costumes','Thirty Costumes','Sixty Costumes'],
+    t=>'Own '+t+' costumes',700,m=>Object.keys(m.costumesOwned||{}).filter(k=>m.costumesOwned[k]).length,[1,10,30,60]),
+  // Wealth (10)
+  ...achTiers('Wealth','coins_',['Coin Purse','Coin Vault','Coin Mountain','Coin Empire'],
+    t=>'Hold '+t.toLocaleString()+' coins',250,m=>m.coins||0,[1000,50000,100000,250000]),
+  achDef('rich','Wealth','War Chest','Hold 10,000 coins',1000,m=>m.coins||0,10000),
+  ...achTiers('Wealth','shop_',['First Upgrade','Five Shop Ranks','Ten Shop Ranks','Eighteen Shop Ranks','Maxed Workshop'],
+    t=>'Buy '+t+' permanent shop ranks',400,m=>Object.values(m.shop||{}).reduce((a,b)=>a+(b||0),0),[1,5,10,18,28]),
+  // Legends (10)
+  ...achTiers('Legends','over_',['Overdrive Minute','Overdrive Five','Overdrive Ten','Overdrive Quarter Hour'],
+    t=>'Survive '+fmtTime(t)+' on Overdrive',600,m=>m.bestOverdrive||0,[60,300,600,900],'time'),
+  achDef('over','Legends','Overdrive','Survive 3:00 on Overdrive',1000,m=>m.bestOverdrive||0,180,'time'),
+  ...achTiers('Legends','streak_',['Two-Day Streak','Three-Day Streak','Seven-Day Streak'],
+    t=>'Log in '+t+' days in a row',500,m=>m.streakDays||0,[2,3,7]),
+  ...achTiers('Legends','evo_total_',['Five Evolutions','Twenty-Five Evolutions'],
+    t=>'Evolve weapons '+t+' times total',1500,m=>m.evolutionsTotal||0,[5,25]),
 ];
+const ACH_CATEGORIES = [...new Set(ACHIEVEMENTS.map(a=>a.cat))];
 
 // ---------------- Persistent meta (coins, shop, records) ----------------
 const SAVE_KEY = 'voidborn_meta_v1';
@@ -425,6 +473,17 @@ const POWERUPS = {
   lightning:{ icon: 'ϟ', name: 'LIGHTNING CHAIN!', color: '#fde047', w: 0.8, cost: 5500, desc:'Storm chains through 30 enemies' },
   blackhole:{ icon: '◉', name: 'BLACK HOLE!', color: '#c084fc', w: 0.65, cost: 9000, desc:'Pull and crush the horde for 7s' },
   ghostdash:{ icon: '♞', name: 'GHOST DASH!', color: '#e9d5ff', w: 0.75, cost: 6000, desc:'Phantom speed, cloak + shredding trail, 10s' },
+  // 10 extremely powerful rares: tiny drop weight, expensive shop unlocks.
+  voidcrown:{ icon: '♛', name: 'VOIDFALL CROWN!', color: '#ffd166', w: 0.035, cost: 25000, rare: true, desc:'RARE — Orbital strikes hammer the horde for 12s' },
+  chronobloom:{ icon: '❀', name: 'CHRONO BLOOM!', color: '#a5f3fc', w: 0.04, cost: 22000, rare: true, desc:'RARE — Freeze 4s, then slow time + shield for 8s' },
+  requiem:{ icon: '♜', name: 'GRAVITY REQUIEM!', color: '#c084fc', w: 0.03, cost: 30000, rare: true, desc:'RARE — A crushing gravity well devours for 10s' },
+  phoenixledger:{ icon: '♨', name: 'PHOENIX LEDGER!', color: '#fb923c', w: 0.025, cost: 35000, rare: true, desc:'RARE — Death is cancelled once: revive at 60% HP' },
+  mirrorlegion:{ icon: '♟♟', name: 'MIRROR LEGION!', color: '#a78bfa', w: 0.035, cost: 28000, rare: true, desc:'RARE — Four clones fight beside you for 30s' },
+  solaranthem:{ icon: '☀', name: 'SOLAR ANTHEM!', color: '#fbbf24', w: 0.04, cost: 24000, rare: true, desc:'RARE — A rotating sun-beam sweeps for 10s' },
+  thundercathedral:{ icon: 'ϟϟ', name: 'THUNDER CATHEDRAL!', color: '#fde047', w: 0.04, cost: 26000, rare: true, desc:'RARE — Relentless cathedral lightning for 14s' },
+  gemtempest:{ icon: '◆', name: 'GEM TEMPEST!', color: '#22d3ee', w: 0.045, cost: 20000, rare: true, desc:'RARE — Vacuum + triple gem XP for 10s' },
+  dawnward:{ icon: '⛨', name: 'DAWNWARD AEGIS!', color: '#ffe9a8', w: 0.04, cost: 23000, rare: true, desc:'RARE — 12s invulnerable dawn aura that burns enemies' },
+  staticheart:{ icon: '♥', name: 'HEART OF STATIC!', color: '#ff6b81', w: 0.03, cost: 32000, rare: true, desc:'RARE — 12s Resonance Wave + triple damage' },
 };
 // ---------------- Spells (run build: pickups + level-up cards) ----------------
 const SPELLS = {
@@ -1128,7 +1187,7 @@ function startRun(daily) {
     upgradesTaken: {}, hintShown: true,
     resonance: 0, resonanceIdle: 0, burstT: 0, resCooldown: 0, slowT: 0, mutator:null, mutatorT:0, rainCd:2, goblin:null, shrine:null, evolved:{}, character: meta.character||'vessel', overdrive: !!meta.overdrive,
     shieldT: 0, freezeT: 0, vacuumT: 0, powerCd: 11, doubleT: 0,
-    cloneT: 0, cloneCd: 0, gravityT: 0, gravityX: 0, gravityY: 0, flashT: 0,
+    cloneT: 0, cloneCd: 0, cloneCount: 0, crownT: 0, crownCd: 0, requiemT: 0, phoenix: false, anthemT: 0, cathedralT: 0, gemT: 0, dawnT: 0, gravityT: 0, gravityX: 0, gravityY: 0, flashT: 0,
     cloakT: 0, dilationT: 0, dronesT: 0, droneCd: 0, solarT: 0, solarA: 0, contactCd: 0,
     waveCd: 52, pendingWave: null, waveCount: 0, mutator2: null, arena: null,
     overclockT: 0, tauntCd: 14, bossPhase: 0, submitted: false, rewards:{}, bonusCoins:0,
@@ -1612,7 +1671,7 @@ function applyPowerup(p) {
     case 'doubledmg': run.doubleT = 12; break;
     case 'invincible': run.shieldT = Math.max(run.shieldT, 8); run.ghostT = Math.max(run.ghostT, 3); break;
     case 'overclock': run.overclockT = 12; break; // +45% speed, +90% fire rate
-    case 'clone': run.cloneT = 24; run.clone2 = true; run.cloneCd = 0; break;
+    case 'clone': run.cloneT = 24; run.cloneCount = 2; run.cloneCd = 0; break;
     case 'heart':
       player.hp = Math.min(stats.maxHp, player.hp + Math.round(stats.maxHp * 0.55));
       subtoast('♥ +' + Math.round(stats.maxHp * 0.55) + ' HP');
@@ -1671,6 +1730,24 @@ function applyPowerup(p) {
       ebullets = [];
       break;
     }
+    case 'voidcrown': run.crownT = 12; run.crownCd = 0; shake = Math.max(shake, 10);
+      rings.push({ x: player.x, y: player.y, r: 16, maxR: 520, life: 0.7, color: '#ffd166' }); AudioSys.burst(); break;
+    case 'chronobloom': run.freezeT = Math.max(run.freezeT, 4); run.dilationT = Math.max(run.dilationT, 12);
+      run.shieldT = Math.max(run.shieldT, 8); run.flashT = 0.4; AudioSys.freezeSnd();
+      rings.push({ x: player.x, y: player.y, r: 16, maxR: 900, life: 0.9, color: '#a5f3fc' }); break;
+    case 'requiem': { const t = nearestEnemy(player.x, player.y, 1100);
+      run.gravityT = 10; run.requiemT = 10; run.gravityX = t ? t.x : player.x; run.gravityY = t ? t.y : player.y;
+      shake = Math.max(shake, 14); AudioSys.nova(); break; }
+    case 'phoenixledger': run.phoenix = true; subtoast('DEATH CANCELLED — ONCE');
+      rings.push({ x: player.x, y: player.y, r: 16, maxR: 420, life: 0.8, color: '#fb923c' }); AudioSys.levelup(); break;
+    case 'mirrorlegion': run.cloneT = 30; run.cloneCount = 4; run.cloneCd = 0; AudioSys.burst(); break;
+    case 'solaranthem': run.anthemT = 10; run.solarT = 10; run.solarA = player.angle; AudioSys.burst(); break;
+    case 'thundercathedral': run.cathedralT = 14; run.stormT = 14; run.stormCd = 0; AudioSys.zap(); break;
+    case 'gemtempest': run.gemT = 10; run.vacuumT = Math.max(run.vacuumT, 10); AudioSys.coin(); break;
+    case 'dawnward': run.dawnT = 12; run.shieldT = Math.max(run.shieldT, 12);
+      rings.push({ x: player.x, y: player.y, r: 16, maxR: 460, life: 0.8, color: '#ffe9a8' }); AudioSys.levelup(); break;
+    case 'staticheart': run.burstT = 12; run.resCooldown = 24; run.doubleT = Math.max(run.doubleT, 12);
+      run.resonance = 100; shake = Math.max(shake, 12); AudioSys.burst(); break;
   }
 }
 
@@ -1710,12 +1787,12 @@ function tryDash() {
   if (l < 0.1) { dx = Math.cos(player.angle); dy = Math.sin(player.angle); }
   else { dx /= l; dy /= l; }
   player.dashX = dx; player.dashY = dy;
-  player.dashT = 0.18; player.dashCd = run.character === 'lancer' ? 1.3 : 2.2;
-  player.hurtCd = Math.max(player.hurtCd, 0.3); // i-frames through the dash
-  player.vx = dx * 1020; player.vy = dy * 1020;
+  player.dashT = 0.26; player.dashCd = run.character === 'lancer' ? 1.0 : 1.6; player.dashHit = new Set();
+  player.hurtCd = Math.max(player.hurtCd, 0.45); // i-frames through the dash
+  player.vx = dx * 1450; player.vy = dy * 1450;
   AudioSys.dash();
-  addParticles(player.x, player.y, heroOf(run.character).trail, 18, 240, 0.4, 3.6);
-  rings.push({ x: player.x, y: player.y, r: 6, maxR: 74, life: 0.3, color: heroOf(run.character).trail });
+  addParticles(player.x, player.y, heroOf(run.character).trail, 30, 340, 0.5, 4.2); shake = Math.max(shake, 3);
+  rings.push({ x: player.x, y: player.y, r: 6, maxR: 110, life: 0.35, color: heroOf(run.character).trail });
 }
 function useAbility() {
   if (!player || player.dead || state !== 'playing' || player.abilityCd > 0) return;
@@ -1763,7 +1840,7 @@ function useAbility() {
       break;
     }
     case 'tempest': run.stormT = 6; run.stormCd = 0; AudioSys.zap(); break;
-    case 'umbra': run.cloakT = 8; run.ghostT = 8; run.cloneT = 8; run.critT = 8; AudioSys.dash(); break;
+    case 'umbra': run.cloakT = 8; run.ghostT = 8; run.cloneT = 8; run.cloneCount = 1; run.cloneCd = 0; run.critT = 8; AudioSys.dash(); break;
     case 'oracle':
       player.hp = Math.min(stats.maxHp, player.hp + Math.round(stats.maxHp * 0.45));
       run.shieldT = Math.max(run.shieldT, 5); run.vacuumT = 4; gainXp(player.xpNeed * 0.5);
@@ -2020,6 +2097,17 @@ function hurtPlayer(raw, source, force, detail) {
   addParticles(player.x, player.y, '#7ef0d4', 10, 200, 0.4, 3.5);
   AudioSys.hurt();
   updateHud(true);
+  if (player.hp <= 0 && run.phoenix) { // PHOENIX LEDGER cancels death once
+    run.phoenix = false; player.hp = Math.round(stats.maxHp * 0.6); player.hurtCd = 2.5;
+    ebullets = []; run.flashT = 0.6; shake = Math.max(shake, 16);
+    rings.push({ x: player.x, y: player.y, r: 16, maxR: 760, life: 0.9, color: '#fb923c' });
+    addParticles(player.x, player.y, '#fb923c', 90, 380, 0.9, 4.6);
+    for (const e of enemies) if (!e.dead && dist2(player.x, player.y, e.x, e.y) < 620 * 620) {
+      const a = Math.atan2(e.y - player.y, e.x - player.x);
+      damageEnemy(e, effDmg() * 8 + 160, Math.cos(a) * 640, Math.sin(a) * 640);
+    }
+    toast('PHOENIX LEDGER — DEATH CANCELLED', '#fb923c'); AudioSys.burst(); updateHud(true); return;
+  }
   if (player.hp <= 0) {
     player.hp = 0; player.dead = true;
     run.deathCause = detail || DEATH_CAUSES[source] || DEATH_CAUSES.hit;
@@ -2034,6 +2122,10 @@ function hurtPlayer(raw, source, force, detail) {
   }
 }
 
+function clonePos(ci, nClones) {
+  const a = globalT * 1.7 + ci * TAU / Math.max(1, nClones || 1);
+  return { x: player.x + Math.cos(a) * 130, y: player.y + Math.sin(a) * 130, a };
+}
 // ---------------- Update ----------------
 function update(dt) {
   capFx();
@@ -2076,6 +2168,10 @@ function update(dt) {
   run.overclockT = Math.max(0, run.overclockT - dt);
   run.meteorT = Math.max(0, run.meteorT - dt); run.stormT = Math.max(0, run.stormT - dt);
   run.ghostT = Math.max(0, run.ghostT - dt);
+  run.crownT = Math.max(0, (run.crownT || 0) - dt); run.requiemT = Math.max(0, (run.requiemT || 0) - dt);
+  run.anthemT = Math.max(0, (run.anthemT || 0) - dt); run.cathedralT = Math.max(0, (run.cathedralT || 0) - dt);
+  run.gemT = Math.max(0, (run.gemT || 0) - dt); run.dawnT = Math.max(0, (run.dawnT || 0) - dt);
+  if (run.anthemT > 0) run.solarA += dt * 1.9; // rotating sun-beam
   run.critT = Math.max(0, run.critT - dt);
   if (player) { player.dashCd = Math.max(0, player.dashCd - dt);
     player.dashT = Math.max(0, player.dashT - dt);
@@ -2130,7 +2226,7 @@ function update(dt) {
   const accel = ml > 0.05 ? 10.5 : 7; // snappy start, glidey stop
   const moveSpeed = stats.speed * (run.cloakT > 0 ? 1.6 : 1) * (run.overclockT > 0 ? 1.45 : 1) * (run.ghostT > 0 ? 1.3 : 1);
   if (!isFinite(player.vx + player.vy)) { player.vx = 0; player.vy = 0; }
-  if (player.dashT > 0) { player.vx = player.dashX * 1020; player.vy = player.dashY * 1020; }
+  if (player.dashT > 0) { player.vx = player.dashX * 1450; player.vy = player.dashY * 1450; }
   else {
     player.vx += (mx * moveSpeed - player.vx) * Math.min(1, dt * accel);
     player.vy += (my * moveSpeed - player.vy) * Math.min(1, dt * accel);
@@ -2144,6 +2240,16 @@ function update(dt) {
   player.x = clamp(player.x + player.vx * dt, 24, WORLD_W - 24);
   player.y = clamp(player.y + player.vy * dt, 24, WORLD_H - 24);
   player.r = 15;
+  if (player.dashT > 0 && !player.dead) { // dash shreds through the horde, once per enemy
+    player.dashHit = player.dashHit || new Set();
+    for (const e of enemies) {
+      if (e.dead || player.dashHit.has(e.id)) continue;
+      if (dist2(player.x, player.y, e.x, e.y) < (e.r + 72) * (e.r + 72)) {
+        player.dashHit.add(e.id);
+        damageEnemy(e, effDmg() * 1.6 + 20, player.dashX * 520, player.dashY * 520);
+      }
+    }
+  }
   // --- Boss arena ring: SOFT boundary, applied BEFORE the stuck check ---
   // (v7 bug: stuck detection measured pre-clamp movement, so pushing
   // against the ring looked like moving and the failsafe never fired —
@@ -2346,23 +2452,25 @@ function update(dt) {
     }
   }
 
-  // --- Clone buddy: mini hero orbits and auto-fires ---
+  // --- Clone buddies: orbit at the drawn radius and auto-fire visibly ---
   if (run.cloneT > 0 && !player.dead) {
     run.cloneCd -= dt;
-    const ca = globalT * 1.7;
     if (run.cloneCd <= 0) {
       let fired = false;
-      for (let ci = 0; ci < (run.clone2 ? 2 : 1); ci++) {
-        const cloneX = player.x + Math.cos(ca + ci * Math.PI) * 92, cloneY = player.y + Math.sin(ca + ci * Math.PI) * 92;
-        const ct = nearestEnemy(cloneX, cloneY, 700);
+      const nClones = Math.max(1, run.cloneCount || 1);
+      for (let ci = 0; ci < nClones; ci++) {
+        const cp = clonePos(ci, nClones);
+        const ct = nearestEnemy(cp.x, cp.y, 1500);
         if (ct) { fired = true;
-          const a = Math.atan2(ct.y - cloneY, ct.x - cloneX);
-          bullets.push({ x: cloneX, y: cloneY, vx: Math.cos(a) * 650, vy: Math.sin(a) * 650,
-            life: 1.15, pierce: stats.pierce, hit: [], dmg: effDmg() * 0.9, mega: false, hue: 0.5 });
-          addParticles(cloneX, cloneY, '#38b6a5', 2, 90, 0.18, 3);
+          const a = Math.atan2(ct.y - cp.y, ct.x - cp.x);
+          bullets.push({ x: cp.x + Math.cos(a) * 24, y: cp.y + Math.sin(a) * 24,
+            vx: Math.cos(a) * 980, vy: Math.sin(a) * 980,
+            life: 1.6, pierce: stats.pierce, hit: [], dmg: effDmg(), mega: false, hue: 0.5, clone: true });
+          addParticles(cp.x + Math.cos(a) * 28, cp.y + Math.sin(a) * 28, '#c4b5fd', 5, 150, 0.2, 3.6);
         }
       }
-      run.cloneCd = fired ? 1 / (stats.fireRate * 0.9) : 0.12;
+      if (fired) AudioSys.shoot();
+      run.cloneCd = fired ? 1 / stats.fireRate : 0.12;
     }
   }
   // --- Gravity well: sucks the horde in and grinds it ---
@@ -2371,10 +2479,10 @@ function update(dt) {
       if (e.dead || e.type === 'boss') continue;
       const dx = run.gravityX - e.x, dy = run.gravityY - e.y;
       const d = Math.hypot(dx, dy) || 1;
-      if (d < 560) {
-        const pull = 1500 * (1 - d / 700);
+      if (d < (run.requiemT > 0 ? 780 : 560)) {
+        const pull = (run.requiemT > 0 ? 2600 : 1500) * (1 - d / (run.requiemT > 0 ? 950 : 700));
         e.vx += dx / d * pull * dt; e.vy += dy / d * pull * dt;
-        if (d < 150) damageEnemy(e, effDmg() * 2.2 * dt, 0, 0);
+        if (d < (run.requiemT > 0 ? 230 : 150)) damageEnemy(e, effDmg() * (run.requiemT > 0 ? 6 : 2.2) * dt, 0, 0);
       }
     }
     if (Math.random() < 0.8)
@@ -2395,17 +2503,34 @@ function update(dt) {
   if (run.stormT > 0 && !player.dead) {
     run.stormCd -= dt;
     if (run.stormCd <= 0) {
-      run.stormCd = 0.5;
+      run.stormCd = run.cathedralT > 0 ? 0.22 : 0.5;
       let from = { x: player.x, y: player.y }; const hit = new Set();
-      for (let i = 0; i < 7; i++) {
-        let best = null, bd = 430*430;
+      for (let i = 0; i < (run.cathedralT > 0 ? 14 : 7); i++) {
+        let best = null, bd = (run.cathedralT > 0 ? 620 : 430) ** 2;
         for (const e of enemies) { if (e.dead || hit.has(e.id)) continue; const d = dist2(from.x,from.y,e.x,e.y); if (d<bd){bd=d;best=e;} }
         if (!best) break;
         hit.add(best.id); zaps.push({x1:from.x,y1:from.y,x2:best.x,y2:best.y,life:0.18});
-        damageEnemy(best, effDmg()*2.8+40, 0, 0); from = best;
+        damageEnemy(best, effDmg()*(run.cathedralT > 0 ? 5.5 : 2.8)+40, 0, 0); from = best;
       }
       if (hit.size) AudioSys.zap();
     }
+  }
+  if (run.crownT > 0 && !player.dead) { // VOIDFALL CROWN orbital strikes
+    run.crownCd -= dt;
+    if (run.crownCd <= 0) {
+      run.crownCd = 0.45;
+      const near = enemies.filter(e => !e.dead && dist2(player.x, player.y, e.x, e.y) < 1150 * 1150)
+        .sort((a, b) => dist2(player.x, player.y, a.x, a.y) - dist2(player.x, player.y, b.x, b.y)).slice(0, 5);
+      for (const t of near) telegraphs.push({ kind:'meteor', x:t.x, y:t.y, r:132, t:0.4, max:0.4, dmg:effDmg()*7+140, color:'#ffd166' });
+      if (near.length) AudioSys.zap();
+    }
+  }
+  if (run.dawnT > 0 && !player.dead) { // DAWNWARD aura burns the horde
+    for (const e of enemies) if (!e.dead && dist2(player.x, player.y, e.x, e.y) < 300 * 300)
+      damageEnemy(e, effDmg() * 3.2 * dt, (e.x - player.x) * 0.35, (e.y - player.y) * 0.35);
+    if (Math.random() < 0.85) { const a = rr(0, TAU);
+      addParticles(player.x + Math.cos(a) * rr(120, 290), player.y + Math.sin(a) * rr(120, 290), '#ffe9a8', 2, 90, 0.4, 4); }
+    rings.push({ x: player.x, y: player.y, r: 280, maxR: 300, life: 0.12, color: 'rgba(255,233,168,0.5)' });
   }
   if (run.ghostT > 0 && !player.dead && Math.hypot(player.vx,player.vy) > 120) {
     for (const e of enemies) if (!e.dead && dist2(player.x,player.y,e.x,e.y) < 120*120) damageEnemy(e, effDmg()*3.6*dt, player.vx*0.25, player.vy*0.25);
@@ -2979,7 +3104,7 @@ function gainXp(v, uncapped) {
   if (!isFinite(v) || v <= 0 || !player || player.dead) return;
   // Gem XP is capped per pickup; guaranteed level-ups (chest) bypass the cap
   // so they still level you when xpNeed grows past 5000 at high level.
-  player.xp += uncapped ? v : Math.min(v, 5000);
+  player.xp += uncapped ? v : Math.min(v, 5000) * (run && run.gemT > 0 ? 3 : 1);
   let gained = 0;
   while (player.xp >= player.xpNeed && gained < 40) {
     player.xp -= player.xpNeed;
@@ -3293,6 +3418,16 @@ const ICON_MAPS = {
   lightning:['.....KKKK...','....KAAAAK..','...KAAAK....','..KAAAAKKK..','.....KAAK...','....KAAK....','...KAAK.....','..KKK.......'],
   blackhole:['...KKKKKK...','..KAAAAAAK..','.KAAKKKKAAK.','.KAK....KAK.','.KAK.KK.KAK.','.KAK....KAK.','.KAAKKKKAAK.','..KAAAAAAK..','...KKKKKK...'],
   ghostdash:['...KKKKKK...','..KWWWWWWK..','.KWWKWWKWWK.','.KWWWWWWWWK.','.KWWWWWWWWK.','.KWWKWWKWWK.','.KW.KWWK.WK.','....K..K....'],
+  voidcrown:['K...K..K...K','KAK.KAAK.KAK','KAAKAAAAKAAK','.KAAAAAAAAK.','.KADAAAADAK.','.KAAAAAAAAK.','..KKKKKKKK..'],
+  chronobloom:['....KKKK....','..KKAAAAKK..','.KAAKWWKAAK.','KAAKWWWWKAAK','.KAAKWWKAAK.','..KKAAAAKK..','....KAAK....','...KAAAAK...'],
+  requiem:['...KKKKKK...','..KAAAAAAK..','.KAKKKKKKAK.','KAK.K..K.KAK','KAK.KKKK.KAK','.KAKKKKKKAK.','..KAAAAAAK..','...KKKKKK...'],
+  phoenixledger:['.....KK.....','....KAAK....','...KAAAAK...','K.KAAWWAAK.K','.KAAWWWWAAK.','..KAAAAAAK..','.KAAK..KAAK.','K...K..K...K'],
+  mirrorlegion:['.KKK....KKK.','KAAAK..KAAAK','KAAAK..KAAAK','.KKK....KKK.','KAAAK..KAAAK','KAK.K..K.KAK','KK..K..K..KK'],
+  solaranthem:['K....KK....K','.K..KAAK..K.','..KAAAAAAK..','KKAAWWWWAAKK','..KAAAAAAK..','.K..KAAK..K.','K....KK....K'],
+  thundercathedral:['...KKKKKK...','..KAAAAAAK..','.KAAKKKKAAK.','....KAAK....','...KAAK.....','..KAAKKKK...','..KAAK......','.KAAK.......'],
+  gemtempest:['....KKKK....','..KKAAAAKK..','.KAAWWWWAAK.','KAAWWWWWWAAK','.KAAAAAAAAK.','..KAAAAAAK..','...KAAAAK...','....KKKK....'],
+  dawnward:['...KKKKKK...','..KAAAAAAK..','.KAAWWWWAAK.','KAAWWDDWWAAK','KAAWWWWWWAAK','.KAAWWWWAAK.','..KAAAAAAK..','...KAAK.....','....KK......'],
+  staticheart:['.KKK....KKK.','KAAAK..KAAAK','KAAAAKKAAAAK','KAAAKKKKAAAK','.KAAKAAKAAK.','..KAAAAAAK..','...KAAAK....','....KAK.....','.....K......'],
   // Spell icons (cards, HUD, pickups, shop-style tiles)
   'spell:fireball':['.....KK.....','....KAAK....','...KAAAAK...','..KAAWWAAK..','..KAWWWWAK..','.KAAWWWWAAK.','.KAAAAAAAAK.','..KAAAAAAK..','...KKKKKK...'],
   'spell:frostnova':['....K..K....','.K..KAAK..K.','..K.KAAK.K..','...KAAAAK...','KKKAAAAAAKKK','...KAAAAK...','..K.KAAK.K..','.K..KAAK..K.','....K..K....'],
@@ -3675,11 +3810,11 @@ function render() {
     ctx.save(); ctx.lineCap = 'round';
     for (const b of bullets) {
       const a = Math.atan2(b.vy, b.vx), len = b.mega ? 52 : 38;
-      ctx.strokeStyle = b.mega ? 'rgba(192,132,252,0.55)' : 'rgba(255,179,71,0.5)';
+      ctx.strokeStyle = b.clone ? 'rgba(167,139,250,0.75)' : b.mega ? 'rgba(192,132,252,0.55)' : 'rgba(255,179,71,0.5)';
       ctx.lineWidth = b.mega ? 15 : 11; // v12 bullet size
       ctx.beginPath(); ctx.moveTo(b.x - Math.cos(a) * len, b.y - Math.sin(a) * len);
       ctx.lineTo(b.x, b.y); ctx.stroke();
-      ctx.strokeStyle = '#fff7d6'; ctx.lineWidth = b.mega ? 5 : 3.6;
+      ctx.strokeStyle = b.clone ? '#e9d5ff' : '#fff7d6'; ctx.lineWidth = b.mega ? 5 : 3.6;
       ctx.beginPath(); ctx.moveTo(b.x - Math.cos(a) * len * 0.72, b.y - Math.sin(a) * len * 0.72);
       ctx.lineTo(b.x + Math.cos(a) * 5, b.y + Math.sin(a) * 5); ctx.stroke();
     }
@@ -3751,10 +3886,13 @@ function render() {
       }
     }
     if (run.cloneT > 0 && !player.dead) {
-      const ca = globalT * 1.7;
-      ctx.globalAlpha = run.cloneT < 2 ? (Math.floor(globalT * 8) % 2 ? 0.35 : 0.9) : 0.9;
-      drawPx(heroSprite(heroOf(run.character), Math.floor(globalT * 9) % 2, false),
-        player.x + Math.cos(ca) * 130, player.y + Math.sin(ca) * 130, 104, 104, Math.cos(ca) < 0);
+      const nClones = Math.max(1, run.cloneCount || 1);
+      ctx.globalAlpha = run.cloneT < 2 ? (Math.floor(globalT * 8) % 2 ? 0.35 : 0.92) : 0.92;
+      for (let ci = 0; ci < nClones; ci++) {
+        const cp = clonePos(ci, nClones);
+        drawPx(heroSprite(heroOf(run.character), Math.floor(globalT * 9 + ci) % 2, false),
+          cp.x, cp.y, 104, 104, Math.cos(cp.a) < 0);
+      }
       ctx.globalAlpha = 1;
     }
     if (run.haloT > 0 && !player.dead) {
@@ -3932,6 +4070,9 @@ function drawPowerup(p) {
   ctx.fillRect(-37, -37, 74, 74);
   ctx.strokeStyle = def.color; ctx.lineWidth = 4;
   ctx.strokeRect(-37, -37, 74, 74);
+  if (def.rare) { ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 3; ctx.strokeRect(-44, -44, 88, 88);
+    ctx.fillStyle = '#ffd166'; ctx.font = 'bold 13px monospace'; ctx.textAlign = 'center';
+    ctx.fillText('★ RARE ★', 0, -52); }
   const spr = cachedSprite('icon:' + p.type, ICON_MAPS[p.type] || ICON_MAPS.chest,
     { K: '#14101f', A: def.color, W: '#ffffff', D: '#ffd166' }, false);
   ctx.imageSmoothingEnabled = false; ctx.drawImage(spr, -28, -28, 56, 56); // v14: bigger pickup
@@ -4326,6 +4467,13 @@ function updateHud(force) {
   if (run.meteorT > 0) timers.push('METEORS ' + run.meteorT.toFixed(1));
   if (run.stormT > 0) timers.push('STORM ' + run.stormT.toFixed(1));
   if (run.ghostT > 0) timers.push('GHOST ' + run.ghostT.toFixed(1));
+  if (run.crownT > 0) timers.push('♛ CROWN ' + run.crownT.toFixed(0));
+  if (run.requiemT > 0) timers.push('REQUIEM ' + run.requiemT.toFixed(0));
+  if (run.phoenix) timers.push('♨ PHOENIX READY');
+  if (run.anthemT > 0) timers.push('☀ ANTHEM ' + run.anthemT.toFixed(0));
+  if (run.cathedralT > 0) timers.push('ϟ CATHEDRAL ' + run.cathedralT.toFixed(0));
+  if (run.gemT > 0) timers.push('◆ GEM ×3 ' + run.gemT.toFixed(0));
+  if (run.dawnT > 0) timers.push('DAWNWARD ' + run.dawnT.toFixed(0));
   hudSet('power-timers','textContent', timers.join('   '));
   { const hero = heroOf(run.character);
     const ab = $('ability-line');
@@ -4538,13 +4686,17 @@ function checkEvolutions() {
 function evaluateAchievements() {
   const fresh=[];
   meta.achRewarded = meta.achRewarded || {};
-  for (const a of ACHIEVEMENTS) {
-    if (!meta.achievements[a.id] && a.test(meta)) { meta.achievements[a.id]=true; fresh.push(a); }
-    if (meta.achievements[a.id] && !meta.achRewarded[a.id]) {
-      meta.achRewarded[a.id] = true;
-      if (run && !run.finalized) addCoins(a.reward || 0, 'achievement');
-      else meta.coins += a.reward || 0;
+  for (let pass = 0; pass < 6; pass++) {
+    let changed = false;
+    for (const a of ACHIEVEMENTS) {
+      if (!meta.achievements[a.id] && a.test(meta)) { meta.achievements[a.id]=true; fresh.push(a); changed = true; }
+      if (meta.achievements[a.id] && !meta.achRewarded[a.id]) {
+        meta.achRewarded[a.id] = true; changed = true;
+        if (run && !run.finalized) addCoins(a.reward || 0, 'achievement');
+        else meta.coins += a.reward || 0;
+      }
     }
+    if (!changed) break;
   }
   if (meta.bestTime>=300 && !meta.unlocked.lancer) meta.unlocked.lancer=true;
   if ((meta.bossesTotal||0)>=1 && !meta.unlocked.aegis) meta.unlocked.aegis=true;
@@ -4557,7 +4709,13 @@ function evaluateAchievements() {
   if ((meta.bestTier||0)>=8 && !meta.unlocked.umbra) meta.unlocked.umbra=true;
   if (meta.bestTime>=900 && !meta.unlocked.oracle) meta.unlocked.oracle=true;
   if ((meta.bossesTotal||0)>=15 && !meta.unlocked.eclipse) meta.unlocked.eclipse=true;
-  saveMeta(); return fresh;
+  saveMeta();
+  if (fresh.length && typeof toast === 'function') {
+    toast('🏆 ' + fresh[0].name + '  +' + (fresh[0].reward || 0) + ' 🪙', '#ffd166');
+    if (fresh.length > 1) subtoast('+' + (fresh.length - 1) + ' more achievements unlocked');
+    if (typeof AudioSys !== 'undefined') AudioSys.levelup();
+  }
+  return fresh;
 }
 function renderCharacters() {
   const box = $('char-select'); if (!box) return; box.innerHTML = '';
@@ -4599,9 +4757,38 @@ function renderCharacters() {
       'E ' + c.power + ': ' + c.powerDesc + ' · Passive: ' + HERO_LORE[c.id].passive; }
   const od = $('btn-overdrive'); if (od) od.textContent = 'Overdrive: ' + (meta.overdrive ? 'On (+50% score)' : 'Off');
 }
+function achProgress(a) {
+  const done = !!(meta.achievements && meta.achievements[a.id]);
+  const raw = Math.max(0, Math.floor(a.value ? a.value(meta) || 0 : 0));
+  const val = done ? a.target : Math.min(raw, a.target);
+  const fmt = v => a.fmt === 'time' ? fmtTime(v) : v.toLocaleString();
+  return { done, val, target: a.target, pct: a.target ? Math.round(val / a.target * 100) : 100,
+           text: fmt(val) + ' / ' + fmt(a.target) };
+}
 function renderAchievements() {
   evaluateAchievements();
-  $('ach-list').innerHTML=ACHIEVEMENTS.map(a=>'<div class="ach-row'+(meta.achievements[a.id]?' done':'')+'"><b>'+a.name+'</b><span>'+a.desc+'</span><em>'+(meta.achievements[a.id]?'DONE':'—')+'</em></div>').join('');
+  const q = (($('ach-search') && $('ach-search').value) || '').trim().toLowerCase();
+  const cat = ($('ach-cat') && $('ach-cat').value) || 'all';
+  const status = ($('ach-status') && $('ach-status').value) || 'all';
+  const doneCount = ACHIEVEMENTS.filter(a => meta.achievements[a.id]).length;
+  const sum = $('ach-summary');
+  if (sum) sum.textContent = doneCount + ' / ' + ACHIEVEMENTS.length + ' unlocked  •  ' +
+    ACH_CATEGORIES.map(c => c + ' ' + ACHIEVEMENTS.filter(a => a.cat === c && meta.achievements[a.id]).length +
+      '/' + ACHIEVEMENTS.filter(a => a.cat === c).length).join('  •  ');
+  const rows = ACHIEVEMENTS.filter(a => {
+    const p = achProgress(a);
+    if (cat !== 'all' && a.cat !== cat) return false;
+    if (status === 'done' && !p.done) return false;
+    if (status === 'open' && p.done) return false;
+    return !q || (a.name + ' ' + a.desc + ' ' + a.cat).toLowerCase().includes(q);
+  });
+  $('ach-list').innerHTML = rows.length ? rows.map(a => {
+    const p = achProgress(a);
+    return '<div class="ach-row' + (p.done ? ' done' : '') + '"><b>' + a.name +
+      ' <small class="ach-cat">' + a.cat + '</small></b><span>' + a.desc + '</span>' +
+      '<span class="ach-bar"><i style="width:' + p.pct + '%"></i></span>' +
+      '<em>' + (p.done ? 'DONE ✓' : p.text) + '<br><small>+' + a.reward.toLocaleString() + ' 🪙</small></em></div>';
+  }).join('') : '<div class="ach-row"><b>No achievements match</b><span>Try another search or filter.</span><em>—</em></div>';
 }
 function pauseGame() {
   if (state !== 'playing') return;
@@ -5115,6 +5302,11 @@ on('btn-shop', () => openShop());
 on('btn-costumes', () => openCostumes());
 on('btn-costumes-back', () => { refreshMenuMeta(); renderCharacters(); showOnly('menu'); });
 on('btn-how', () => showOnly('howto'));
+{ const sel = $('ach-cat');
+  if (sel && sel.options.length <= 1) for (const c of ACH_CATEGORIES) {
+    const o = document.createElement('option'); o.value = c; o.textContent = c; sel.appendChild(o); }
+  for (const id of ['ach-search','ach-cat','ach-status']) {
+    const el = $(id); if (el) el.addEventListener('input', renderAchievements); } }
 on('btn-achievements', () => { renderAchievements(); showOnly('achievements'); });
 on('btn-ach-back', () => { refreshMenuMeta(); showOnly('menu'); });
 on('btn-overdrive', () => { meta.overdrive=!meta.overdrive; saveMeta(); renderCharacters(); });
@@ -5230,4 +5422,4 @@ window.__VOIDBORN_TEST__ = { startRun, update, get run(){return run;}, get playe
   get bullets(){return bullets;}, get particles(){return particles;}, tryDash, useAbility,
   applyPowerup, dropPowerup, openLevelUp, gainXp, get telegraphs(){return telegraphs;}, setState(v){state=v;},
   identity, ensureIdentity, finalizeRun, computeScore, heroSprite, enemyPxSprite,   BOSSES, hurtPlayer, SPELLS, grantSpell, castSpell, dropSpell, get ebullets(){return ebullets;}, get spellPickups(){return spellPickups;},
-  ENEMY_TYPES, ENEMY_MAPS, HERO_MAP, ICON_MAPS, tileSprite, VIEW_SCALE, pixelIconUrl, COSTUMES, COSTUME_SLOTS, RARITIES, LEGENDARY_FEATS, legendaryProgress, evaluateLegendary, buyCostume, equipCostume, equippedCostume, renderCostumes, openCostumes, get meta(){return meta;}, get pendingLevels(){return pendingLevels;}, finishRun, powerUnlocked, downloadScoreCard, challengeLink, copyChallenge, ensureQuests, questDef, claimLoginStreak, addCoins, PIXEL_W, PIXEL_H };
+  ENEMY_TYPES, ENEMY_MAPS, HERO_MAP, ICON_MAPS, tileSprite, VIEW_SCALE, pixelIconUrl, COSTUMES, COSTUME_SLOTS, RARITIES, LEGENDARY_FEATS, legendaryProgress, evaluateLegendary, buyCostume, equipCostume, equippedCostume, renderCostumes, openCostumes, get meta(){return meta;}, get pendingLevels(){return pendingLevels;}, finishRun, powerUnlocked, evaluateAchievements, renderAchievements, achProgress, ACH_CATEGORIES, clonePos, downloadScoreCard, challengeLink, copyChallenge, ensureQuests, questDef, claimLoginStreak, addCoins, PIXEL_W, PIXEL_H };
