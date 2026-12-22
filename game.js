@@ -1205,8 +1205,8 @@ function spawnEnemy(type, x, y, opts) {
     ? (1 + run.t / 150) * Math.pow(1.25, run.tier - 1) * (run.overdrive ? 1.5 : 1) * (opts.hpMul || 1) : hpScale;
   const e = {
     id: enemyId++, type, x, y, vx: 0, vy: 0, r: opts.r || d.r,
-    hp: d.hp * bigScale, maxHp: d.hp * bigScale, kind: opts.kind || null, bossTitle: opts.title || null,
-    speed: d.speed * 1.34 * (opts.speedMul || 1) * rr(0.9, 1.12) * (1 + Math.min(2.1, run.t / 390)) * (hasMutator('surge') ? 1.3 : 1),
+    hp: d.hp * bigScale * (type==='boss'||type==='elite'?1:(opts.hpMul||1)), maxHp: d.hp * bigScale * (type==='boss'||type==='elite'?1:(opts.hpMul||1)), kind: opts.kind || null, bossTitle: opts.title || null,
+    speed: d.speed * 1.34 * (opts.speedMul || 1) * (opts.fixedSpeed ? 1 : rr(0.9, 1.12)) * (1 + Math.min(2.1, run.t / 390)) * (hasMutator('surge') ? 1.3 : 1),
     dmg: Math.min(opts.dmgCap || 1e9, Math.round(d.dmg * (type === 'boss' ? (1 + Math.min(1.6, run.t / 600)) : (1 + Math.min(4.6, run.t / 330))) * (run.overdrive ? 1.45 : 1) * (opts.dmgMul || 1))),
     xp: Math.round(d.xp * (1 + (run.tier - 1) * 0.05)), // bigger/dangerous + later sectors drop much more XP
     color: opts.color || d.color,
@@ -1231,25 +1231,65 @@ function spawnPos() {
 }
 function pickType() {
   const t = run.t;
-  const pool = [['chaser', 34]];
-  if (t > 14) pool.push(['speeder', 18]);
-  if (t > 32) pool.push(['tank', 8]);
-  if (t > 50) pool.push(['splitter', 10]);
-  if (t > 70) pool.push(['dasher', 12]);
-  if (t > 105) pool.push(['shooter', 8]);
-  if (t > 165) pool.push(['warden', 6]);
-  if (t > 210) pool.push(['summoner', 4]);
-  if (t > 95) pool.push(['worm', 7]);
-  if (t > 135) pool.push(['wraith', 7]);
-  if (t > 155) pool.push(['beetle', 8]);
-  if (t > 195) pool.push(['phalanx', 5]);
-  if (t > 235) pool.push(['sniper', 5]);
-  if (t > 275) pool.push(['burrower', 6]);
-  if (t > 180) pool.push(['healer', 5]);
+  const late = Math.min(1, Math.max(0, (t - 360) / 420)); // late: fewer basics, more specials
+  const pool = [['chaser', 34 - late * 18]];
+  if (t > 14) pool.push(['speeder', 18 + late * 9]);
+  if (t > 32) pool.push(['tank', 8 + late * 4]);
+  if (t > 50) pool.push(['splitter', 10 + late * 5]);
+  if (t > 70) pool.push(['dasher', 12 + late * 6]);
+  if (t > 105) pool.push(['shooter', 8 + late * 4]);
+  if (t > 165) pool.push(['warden', 6 + late * 3]);
+  if (t > 210) pool.push(['summoner', 4 + late * 2]);
+  if (t > 95) pool.push(['worm', 7 + late * 3]);
+  if (t > 135) pool.push(['wraith', 7 + late * 3]);
+  if (t > 155) pool.push(['beetle', 8 + late * 4]);
+  if (t > 195) pool.push(['phalanx', 5 + late * 2]);
+  if (t > 235) pool.push(['sniper', 5 + late * 2]);
+  if (t > 275) pool.push(['burrower', 6 + late * 3]);
+  if (t > 180) pool.push(['healer', 5 + late * 2]);
   let total = 0; for (const [, w] of pool) total += w;
   let roll = rand() * total;
   for (const [type, w] of pool) { roll -= w; if (roll <= 0) return type; }
   return 'chaser';
+}
+
+// Crowd structure: horde arrives in readable formations, not random blobs.
+function spawnFormation(batch) {
+  const anchor = spawnPos();
+  const toHero = Math.atan2(player.y - anchor.y, player.x - anchor.x);
+  const fx = Math.cos(toHero), fy = Math.sin(toHero), px2 = -fy, py2 = fx;
+  const lateMul = 1 + Math.min(0.9, Math.max(0, run.t - 360) / 700); // late density capped, bodies tougher
+  const kind = run.t < 45 ? 'pack' : ['pack','line','wedge','pincer','arc'][Math.floor(rand() * 5)];
+  let mainType = pickType();
+  if (['tank','warden','phalanx','summoner','healer','sniper'].includes(mainType)) mainType = pickType(); // heavies lead wedges, never form whole packs
+  const speedMul = rr(0.94, 1.06);
+  const place = (type, along, side) => spawnEnemy(type,
+    clamp(anchor.x + fx * along + px2 * side + rr(-7, 7), 30, WORLD_W - 30),
+    clamp(anchor.y + fy * along + py2 * side + rr(-7, 7), 30, WORLD_H - 30),
+    { fixedSpeed: true, speedMul, hpMul: lateMul });
+  if (kind === 'line') { // shoulder-to-shoulder wall of one type
+    for (let i = 0; i < batch; i++) place(mainType, 0, (i - (batch - 1) / 2) * 58);
+  } else if (kind === 'wedge') { // tough point, fast wings
+    const point = run.t > 32 ? 'tank' : mainType;
+    for (let i = 0; i < batch; i++) {
+      const row = Math.floor(i / 2), side = (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 54;
+      place(i === 0 ? point : (run.t > 14 && i % 3 === 0 ? 'speeder' : mainType), -row * 52, side);
+    }
+  } else if (kind === 'pincer') { // two arcs closing from both flanks
+    for (let i = 0; i < batch; i++) {
+      const sideSign = i % 2 ? 1 : -1, k = Math.floor(i / 2);
+      place(mainType, -k * 44, sideSign * (150 + k * 26));
+    }
+  } else if (kind === 'arc') { // crescent around the approach lane
+    for (let i = 0; i < batch; i++) {
+      const a = (i / Math.max(1, batch - 1) - 0.5) * 1.5;
+      place(mainType, Math.cos(a) * 190 - 190, Math.sin(a) * 300);
+    }
+  } else { // pack: same-type cluster in loose rows
+    const cols = Math.ceil(Math.sqrt(batch));
+    for (let i = 0; i < batch; i++)
+      place(mainType, -Math.floor(i / cols) * 56, (i % cols - (cols - 1) / 2) * 56);
+  }
 }
 function director(dt) {
   // Tier ups
@@ -1275,11 +1315,12 @@ function director(dt) {
   run.spawnCd -= dt;
   const bossActive = run.boss && !run.boss.dead;
   const interval = bossActive ? 1.1 : Math.max(0.09, 1.45 - run.t * 0.0038);
-  if (run.spawnCd <= 0 && enemies.length < 220 && !run.arena) {
+  const crowdCap = run.t > 900 ? 150 : run.t > 600 ? 168 : run.t > 360 ? 190 : 220; // late: cap count, stronger mix instead
+  if (run.spawnCd <= 0 && enemies.length < crowdCap && !run.arena) {
     run.spawnCd = interval;
     const batch = bossActive ? 1
       : 2 + Math.floor(run.t / 55) + (rand() < (run.t % 34) / 34 ? 1 : 0);
-    for (let i = 0; i < batch; i++) { const p = spawnPos(); spawnEnemy(pickType(), p.x, p.y); }
+    spawnFormation(Math.min(batch, crowdCap - enemies.length));
     if (run.t > 65 && rand() < 0.055 && !bossActive) {
       const n = 12, a0 = rr(0, TAU);
       for (let i = 0; i < n; i++) {
@@ -2759,14 +2800,16 @@ function update(dt) {
     }
     if (hasMutator('gravity') && !player.dead) { player.vx += Math.sin(run.t * 0.7) * 55 * dt; player.vy += Math.cos(run.t * 0.55) * 55 * dt; }
     // Strong positional separation: enemies cannot stack into a solid wall.
-    gridNear(e.x, e.y, e.r + 60, o => {
+    gridNear(e.x, e.y, e.r + 95, o => {
       if (o === e || o.dead) return;
-      const sx = e.x - o.x, sy = e.y - o.y, sd2 = sx * sx + sy * sy, min = (e.r + o.r) * 0.92;
-      if (sd2 > 0.01 && sd2 < min * min) {
-        const sd = Math.sqrt(sd2), push = (min - sd) * 0.5;
-        const wgt = (o.type === 'boss' || o.type === 'elite') ? 0.85 : 0.5;
-        e.x += sx / sd * push * wgt * 2 * 0.5; e.y += sy / sd * push * wgt * 2 * 0.5;
-        e.vx += sx / sd * 260 * enemyDt; e.vy += sy / sd * 260 * enemyDt;
+      const sx = e.x - o.x, sy = e.y - o.y, sd2 = sx * sx + sy * sy;
+      const min = (e.r + o.r) * 1.68 + 8; // visual spacing: silhouettes stay readable in the crowd
+      if (sd2 < min * min) {
+        const sd = Math.sqrt(sd2) || 1, ux = sd2 > 0.01 ? sx / sd : Math.cos(e.wob), uy = sd2 > 0.01 ? sy / sd : Math.sin(e.wob);
+        const push = (min - sd) * 0.34;
+        const wgt = (o.type === 'boss' || o.type === 'elite') ? 0.9 : e.type === 'boss' ? 0.15 : 0.55;
+        e.x += ux * push * wgt; e.y += uy * push * wgt;
+        e.vx += ux * 420 * enemyDt; e.vy += uy * 420 * enemyDt;
       }
     });
     const steer = stunned ? 0.25 : 3.4;
@@ -3958,7 +4001,7 @@ function drawEnemy(e) {
   const bob = moving ? -Math.abs(Math.sin(ph)) * size * 0.07 : Math.sin(ph) * size * 0.025;
   const squash = moving ? Math.sin(ph * 2) * 0.09 : Math.sin(ph) * 0.035;
   const tilt = clamp(e.vx * 0.00045, -0.14, 0.14) + Math.sin(ph) * 0.035;
-  ctx.fillStyle = 'rgba(0,0,0,0.38)';
+  ctx.fillStyle = 'rgba(0,0,0,0.5)';
   ctx.beginPath(); ctx.ellipse(e.x, e.y + e.r * 1.55, e.r * (1.25 - squash), e.r * 0.34, 0, 0, TAU); ctx.fill();
   if (frozen) ctx.globalAlpha = 0.85;
   const drawLively = (sprite) => {
