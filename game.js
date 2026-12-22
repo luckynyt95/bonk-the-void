@@ -382,21 +382,30 @@ function addCoins(amount, source) {
 }
 
 // ---------------- Upgrades ----------------
+// max = max stacks offered; capped(s) = stat already at its hard cap (hero
+// passives/shop/evolutions can cap a stat before any card is taken).
+// A maxed/capped upgrade NEVER appears in level-up cards again.
 const UPGRADES = [
-  { id: 'dmg',    icon: '💥', name: 'Void Damage',  stem: '🎸 ARP',      desc: '+30% weapon damage',            apply: s => { s.dmg = Math.min(430, s.dmg * 1.30); } },
-  { id: 'rate',   icon: '🔥', name: 'Rapid Fire',   stem: '🥁 HATS',     desc: '+25% fire rate',                apply: s => { s.fireRate = Math.min(11, s.fireRate * 1.25); } },
-  { id: 'multi',  icon: '✨', name: 'Multishot',    stem: '🥁 HATS',     desc: '+1 projectile per shot',        rare: true, apply: s => { s.projectiles = Math.min(12, s.projectiles + 1); } },
-  { id: 'pierce', icon: '🏹', name: 'Piercing Bolts',stem: '🎹 PLUCK',   desc: 'Bolts pierce +1 enemy',         apply: s => { s.pierce += 1; } },
-  { id: 'orbit',  icon: '🪐', name: 'Orbit Blade',  stem: '🌌 PAD',      desc: '+1 blade orbiting you, shredding enemies', rare: true, apply: s => { s.orbit += 1; } },
-  { id: 'bolt',   icon: '⚡', name: 'Chain Lightning',stem: '🌌 PAD',    desc: 'Lightning strikes +1 target, harder', rare: true, apply: s => { s.lightning += 1; } },
-  { id: 'nova',   icon: '💫', name: 'Void Nova',    stem: '🌌 PAD',      desc: 'Periodic shockwave blasts nearby enemies', apply: s => { s.nova += 1; } },
-  { id: 'speed',  icon: '👟', name: 'Phase Stride', stem: '🪇 SHAKER',   desc: '+12% move speed',               apply: s => { s.speed = Math.min(820, Math.max(s.speed * 1.12, s.speed + 22)); } },
-  { id: 'magnet', icon: '🧲', name: 'Gem Magnet',   stem: '🪇 SHAKER',   desc: '+18% XP pickup radius (hard cap)', apply: s => { s.magnet = Math.min(260, s.magnet * 1.18); } },
-  { id: 'regen',  icon: '💚', name: 'Regeneration', stem: '🎻 WARM PAD', desc: '+0.8 HP regenerated / second',  apply: s => { s.regen = Math.min(6, s.regen + 0.8); } },
-  { id: 'crit',   icon: '🎯', name: 'Critical Core',stem: '🎸 ARP',      desc: '+12% crit chance (3x damage)',  apply: s => { s.crit = Math.min(0.75, s.crit + 0.12); } },
-  { id: 'armor',  icon: '🛡️', name: 'Void Armor',   stem: '🎻 WARM PAD', desc: '+2 armor, take less damage',    apply: s => { s.armor += 2; } },
-  { id: 'hp',     icon: '❤️', name: 'Max Hull',     stem: '🎻 WARM PAD', desc: '+25 max HP and heal 25',        apply: (s, p) => { s.maxHp += 25; p.hp = Math.min(s.maxHp, p.hp + 25); } },
-  { id: 'xp',     icon: '🔮', name: 'XP Amplifier', stem: '🎹 PLUCK',    desc: '+25% XP from gems',             apply: s => { s.xpMul = Math.min(4, s.xpMul * 1.25); } },
+  { id: 'dmg',    icon: '💥', name: 'Void Damage',  stem: '🎸 ARP',      desc: '+30% weapon damage',            max: 12, capped: s => s.dmg >= 430, apply: s => { s.dmg = Math.min(430, s.dmg * 1.30); } },
+  { id: 'rate',   icon: '🔥', name: 'Rapid Fire',   stem: '🥁 HATS',     desc: '+25% fire rate',                max: 8, capped: s => s.fireRate >= 11, apply: s => { s.fireRate = Math.min(11, s.fireRate * 1.25); } },
+  { id: 'multi',  icon: '✨', name: 'Multishot',    stem: '🥁 HATS',     desc: '+1 projectile per shot',        rare: true, max: 11, capped: s => s.projectiles >= 12, apply: s => { s.projectiles = Math.min(12, s.projectiles + 1); } },
+  { id: 'pierce', icon: '🏹', name: 'Piercing Bolts',stem: '🎹 PLUCK',   desc: 'Bolts pierce +1 enemy',         max: 10, apply: s => { s.pierce += 1; } },
+  { id: 'orbit',  icon: '🪐', name: 'Orbit Blade',  stem: '🌌 PAD',      desc: '+1 blade orbiting you, shredding enemies', rare: true, max: 8, apply: s => { s.orbit += 1; } },
+  { id: 'bolt',   icon: '⚡', name: 'Chain Lightning',stem: '🌌 PAD',    desc: 'Lightning strikes +1 target, harder', rare: true, max: 8, apply: s => { s.lightning += 1; } },
+  { id: 'nova',   icon: '💫', name: 'Void Nova',    stem: '🌌 PAD',      desc: 'Periodic shockwave blasts nearby enemies', max: 8, apply: s => { s.nova += 1; } },
+  { id: 'speed',  icon: '👟', name: 'Phase Stride', stem: '🪇 SHAKER',   desc: '+12% move speed',               max: 10, capped: s => s.speed >= 820, apply: s => { s.speed = Math.min(820, Math.max(s.speed * 1.12, s.speed + 22)); } },
+  { id: 'magnet', icon: '🧲', name: 'Gem Magnet',   stem: '🪇 SHAKER',   desc: '+18% XP pickup radius',         max: 6, capped: s => s.magnet >= 260, apply: s => { s.magnet = Math.min(260, s.magnet * 1.18); } },
+  { id: 'regen',  icon: '💚', name: 'Regeneration', stem: '🎻 WARM PAD', desc: '+0.8 HP regenerated / second',  max: 7, capped: s => s.regen >= 6, apply: s => { s.regen = Math.min(6, s.regen + 0.8); } },
+  { id: 'crit',   icon: '🎯', name: 'Critical Core',stem: '🎸 ARP',      desc: '+12% crit chance (3x damage)',  max: 6, capped: s => s.crit >= 0.75, apply: s => { s.crit = Math.min(0.75, s.crit + 0.12); } },
+  { id: 'armor',  icon: '🛡️', name: 'Void Armor',   stem: '🎻 WARM PAD', desc: '+2 armor, take less damage',    max: 12, apply: s => { s.armor += 2; } },
+  { id: 'hp',     icon: '❤️', name: 'Max Hull',     stem: '🎻 WARM PAD', desc: '+25 max HP and heal 25',        max: 20, apply: (s, p) => { s.maxHp += 25; p.hp = Math.min(s.maxHp, p.hp + 25); } },
+  { id: 'xp',     icon: '🔮', name: 'XP Amplifier', stem: '🎹 PLUCK',    desc: '+25% XP from gems',             max: 7, capped: s => s.xpMul >= 4, apply: s => { s.xpMul = Math.min(4, s.xpMul * 1.25); } },
+];
+// Fallbacks so a fully-maxed build still gets 3 real choices, never dead cards.
+const FALLBACK_CARDS = [
+  { id: 'fb:heal', icon: '❤️', name: 'Field Repair', desc: 'Heal 40% of max HP now', apply: (s, p) => { p.hp = Math.min(s.maxHp, p.hp + Math.round(s.maxHp * 0.4)); } },
+  { id: 'fb:coins', icon: '🪙', name: 'Void Cache', desc: '+600 coins', apply: () => addCoins(600, 'chest') },
+  { id: 'fb:hull', icon: '🛡️', name: 'Reinforced Hull', desc: '+40 max HP and heal 40', apply: (s, p) => { s.maxHp += 40; p.hp = Math.min(s.maxHp, p.hp + 40); } },
 ];
 const STEM_OF = {}; UPGRADES.forEach(u => { STEM_OF[u.id] = u.stem; });
 
@@ -421,7 +430,7 @@ const POWERUPS = {
   ghostdash:{ icon: '♞', name: 'GHOST DASH!', color: '#e9d5ff', w: 0.75, cost: 6000, desc:'Phantom speed and damaging trail, 8s' },
   coinstorm:{ icon: '◍', name: 'COIN STORM!', color: '#ffd166', w: 0.7, cost: 7500, desc:'Coins rain and gems vacuum, 10s' },
   windboots:{ icon: '≫', name: 'WIND BOOTS!', color: '#7ef0d4', w: 0.9, cost: 0, desc:'+45% move speed for 12s' },
-  adrenaline:{ icon: '♥', name: 'ADRENALINE!', color: '#fb7185', w: 0.8, cost: 4500, desc:'Faster as HP drops, +fire rate, 14s' },
+  adrenaline:{ icon: '♥', name: 'ADRENALINE!', color: '#fb7185', w: 0.8, cost: 4500, desc:'+18% speed, more as HP drops, +fire rate, 14s' },
   warpcharges:{ icon: '↯', name: 'WARP CHARGES!', color: '#38bdf8', w: 0.8, cost: 5000, desc:'+3 dash charges, dash recharges instantly' },
   slipstream:{ icon: '≈', name: 'SLIPSTREAM!', color: '#a5f3fc', w: 0.75, cost: 6500, desc:'Speed trail shreds enemies for 12s' },
 };
@@ -1383,7 +1392,13 @@ function dropPowerup(x, y, forcedType) {
   });
 }
 function dropSpell(x, y, forced) {
-  const ids = Object.keys(SPELLS);
+  // Only spells that can still be learned/levelled ever drop — a maxed spell
+  // (or a new spell with a full 5-spell build) never pops up again.
+  const ids = Object.keys(SPELLS).filter(id => {
+    const owned = run.spells[id];
+    return owned ? owned.lvl < 5 : Object.keys(run.spells).length < MAX_SPELLS;
+  });
+  if (!forced && !ids.length) { dropPowerup(x, y); return; }
   const id = forced || ids[Math.floor(rand() * ids.length)];
   const a = rr(0, TAU), d = rr(300, 900);
   spellPickups.push({ spell: id,
@@ -1552,7 +1567,7 @@ function applyPowerup(p) {
   rings.push({ x: p.x, y: p.y, r: 8, maxR: 130, life: 0.45, color: def.color });
   addParticles(p.x, p.y, def.color, 30, 260, 0.6, 4);
   switch (p.type) {
-    case 'vacuum': run.vacuumT = 2.5; break; // every gem on the field flies to you
+    case 'vacuum': run.vacuumT = 4.5; break; // every gem on the field flies to you
     case 'timestop': run.freezeT = 4; AudioSys.freezeSnd(); break;
     case 'doubledmg': run.doubleT = 12; break;
     case 'invincible': run.shieldT = Math.max(run.shieldT, 6); break;
@@ -1566,7 +1581,7 @@ function applyPowerup(p) {
       const coins = Math.round((60 + player.level * 6 + run.tier * 20) * (1 + 0.15 * shopLvl('greed')));
       addCoins(coins, 'chest');
       player.hp = Math.min(stats.maxHp, player.hp + 25);
-      gainXp(player.xpNeed); // guaranteed level-up
+      gainXp(player.xpNeed, true); // guaranteed level-up at any level
       subtoast('▣ +' + coins + ' coins, +25 HP, LEVEL UP');
       AudioSys.coin(); AudioSys.levelup();
       break;
@@ -1612,7 +1627,7 @@ function applyPowerup(p) {
     case 'coinstorm': run.coinStormT = 10; run.coinStormCd = 0; run.vacuumT = Math.max(run.vacuumT, 3); break;
     case 'windboots': run.windT = 12; break;
     case 'adrenaline': run.adrenalineT = 14; break;
-    case 'warpcharges': player.dashCharges = Math.min(6, (player.dashCharges || 0) + 3); player.dashCd = 0; subtoast('DASH CHARGES +' + player.dashCharges); break;
+    case 'warpcharges': player.dashCharges = Math.min(6, (player.dashCharges || 0) + 3); player.dashCd = 0; subtoast('DASH CHARGES: ' + player.dashCharges); break;
     case 'slipstream': run.slipstreamT = 12; run.windT = Math.max(run.windT, 6); break;
     case 'holynova': { // screen clear; bosses take 20% max HP
       run.flashT = 0.55; shake = Math.max(shake, 18);
@@ -2087,7 +2102,7 @@ function update(dt) {
   if (ml > 1) { mx /= ml; my /= ml; }
   if (ml > 0.05) { player.moveX = mx; player.moveY = my; }
   const accel = ml > 0.05 ? 10.5 : 7; // snappy start, glidey stop
-  const adrenalineMul = run.adrenalineT > 0 ? 1 + (1 - clamp(player.hp / stats.maxHp, 0, 1)) * 0.55 : 1;
+  const adrenalineMul = run.adrenalineT > 0 ? 1.18 + (1 - clamp(player.hp / stats.maxHp, 0, 1)) * 0.55 : 1; // +18% base, up to +73% at low HP
   const moveSpeed = stats.speed * (run.cloakT > 0 ? 1.6 : 1) * (run.overclockT > 0 ? 1.35 : 1) * (run.ghostT > 0 ? 1.18 : 1)
     * (run.windT > 0 ? 1.45 : 1) * (run.slipstreamT > 0 ? 1.28 : 1) * adrenalineMul;
   if (!isFinite(player.vx + player.vy)) { player.vx = 0; player.vy = 0; }
@@ -2895,7 +2910,7 @@ function update(dt) {
     if (!player.dead && (run.vacuumT > 0 || d < magnetR)) {
       // v17 smooth steering: velocity eases toward a capped homing speed,
       // step never overshoots the hero — golden chunks glide in, no jitter.
-      const want = run.vacuumT > 0 ? 1150 : 520 + 420 * (1 - d / magnetR);
+      const want = run.vacuumT > 0 ? 1700 : 520 + 420 * (1 - d / magnetR);
       const k = Math.min(1, dt * 7);
       g.vx += (dx / d * want - g.vx) * k;
       g.vy += (dy / d * want - g.vy) * k;
@@ -2945,9 +2960,11 @@ function updateFx(dt) {
 //   need(L) = 3 * (8 + 6L + L^1.65)
 // Cumulative: LV10 ~1,467 · LV50 ~58,266 · LV100 ~314,372.
 function xpNeedFor(level) { return Math.round((8 + level * 6 + Math.pow(level, 1.65)) * 3); }
-function gainXp(v) {
+function gainXp(v, uncapped) {
   if (!isFinite(v) || v <= 0 || !player || player.dead) return;
-  player.xp += Math.min(v, 5000);
+  // Gem XP is capped per pickup; guaranteed level-ups (chest) bypass the cap
+  // so they still level you when xpNeed grows past 5000 at high level.
+  player.xp += uncapped ? v : Math.min(v, 5000);
   let gained = 0;
   while (player.xp >= player.xpNeed && gained < 40) {
     player.xp -= player.xpNeed;
@@ -4018,8 +4035,8 @@ function drawEnemy(e) {
     bar(e.y - e.r - 15, e.hp / e.maxHp, '#ff6b81', 6);
 }
 
-// Costume overlays in hero BODY coords (v17 fit): head x-16..16 y-33..-5,
-// torso x-20..20 y-5..28, feet y28..49. Items hug the body — no giant gear.
+// Costume overlays in hero BODY coords (sprite drawn 176x154 at -88,-77):
+// head y-33..5 (face y-11..5, eyes y-6..0), torso y5..33, legs/feet y33..55.
 // Every pattern 0..14 is a distinct SHAPE, not a recolor.
 function drawCostumeItem(g, it, t) {
   if (!it) return;
@@ -4049,53 +4066,53 @@ function drawCostumeItem(g, it, t) {
     const wing = p === 4 || p === 8 || p === 10 || p === 13;
     if (wing) { // wings spread sideways, layered feathers
       for (const sx of [-1, 1]) for (let i = 0; i < 4; i++)
-        R(sx * (16 + i * 9) - (sx < 0 ? 10 : 0), -24 + i * 9 + sway * (i / 4), 11, 8, i % 2 ? W : C);
+        R(sx * (16 + i * 9) - (sx < 0 ? 10 : 0), -14 + i * 9 + sway * (i / 4), 11, 8, i % 2 ? W : C);
     } else if (p === 6) { // reaper cloak: long, tattered points
-      for (let i = 0; i < 7; i++) R(-24 + i * 8, -16, 8, 52 - (i % 3) * 12 + sway, i % 2 ? D : C);
-      R(-18, -24, 36, 9, W);
+      for (let i = 0; i < 7; i++) R(-24 + i * 8, -6, 8, 52 - (i % 3) * 12 + sway, i % 2 ? D : C);
+      R(-18, -14, 36, 9, W);
     } else if (p === 11) { // banner cape: straight panel + emblem
-      R(-22, -14, 44, 58, C); R(-22, -14, 44, 6, W); R(-6, 8, 12, 12, W); R(-22, 38, 44, 6, D);
+      R(-22, -4, 44, 58, C); R(-22, -4, 44, 6, W); R(-6, 18, 12, 12, W); R(-22, 48, 44, 6, D);
     } else if (p === 12) { // leaf mantle: overlapping leaves
       for (let r2 = 0; r2 < 4; r2++) for (let i = 0; i < 4; i++)
-        R(-24 + i * 13 + (r2 % 2) * 6, -14 + r2 * 14, 11, 12, (i + r2) % 2 ? W : C);
+        R(-24 + i * 13 + (r2 % 2) * 6, -4 + r2 * 14, 11, 12, (i + r2) % 2 ? W : C);
     } else { // classic cape, jagged hem varies by pattern
-      for (let i = 0; i < 6; i++) R(-25 + i * 9, -14, 9, 46 - ((i + p) % 3) * 9 + sway * (i / 6), i % 2 ? D : C);
-      R(-19, -22, 38, 8, W);
-      if (p === 1 || p === 5) for (let i = 0; i < 4; i++) R(-20 + i * 12, 30 - (i % 2) * 8, 6, 12, W); // flame tips
-      if (p === 14) { sparkle(-18, 18); sparkle(14, 30); sparkle(0, 2); }
+      for (let i = 0; i < 6; i++) R(-25 + i * 9, -4, 9, 46 - ((i + p) % 3) * 9 + sway * (i / 6), i % 2 ? D : C);
+      R(-19, -12, 38, 8, W);
+      if (p === 1 || p === 5) for (let i = 0; i < 4; i++) R(-20 + i * 12, 40 - (i % 2) * 8, 6, 12, W); // flame tips
+      if (p === 14) { sparkle(-18, 28); sparkle(14, 40); sparkle(0, 12); }
     }
   } else if (it.slot === 'armor') {
-    if (p === 0) { R(-17, -6, 34, 30); R(-17, 2, 34, 5, D); R(-17, 14, 34, 5, D); R(-4, -6, 8, 30, W); } // leather straps
-    else if (p === 11) { for (let r2 = 0; r2 < 3; r2++) R(-18, -6 + r2 * 11, 36, 9, r2 % 2 ? D : C); R(-3, -12, 6, 8, W); } // bark plates
-    else if (p === 12) { for (let r2 = 0; r2 < 4; r2++) R(-19 + r2 * 2, -8 + r2 * 9, 38 - r2 * 4, 7, r2 % 2 ? W : C); R(-24, -10, 10, 14); R(14, -10, 10, 14); } // samurai do + sode
-    else if (p === 13) { R(-19, -8, 38, 34); R(-12, 0, 9, 12, W); R(4, 0, 9, 12, W); R(-19, 18, 38, 5, K); R(-26, -12, 9, 16); R(17, -12, 9, 16); } // mech exoplate
+    if (p === 0) { R(-17, 6, 34, 30); R(-17, 14, 34, 5, D); R(-17, 26, 34, 5, D); R(-4, 6, 8, 30, W); } // leather straps
+    else if (p === 11) { for (let r2 = 0; r2 < 3; r2++) R(-18, 6 + r2 * 11, 36, 9, r2 % 2 ? D : C); R(-3, 0, 6, 8, W); } // bark plates
+    else if (p === 12) { for (let r2 = 0; r2 < 4; r2++) R(-19 + r2 * 2, 4 + r2 * 9, 38 - r2 * 4, 7, r2 % 2 ? W : C); R(-24, 2, 10, 14); R(14, 2, 10, 14); } // samurai do + sode
+    else if (p === 13) { R(-19, 4, 38, 34); R(-12, 12, 9, 12, W); R(4, 12, 9, 12, W); R(-19, 30, 38, 5, K); R(-26, 0, 9, 16); R(17, 0, 9, 16); } // mech exoplate
     else {
-      R(-18, -8, 36, 34); R(-18, -8, 36, 6, W); R(-6, -2, 12, 20, W); R(-18, 20, 36, 6, K);
-      R(-25, -12, 10, 15); R(15, -12, 10, 15); // pauldrons
-      if (p % 3 === 0) { R(-14, 4, 7, 7, K); R(7, 4, 7, 7, K); }
-      if (p === 3 || p === 6) { R(-4, -18, 8, 12, W); } // crystal / dragon spine
-      if (p === 9) { R(-30, -20, 8, 22, W); R(22, -20, 8, 22, W); } // seraph shoulder wings
-      if (p === 14) { R(-5, 2, 10, 10, '#ff2d40'); sparkle(0, -14); }
+      R(-18, 4, 36, 34); R(-18, 4, 36, 6, W); R(-6, 10, 12, 20, W); R(-18, 32, 36, 6, K);
+      R(-25, 0, 10, 15); R(15, 0, 10, 15); // pauldrons
+      if (p % 3 === 0) { R(-14, 16, 7, 7, K); R(7, 16, 7, 7, K); }
+      if (p === 3 || p === 6) { R(-4, -6, 8, 12, W); } // crystal / dragon spine
+      if (p === 9) { R(-30, -8, 8, 22, W); R(22, -8, 8, 22, W); } // seraph shoulder wings
+      if (p === 14) { R(-5, 14, 10, 10, '#ff2d40'); sparkle(0, -14); }
     }
-    sparkle(12, 6);
+    sparkle(12, 18);
   } else if (it.slot === 'gloves') {
-    const gy = 10 + Math.sin(t * 11) * 2;
-    if (p === 11) { R(-34, gy - 4, 15, 15); R(19, gy - 4, 15, 15); R(-34, gy - 4, 15, 5, W); R(19, gy - 4, 15, 5, W); } // boxer gloves
-    else if (p === 13) { R(-32, gy - 8, 13, 22); R(19, gy - 8, 13, 22); R(-29, gy, 7, 7, W); R(22, gy, 7, 7, W); } // mech arms
+    const gy = 14 + Math.sin(t * 11) * 2; // hands at torso sides, below shoulders
+    if (p === 11) { R(-40, gy - 4, 15, 15); R(25, gy - 4, 15, 15); R(-40, gy - 4, 15, 5, W); R(25, gy - 4, 15, 5, W); } // boxer gloves
+    else if (p === 13) { R(-38, gy - 8, 13, 22); R(25, gy - 8, 13, 22); R(-35, gy, 7, 7, W); R(28, gy, 7, 7, W); } // mech arms
     else {
-      R(-31, gy, 12, 13); R(19, gy, 12, 13); R(-31, gy, 12, 4, W); R(19, gy, 12, 4, W);
-      if (p % 3 === 1) { R(-34, gy + 11, 4, 9, W); R(-27, gy + 12, 4, 9, W); R(23, gy + 12, 4, 9, W); R(30, gy + 11, 4, 9, W); } // claws
-      if (p === 12) { R(-28, gy - 8, 7, 9, W); R(21, gy - 8, 7, 9, W); } // crystal mitts
-      if (p === 14) { sparkle(-26, gy - 6); sparkle(24, gy - 6); }
+      R(-37, gy, 12, 13); R(25, gy, 12, 13); R(-37, gy, 12, 4, W); R(25, gy, 12, 4, W);
+      if (p % 3 === 1) { R(-40, gy + 11, 4, 9, W); R(-33, gy + 12, 4, 9, W); R(29, gy + 12, 4, 9, W); R(36, gy + 11, 4, 9, W); } // claws
+      if (p === 12) { R(-34, gy - 8, 7, 9, W); R(27, gy - 8, 7, 9, W); } // crystal mitts
+      if (p === 14) { sparkle(-32, gy - 6); sparkle(30, gy - 6); }
     }
   } else if (it.slot === 'boots') {
-    if (p === 11) { R(-19, 38, 15, 11); R(4, 38, 15, 11); R(-21, 30, 5, 10, W); R(16, 30, 5, 10, W); R(-19, 46, 17, 5, W); R(2, 46, 17, 5, W); } // bunny slippers + ears
-    else if (p === 12) { R(-19, 34, 14, 14); R(5, 34, 14, 14); R(-16, 48, 8, 9, W); R(8, 48, 8, 9, W); } // rocket boots flames
+    if (p === 11) { R(-24, 42, 15, 11); R(9, 42, 15, 11); R(-26, 34, 5, 10, W); R(21, 34, 5, 10, W); R(-24, 50, 17, 5, W); R(7, 50, 17, 5, W); } // bunny slippers + ears
+    else if (p === 12) { R(-24, 38, 14, 14); R(10, 38, 14, 14); R(-21, 52, 8, 9, W); R(13, 52, 8, 9, W); } // rocket boots flames
     else {
-      R(-19, 34, 14, 15); R(5, 34, 14, 15); R(-21, 45, 18, 6, W); R(3, 45, 18, 6, W);
-      if (p % 3 === 2) { R(-19, 27, 6, 9, W); R(13, 27, 6, 9, W); } // shin guards
-      if (p === 13) { R(-14, 28, 5, 8, W); R(9, 28, 5, 8, W); } // crystal greaves
-      if (p === 14) { R(-23, 40, 6, 5, W); R(17, 40, 6, 5, W); sparkle(0, 52); } // death wings
+      R(-24, 38, 14, 15); R(10, 38, 14, 15); R(-26, 49, 18, 6, W); R(8, 49, 18, 6, W);
+      if (p % 3 === 2) { R(-24, 31, 6, 9, W); R(18, 31, 6, 9, W); } // shin guards
+      if (p === 13) { R(-19, 32, 5, 8, W); R(14, 32, 5, 8, W); } // crystal greaves
+      if (p === 14) { R(-28, 44, 6, 5, W); R(22, 44, 6, 5, W); sparkle(0, 56); } // death wings
     }
   } else if (it.slot === 'aura') {
     g.save(); g.globalAlpha = 0.9;
@@ -4229,10 +4246,10 @@ function drawPlayer() {
   for (const s of ['armor','boots','gloves','hat']) drawCostumeSet(ctx, 1, globalT, s);
   // blinking eyes + expression (pixel overlays on the face)
   const eyeBlink = (globalT % 3.4) < 0.13;
-  if (eyeBlink) { ctx.fillStyle = '#f2c79b'; ctx.fillRect(-27, -42, 13, 11); ctx.fillRect(14, -42, 13, 11);
-    ctx.fillStyle = '#14101f'; ctx.fillRect(-27, -36, 13, 4); ctx.fillRect(14, -36, 13, 4); }
-  if (player.hurtCd > 0.25) { ctx.fillStyle = '#14101f'; ctx.fillRect(-8, -18, 16, 7); } // hurt grimace
-  else if (run.burstT > 0) { ctx.fillStyle = '#fff7d6'; ctx.fillRect(-12, -19, 24, 6); } // grin
+  if (eyeBlink) { ctx.fillStyle = '#f2c79b'; ctx.fillRect(-12, -6, 7, 6); ctx.fillRect(5, -6, 7, 6);
+    ctx.fillStyle = '#14101f'; ctx.fillRect(-12, -3, 7, 3); ctx.fillRect(5, -3, 7, 3); }
+  if (player.hurtCd > 0.25) { ctx.fillStyle = '#14101f'; ctx.fillRect(-6, 1, 12, 5); } // hurt grimace
+  else if (run.burstT > 0) { ctx.fillStyle = '#fff7d6'; ctx.fillRect(-8, 1, 16, 4); } // grin
   ctx.restore();
   // aiming arm + weapon, swings with recoil on fire
   const recoil = clamp(player.fireCd * 26, 0, 13);
@@ -4410,12 +4427,15 @@ function renderMenuLeaderboard() {
     : 'No runs yet';
 }
 function openLevelUp() {
-  if (state !== 'playing' || !player || player.dead || pendingLevels <= 0) return;
+  if ((state !== 'playing' && state !== 'levelup') || !player || player.dead || pendingLevels <= 0) return;
   state = 'levelup';
   const _lt=document.querySelector('.levelup-title'); if(_lt)_lt.textContent='LEVEL UP!'+(pendingLevels>1?'  ('+pendingLevels+' queued)':'');
   CG.gameplayStop();
   AudioSys.levelup();
-  const pool = UPGRADES.slice();
+  // Only upgrades that will actually change something: not max-stacked,
+  // not already at their hard stat cap.
+  const pool = UPGRADES.filter(u =>
+    (run.upgradesTaken[u.id] || 0) < (u.max || 99) && !(u.capped && u.capped(stats)));
   for (const id of Object.keys(SPELLS)) {
     const owned = run.spells[id];
     if (owned && owned.lvl >= 5) continue;
@@ -4427,6 +4447,7 @@ function openLevelUp() {
         : def.desc + ' (auto-casts, ' + def.cd + 's cooldown)',
       apply: () => grantSpell(id, true) });
   }
+  for (const fb of FALLBACK_CARDS) if (pool.length < 3) pool.push(fb);
   currentCards = [];
   while (currentCards.length < 3 && pool.length) {
     let total = 0;
@@ -4445,7 +4466,7 @@ function openLevelUp() {
     const iconColor = u.spell ? SPELLS[u.spell].color : (u.rare ? '#ffd166' : '#2dd4bf');
     card.innerHTML = '<div class="c-icon"><img class="px-icon" alt="" src="' + pixelIconUrl(iconKey, iconColor) + '"></div>' +
       '<div class="c-name">' + u.name + '</div>' +
-      '<div class="c-stack">' + (u.spell ? '✦ SPELL ✦' : u.rare ? '★ RARE ★' : 'UPGRADE') + (taken && !u.spell ? ' • OWNED ×' + taken : '') + '</div>' +
+      '<div class="c-stack">' + (u.spell ? '✦ SPELL LV ' + ((run.spells[u.spell] || {}).lvl || 0) + '/5 ✦' : u.rare ? '★ RARE ★' : 'UPGRADE') + (u.max ? ' • ' + taken + '/' + u.max : '') + '</div>' +
       '<div class="c-desc">' + u.desc + '</div>';
     card.addEventListener('click', () => chooseCard(i));
     box.appendChild(card);
@@ -4455,6 +4476,7 @@ function openLevelUp() {
 function chooseCard(i) {
   if (state !== 'levelup' || !currentCards[i]) return;
   const u = currentCards[i];
+  currentCards = []; // consume instantly: a double-click can never re-apply a card
   u.apply(stats, player);
   if (u.spell) { const sp = run.spells[u.spell];
     toast(SPELLS[u.spell].icon + ' ' + (sp && sp.lvl >= 5 ? SPELLS[u.spell].evo : u.name), SPELLS[u.spell].color); }
@@ -5120,7 +5142,7 @@ requestAnimationFrame(frame);
 window.__VOIDBORN_TEST__ = { startRun, update, get run(){return run;}, get player(){return player;},
   get stats(){return stats;}, get enemies(){return enemies;}, get gems(){return gems;}, get state(){return state;},
   setKeys(k){Object.assign(keys,k);}, chooseCard, get cards(){return currentCards;}, AudioSys,
-  EVOLUTIONS, ACHIEVEMENTS, CHARACTERS, MUTATORS, POWERUPS, GlobalBoard, render, spawnEnemy,
+  EVOLUTIONS, ACHIEVEMENTS, CHARACTERS, MUTATORS, POWERUPS, UPGRADES, FALLBACK_CARDS, drawCostumeItem, drawHeroPreview, GlobalBoard, render, spawnEnemy,
   get bullets(){return bullets;}, get particles(){return particles;}, tryDash, useAbility,
   applyPowerup, dropPowerup, openLevelUp, gainXp, get telegraphs(){return telegraphs;}, setState(v){state=v;},
   identity, ensureIdentity, finalizeRun, computeScore, heroSprite, enemyPxSprite,   BOSSES, hurtPlayer, SPELLS, grantSpell, castSpell, dropSpell, get ebullets(){return ebullets;}, get spellPickups(){return spellPickups;},
