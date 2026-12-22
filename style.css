@@ -214,7 +214,6 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 #end-score-label { font-size: 13px; letter-spacing: 5px; color: #b9b3d9; }
 #end-score { font-size: 56px; font-weight: bold; color: #ffd166; text-shadow: 4px 4px 0 #000; line-height: 1.1; }
 #end-rank { font-size: 16px; font-weight: bold; color: #7ef0d4; margin: 6px 0 10px; min-height: 20px; }
-#btn-retry-submit { margin-bottom: 12px; border-color: #ff2d40; color: #ffb3ba; }
 #name-entry { display: flex; gap: 8px; align-items: center; justify-content: center; margin-bottom: 14px; flex-wrap: wrap; }
 #name-entry label { font-size: 12px; font-weight: bold; letter-spacing: 1px; color: #b9b3d9; }
 #end-stats {
