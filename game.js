@@ -50,10 +50,10 @@ const TIERS = [
   { name: 'Teal Shallows', theme: 'Bright shallows — shooters, worms, healers', roster: ['shooter','worm','healer'], light: true, tint: 'rgba(45,212,191,0.30)', ground: 'stone', bg: '#155e63', bg2: '#2a9d8f', accent: '#2dd4bf', accent2: '#e7c873', nebula: ['#0d9488', '#155e75', '#6d28d9', '#92400e'], bpm: 144, root: 65.41, scale: [0, 3, 5, 7, 10, 12, 15] , music:{lead:'sine',bass:'sine',pad:'sine',hook:2,prog:1,hat:0.6,leadVol:1.5}},
   { name: 'Violet Deep', theme: 'Mirror dark — wraiths, summoners, splitters', roster: ['wraith','summoner','splitter'], ground: 'void', bg: '#0a0618', bg2: '#1e1145', accent: '#a78bfa', accent2: '#d4af37', nebula: ['#6d28d9', '#0f766e', '#312e81', '#b45309'], bpm: 148, root: 82.41, scale: [0, 2, 5, 7, 9, 12, 14] , music:{lead:'sawtooth',bass:'sine',pad:'triangle',hook:1,prog:2,hat:0.8,leadVol:0.55}},
   { name: 'Ember Crown', theme: 'Bomb beetles and tanks on lava', roster: ['beetle','tank','dasher'], ground: 'lava', bg: '#120806', bg2: '#2b1408', accent: '#e7c873', accent2: '#2dd4bf', nebula: ['#b45309', '#7f1d1d', '#5b21b6', '#0f766e'], bpm: 152, root: 87.31, scale: [0, 2, 4, 7, 9, 12, 14] , music:{lead:'square',bass:'sawtooth',pad:'sawtooth',hook:3,prog:0,hat:1.2,leadVol:0.9}},
-  { name: 'Dawn Halo', theme: 'Bright ice — phalanx walls, wardens, snipers', roster: ['phalanx','warden','sniper'], light: true, tint: 'rgba(186,230,253,0.34)', ground: 'ice', bg: '#7fb6d9', bg2: '#cfe9f7', accent: '#7dd3fc', accent2: '#d4af37', nebula: ['#0369a1', '#6d28d9', '#0f766e', '#92400e'], bpm: 156, root: 77.78, scale: [0, 3, 5, 7, 10, 12, 15] , music:{lead:'triangle',bass:'triangle',pad:'sine',hook:2,prog:1,hat:0.5,leadVol:1.4}},
+  { name: 'Dawn Halo', theme: '✨ Aurora cathedral — few, cute, lethal', roster: ['phalanx','warden','sniper'], light: true, showcase: 'aurora', tint: 'rgba(186,230,253,0.34)', ground: 'ice', bg: '#7fb6d9', bg2: '#cfe9f7', accent: '#7dd3fc', accent2: '#d4af37', nebula: ['#0369a1', '#6d28d9', '#0f766e', '#92400e'], bpm: 156, root: 77.78, scale: [0, 3, 5, 7, 10, 12, 15] , music:{lead:'triangle',bass:'triangle',pad:'sine',hook:2,prog:1,hat:0.5,leadVol:1.4}},
   { name: 'Crimson Eclipse', theme: 'Fast red horde — dashers, beetles, splitters', roster: ['dasher','beetle','splitter'], ground: 'lava', bg: '#140408', bg2: '#330a16', accent: '#fb7185', accent2: '#e7c873', nebula: ['#9f1239', '#5b21b6', '#7f1d1d', '#0f766e'], bpm: 160, root: 69.30, scale: [0, 2, 5, 7, 9, 12, 14] , music:{lead:'sawtooth',bass:'square',pad:'sawtooth',hook:1,prog:2,hat:1.4,leadVol:0.5}},
   { name: 'Abyssal Choir', theme: 'Summoners guarded by healers and shooters', roster: ['summoner','healer','shooter'], ground: 'void', bg: '#040d12', bg2: '#0a2436', accent: '#22d3ee', accent2: '#a78bfa', nebula: ['#155e75', '#4c1d95', '#0d9488', '#7f1d1d'], bpm: 164, root: 61.74, scale: [0, 3, 5, 7, 10, 12, 15] , music:{lead:'sine',bass:'sine',pad:'triangle',hook:0,prog:2,hat:0.4,leadVol:1.6}},
-  { name: 'Gilded Ruin', theme: 'Sunlit ruins — tanks, phalanx, burrowers', roster: ['tank','phalanx','burrower'], light: true, tint: 'rgba(251,191,36,0.30)', ground: 'stone', bg: '#8a6d3b', bg2: '#d9b878', accent: '#e7c873', accent2: '#2dd4bf', nebula: ['#b45309', '#713f12', '#5b21b6', '#115e59'], bpm: 168, root: 92.50, scale: [0, 2, 4, 7, 9, 12, 14] , music:{lead:'triangle',bass:'square',pad:'triangle',hook:3,prog:1,hat:0.9,leadVol:1.2}},
+  { name: 'Gilded Ruin', theme: '✨ Gilded temple — few, cute, lethal', roster: ['tank','phalanx','burrower'], light: true, showcase: 'gilded', tint: 'rgba(251,191,36,0.30)', ground: 'stone', bg: '#8a6d3b', bg2: '#d9b878', accent: '#e7c873', accent2: '#2dd4bf', nebula: ['#b45309', '#713f12', '#5b21b6', '#115e59'], bpm: 168, root: 92.50, scale: [0, 2, 4, 7, 9, 12, 14] , music:{lead:'triangle',bass:'square',pad:'triangle',hook:3,prog:1,hat:0.9,leadVol:1.2}},
   { name: 'Event Horizon', theme: 'Blink and snipe — wraiths, snipers, summoners', roster: ['wraith','sniper','summoner'], ground: 'void', bg: '#030308', bg2: '#0d0d2b', accent: '#c084fc', accent2: '#fb7185', nebula: ['#4c1d95', '#9f1239', '#164e63', '#92400e'], bpm: 172, root: 58.27, scale: [0, 3, 5, 7, 10, 12, 15] , music:{lead:'square',bass:'sine',pad:'sawtooth',hook:1,prog:2,hat:1.1,leadVol:0.8}},
   { name: 'Eternal Void', theme: 'Every special at once', roster: ['dasher','wraith','beetle','sniper','burrower','healer'], ground: 'grass', bg: '#02030a', bg2: '#101736', accent: '#e7c873', accent2: '#a78bfa', nebula: ['#0f766e', '#6d28d9', '#b45309', '#1e3a8a'], bpm: 176, root: 98.00, scale: [0, 3, 5, 7, 10, 12, 15] , music:{lead:'sawtooth',bass:'sawtooth',pad:'triangle',hook:3,prog:0,hat:1.5,leadVol:0.55}},
 ];
@@ -70,10 +70,10 @@ const hasMutator = id => !!(run && ((run.mutator && run.mutator.id === id) || (r
 
 // Boss roster
 const BOSSES = [
-  { name: 'VEXALITH', icon: '◆', color: '#8b5cf6', kind: 'beam', title: 'THE BEAM WARDEN', hpMul: 1.15, dmgMul: 1.1, speedMul: 0.95, r: 60 },
-  { name: 'THE HOLLOW KING', icon: '♛', color: '#d4af37', kind: 'charger', title: 'THE CHARGING KING', hpMul: 1.3, dmgMul: 1.25, speedMul: 1.18, r: 64 },
-  { name: 'NYXARA', icon: '☾', color: '#6366f1', kind: 'spiral', title: 'QUEEN OF SPIRALS', hpMul: 1.2, dmgMul: 1.15, speedMul: 1.02, r: 62 },
-  { name: 'OBSIDIAN MAW', icon: '⬢', color: '#475569', kind: 'slam', title: 'THE SLAM TITAN', hpMul: 1.75, dmgMul: 1.45, speedMul: 0.68, r: 78 },
+  { name: 'Agent Raka', icon: '◆', color: '#8b5cf6', kind: 'beam', title: 'THE BEAM WARDEN', hpMul: 1.15, dmgMul: 1.1, speedMul: 0.95, r: 60 },
+  { name: 'Agent Saka', icon: '♛', color: '#d4af37', kind: 'charger', title: 'THE CHARGING KING', hpMul: 1.3, dmgMul: 1.25, speedMul: 1.18, r: 64 },
+  { name: 'Agent Taka', icon: '☾', color: '#6366f1', kind: 'spiral', title: 'QUEEN OF SPIRALS', hpMul: 1.2, dmgMul: 1.15, speedMul: 1.02, r: 62 },
+  { name: 'Master Zaka', icon: '⬢', color: '#475569', kind: 'slam', title: 'THE SLAM TITAN', hpMul: 1.75, dmgMul: 1.45, speedMul: 0.68, r: 78 },
   { name: 'SERAPH OF RUIN', icon: '✦', color: '#e7c873', kind: 'mirror', title: 'THE MIRROR SERAPH', hpMul: 1.25, dmgMul: 1.2, speedMul: 1.08, r: 60 },
   { name: 'KAIZAROTH', icon: '♆', color: '#be123c', kind: 'summoner', title: 'THE PORTAL TYRANT', hpMul: 1.35, dmgMul: 1.2, speedMul: 0.9, r: 66 },
   { name: 'MOTHER OF THORNS', icon: '❧', color: '#059669', kind: 'gravity', title: 'THE THORN MOTHER', hpMul: 1.45, dmgMul: 1.3, speedMul: 0.82, r: 70 },
@@ -1386,6 +1386,17 @@ function spawnEnemy(type, x, y, opts) {
     flash: 0, touchCd: 0, shootCd: rr(1.2, 2.6), orbitCd: 0, wob: rr(0, TAU), atkCd: rr(2.5, 5), chargeT: 0, chargeX: 0, chargeY: 0, laserT: 0, laserWarnT: 0, laserA: 0, stunT: 0,
     phaseT: 0, dead: false, spiralA: rr(0, TAU), beamCd: 0, mirrorCd: 4, zoneCd: 3, enrageAnnounced: false,
   };
+  // Showcase sectors: far fewer enemies, but each one is cute AND lethal.
+  const sDef = tierDef(run.t);
+  if (sDef.showcase && type !== 'boss' && type !== 'elite' && type !== 'goblin') {
+    e.cute = sDef.showcase; e.lethal = true;
+    e.hp *= 2.2; e.maxHp *= 2.2;
+    e.dmg = Math.min(55 + run.tier * 7, Math.round(e.dmg * 1.9));
+    e.speed *= 1.14; e.r = Math.round(e.r * 1.12);
+    e.xp = Math.round(e.xp * 3);
+    e.shield = e.maxHp * 0.18; e.maxShield = e.shield;
+    e.shootCd *= 0.5; e.atkCd *= 0.55; e.dashCd *= 0.6; e.summonCd *= 0.6;
+  }
   enemies.push(e);
   return e;
 }
@@ -1403,6 +1414,8 @@ function spawnPos() {
 }
 function pickType() {
   const t = run.t;
+  const sDef0 = tierDef(t);
+  if (sDef0.showcase) return sDef0.roster[Math.floor(rand() * sDef0.roster.length)];
   const late = Math.min(1, Math.max(0, (t - 360) / 420)); // late: fewer basics, more specials
   const def = tierDef(t), roster = def.roster || [];
   const pool = [['chaser', Math.max(8, 34 - late * 18 - (run.tier - 1) * 3)]];
@@ -1450,14 +1463,15 @@ function director(dt) {
   }
   run.spawnCd -= dt;
   const bossActive = run.boss && !run.boss.dead;
-  const interval = Math.max(0.09, 1.45 - run.t * 0.0038);
+  const showcase = !!tierDef(run.t).showcase;
+  const interval = showcase ? 1.7 : Math.max(0.09, 1.45 - run.t * 0.0038);
   // Sealed boss arena: the horde is kept OUT — no director spawns during
   // the duel (boss-summoned adds are the only company allowed in).
-  if (run.spawnCd <= 0 && enemies.length < 220 && !run.arena) {
+  if (run.spawnCd <= 0 && enemies.length < (showcase ? 34 : 220) && !run.arena) {
     run.spawnCd = interval;
-    const batch = 2 + Math.floor(run.t / 55) + (rand() < (run.t % 34) / 34 ? 1 : 0);
+    const batch = showcase ? 1 : 2 + Math.floor(run.t / 55) + (rand() < (run.t % 34) / 34 ? 1 : 0);
     for (let i = 0; i < batch; i++) { const p = spawnPos(); spawnEnemy(pickType(), p.x, p.y); }
-    if (run.t > 65 && rand() < 0.055 && !bossActive) {
+    if (!showcase && run.t > 65 && rand() < 0.055 && !bossActive) {
       const n = 12, a0 = rr(0, TAU);
       for (let i = 0; i < n; i++) {
         const a = a0 + i / n * TAU;
@@ -1530,7 +1544,7 @@ function director(dt) {
     shake = Math.max(shake, 11);
   }
   // Sudden waves: warned ambush events
-  if (!player.dead && run.t > 40 && !run.arena) {
+  if (!player.dead && run.t > 40 && !run.arena && !tierDef(run.t).showcase) {
     if (run.pendingWave) {
       run.pendingWave.t -= dt;
       if (run.pendingWave.t <= 0) {
@@ -3441,23 +3455,23 @@ const ENEMY_MAPS = {
 };
 
 const BOSS_MAPS = {
-  beam: [ // VEXALITH: floating obelisk with one giant eye
+  beam: [ // Agent Raka: floating obelisk with one giant eye
     '.......KKKK.......','......KAAAAK......','.....KAAAAAAK.....','....KAAAAAAAAK....',
     '....KAAKKKKAAK....','...KAAKWWWWKAAK...','...KAKWWEEWWKAK...','...KAKWWWWWWKAK...',
     '...KAAKWWWWKAAK...','....KAAKKKKAAK....','....KAAAAAAAAK....','...KAAKAAAAKAAK...',
     '..KAAK.KAAK.KAAK..','.KAAK..KAAK..KAAK.','.KKK...KAAK...KKK.','.......KAAK.......',
     '......KAAAAK......','.....KKK..KKK.....'],
-  charger: [ // HOLLOW KING: crowned bull skull, huge horns
+  charger: [ // Agent Saka: crowned bull skull, huge horns
     'KKK....KKKKKK....KKK','KAAK..KDDDDDDK..KAAK','.KAAKKDDDDDDDDKKAAK.','..KAAKAAAAAAAAKAAK..',
     '...KAAAAAAAAAAAAK...','...KAEEAAAAAAEEAK...','....KAAAAAAAAAAK....','....KAAAKKKKAAAK....',
     '.....KAKWKWKAK......','..KKKAAAAAAAAAAKKK..','.KAAAAKAAAAAAKAAAAK.','.KAAAK.KADDAK.KAAAK.',
     '.KKK...KAAAAK...KKK.','.......KAAAAK.......','......KAAK.KAAK.....','.....KKKK...KKKK....'],
-  spiral: [ // NYXARA: spiral queen, tentacle crown
+  spiral: [ // Agent Taka: spiral queen, tentacle crown
     '.K..K..K.KK.K..K..K.','KAK.KAKKAAKKAK.KAK..','.KAKKAAAAAAAAKAK....','..KAAAAAAAAAAAAK....',
     '..KAAEEAAAAEEAAK....','..KAAAAAAAAAAAAK....','...KAAAKKKKAAAK.....','..KKAAAAAAAAAAKK....',
     '.KAAKAAAAAAAAKAAK...','KAAK.KAAAAAAK.KAAK..','KAK..KAAAAAAK..KAK..','.K...KAAKAAK...K....',
     '....KAAK.KAAK.......','...KAAK...KAAK......','..KKK......KKK......'],
-  slam: [ // OBSIDIAN MAW: rock titan, giant fists, maw mouth
+  slam: [ // Master Zaka: rock titan, giant fists, maw mouth
     'KKKK....KKKKKK....KKKK','KAAAK..KAAAAAAK..KAAAK','KAAAK.KAAAAAAAAK.KAAAK','KKKKK.KAEEAAEEAK.KKKKK',
     '.....KAAAAAAAAAAK.....','.....KAKKKKKKKKAK.....','.....KAKWKWKWKAK......','....KKAAAAAAAAAAKK.....',
     '...KAAAAAAAAAAAAAAK....','...KAAAKADDDDAKAAAK....','...KAAAKAAAAAAKAAAK....','....KKK.KAAAAK.KKK.....',
@@ -3675,6 +3689,137 @@ function pxRing(x, y, r, color, size) {
 }
 const torchLights = [];
 
+
+// ---- Showcase sectors: animated shiny scenery (aurora / gilded) ----
+function drawShowcaseSky(def, cx, cy) {
+  if (!def.showcase) return;
+  const t = globalT, aurora = def.showcase === 'aurora';
+  ctx.save(); ctx.globalAlpha = 0.62;
+  if (aurora) {
+    // Animated aurora ribbons (parallax sine bands, additive glow)
+    ctx.globalCompositeOperation = 'lighter';
+    const cols = ['rgba(45,255,200,', 'rgba(96,200,255,', 'rgba(190,120,255,', 'rgba(255,140,220,'];
+    for (let band = 0; band < 4; band++) {
+      const baseY = 40 + band * 46, amp = 26 + band * 9;
+      for (let layer = 0; layer < 3; layer++) {
+        ctx.beginPath();
+        for (let x = 0; x <= W; x += 32) {
+          const y = baseY + Math.sin(x * 0.004 + t * (0.7 + band * 0.16) + band * 1.7) * amp
+                  + Math.sin(x * 0.011 - t * 1.3 + layer) * 9 - cx * 0.004 % 20;
+          x === 0 ? ctx.moveTo(x, y + layer * 16) : ctx.lineTo(x, y + layer * 16);
+        }
+        ctx.strokeStyle = cols[band] + (0.20 - layer * 0.055) + ')';
+        ctx.lineWidth = 30 - layer * 8; ctx.lineCap = 'round';
+        ctx.shadowColor = cols[band] + '0.9)'; ctx.shadowBlur = 26;
+        ctx.stroke();
+      }
+    }
+    // Halo sun: pulsing ring + rays
+    const hx = W * 0.5 - (cx * 0.03 % 120), hy = 118, hr = 54 + Math.sin(t * 1.6) * 5;
+    ctx.shadowBlur = 40; ctx.shadowColor = 'rgba(190,240,255,0.95)';
+    ctx.strokeStyle = 'rgba(255,255,255,0.9)'; ctx.lineWidth = 7;
+    ctx.beginPath(); ctx.arc(hx, hy, hr, 0, TAU); ctx.stroke();
+    ctx.strokeStyle = 'rgba(125,211,252,0.55)'; ctx.lineWidth = 16;
+    ctx.beginPath(); ctx.arc(hx, hy, hr + 14, 0, TAU); ctx.stroke();
+    for (let i = 0; i < 12; i++) { const a = t * 0.25 + i / 12 * TAU;
+      ctx.strokeStyle = 'rgba(255,255,255,' + (0.25 + 0.3 * Math.abs(Math.sin(t * 2 + i))) + ')';
+      ctx.lineWidth = 4; ctx.beginPath();
+      ctx.moveTo(hx + Math.cos(a) * (hr + 26), hy + Math.sin(a) * (hr + 26));
+      ctx.lineTo(hx + Math.cos(a) * (hr + 52 + Math.sin(t * 3 + i) * 8), hy + Math.sin(a) * (hr + 52));
+      ctx.stroke(); }
+    // Falling sparkle snow
+    for (let i = 0; i < 46; i++) {
+      const fx = (hash2(i, 31) * W + Math.sin(t * 0.9 + i) * 26 - cx * 0.05) % W;
+      const fy = (hash2(i, 47) * H + t * (26 + hash2(i, 7) * 44)) % H;
+      const tw = 0.35 + 0.65 * Math.abs(Math.sin(t * 3 + i * 1.7));
+      ctx.globalAlpha = tw; ctx.fillStyle = i % 4 ? '#ffffff' : '#a5f3fc';
+      const r = 1.6 + hash2(i, 9) * 2.6;
+      ctx.fillRect((fx + W) % W, fy, r, r);
+      if (i % 9 === 0) { ctx.fillRect((fx + W) % W - 5, fy + r / 2, 12, 1.4); ctx.fillRect((fx + W) % W + r / 2, fy - 5, 1.4, 12); }
+    }
+  } else {
+    // Gilded: god rays + huge low sun + floating gold dust
+    ctx.globalCompositeOperation = 'lighter';
+    const sx2 = W * 0.72 - (cx * 0.03 % 140), sy2 = 150;
+    const sg = ctx.createRadialGradient(sx2, sy2, 0, sx2, sy2, 330);
+    sg.addColorStop(0, 'rgba(255,240,190,0.95)'); sg.addColorStop(0.25, 'rgba(255,205,90,0.55)');
+    sg.addColorStop(1, 'rgba(255,180,60,0)');
+    ctx.fillStyle = sg; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = '#fff7d6'; ctx.shadowColor = 'rgba(255,210,90,1)'; ctx.shadowBlur = 55;
+    ctx.beginPath(); ctx.arc(sx2, sy2, 58 + Math.sin(t * 1.4) * 4, 0, TAU); ctx.fill();
+    for (let i = 0; i < 9; i++) {
+      const a = 0.5 + i * 0.24 + Math.sin(t * 0.5 + i) * 0.045;
+      const grad = ctx.createLinearGradient(sx2, sy2, sx2 + Math.cos(a) * 900, sy2 + Math.sin(a) * 900);
+      grad.addColorStop(0, 'rgba(255,220,130,' + (0.20 + 0.10 * Math.sin(t * 1.8 + i * 2)) + ')');
+      grad.addColorStop(1, 'rgba(255,220,130,0)');
+      ctx.fillStyle = grad; ctx.beginPath(); ctx.moveTo(sx2, sy2);
+      ctx.lineTo(sx2 + Math.cos(a - 0.055) * 950, sy2 + Math.sin(a - 0.055) * 950);
+      ctx.lineTo(sx2 + Math.cos(a + 0.055) * 950, sy2 + Math.sin(a + 0.055) * 950);
+      ctx.closePath(); ctx.fill();
+    }
+    for (let i = 0; i < 58; i++) {
+      const fx = (hash2(i, 61) * W + t * (12 + hash2(i, 3) * 26) - cx * 0.06) % W;
+      const fy = (hash2(i, 71) * H - t * (9 + hash2(i, 13) * 20) + Math.sin(t * 1.6 + i) * 14) % H;
+      const tw = 0.3 + 0.7 * Math.abs(Math.sin(t * 2.6 + i * 2.3));
+      ctx.globalAlpha = tw; ctx.fillStyle = i % 5 ? '#ffd166' : '#ffffff';
+      const r = 1.8 + hash2(i, 17) * 3;
+      ctx.beginPath(); ctx.arc((fx + W) % W, (fy + H) % H, r, 0, TAU); ctx.fill();
+      if (i % 11 === 0) { ctx.fillRect((fx + W) % W - 6, (fy + H) % H, 13, 1.5); ctx.fillRect((fx + W) % W, (fy + H) % H - 6, 1.5, 13); }
+    }
+  }
+  ctx.restore(); ctx.globalAlpha = 1;
+}
+function drawShowcaseGround(def, viewL, viewR, viewT, viewB) {
+  if (!def.showcase) return;
+  const t = globalT, aurora = def.showcase === 'aurora';
+  ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  // Shimmering light pools drifting over the ground
+  for (let i = 0; i < 14; i++) {
+    const gx = viewL + hash2(i, aurora ? 101 : 202) * (viewR - viewL) + Math.sin(t * 0.4 + i * 2.1) * 130;
+    const gy = viewT + hash2(i, aurora ? 303 : 404) * (viewB - viewT) + Math.cos(t * 0.33 + i * 1.6) * 90;
+    const gr = 190 + hash2(i, 55) * 260 + Math.sin(t * 1.2 + i) * 26;
+    const g = ctx.createRadialGradient(gx, gy, 0, gx, gy, gr);
+    const col = aurora ? (i % 3 ? '125,240,255' : '196,160,255') : (i % 3 ? '255,205,90' : '255,170,80');
+    g.addColorStop(0, 'rgba(' + col + ',' + (0.13 + 0.06 * Math.sin(t * 1.7 + i * 2.4)) + ')');
+    g.addColorStop(1, 'rgba(' + col + ',0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(gx, gy, gr, 0, TAU); ctx.fill();
+  }
+  ctx.restore();
+  // Glowing crystal / temple-rune props, dense + pulsing (deterministic)
+  const TILE2 = 256;
+  const x0 = Math.floor(viewL / TILE2), x1 = Math.floor(viewR / TILE2);
+  const y0 = Math.floor(viewT / TILE2), y1 = Math.floor(viewB / TILE2);
+  for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) {
+    const h = hash2(tx * 7 + (aurora ? 3 : 19), ty * 11 + 5);
+    if (h > 0.20) continue;
+    const wx = tx * TILE2 + 40 + hash2(tx, ty) * 176, wy = ty * TILE2 + 40 + hash2(ty, tx) * 176;
+    const pulse = 0.75 + 0.25 * Math.sin(t * 2.4 + h * 40);
+    const col = aurora ? (h < 0.14 ? '#f0abfc' : '#67e8f9') : (h < 0.14 ? '#fb923c' : '#ffd166');
+    ctx.save(); ctx.translate(wx, wy + Math.sin(t * 1.8 + h * 30) * 5);
+    ctx.shadowColor = col; ctx.shadowBlur = 34 * pulse;
+    if (aurora) { // crystal cluster
+      for (const [ox, hh, ww] of [[-26, 58, 20], [0, 92, 26], [27, 66, 21]]) {
+        ctx.fillStyle = col; ctx.globalAlpha = 0.88;
+        ctx.beginPath(); ctx.moveTo(ox - ww / 2, 26); ctx.lineTo(ox, 26 - hh); ctx.lineTo(ox + ww / 2, 26); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,0.85)'; ctx.globalAlpha = 0.9;
+        ctx.beginPath(); ctx.moveTo(ox - 3, 22); ctx.lineTo(ox, 30 - hh); ctx.lineTo(ox + 5, 22); ctx.closePath(); ctx.fill();
+      }
+    } else { // golden rune pillar
+      ctx.fillStyle = '#8a6d3b'; ctx.globalAlpha = 0.95; ctx.fillRect(-17, -74, 34, 104);
+      ctx.fillStyle = col; ctx.fillRect(-23, -88, 46, 15); ctx.fillRect(-23, 22, 46, 13);
+      ctx.globalAlpha = 0.65 + 0.35 * pulse; ctx.fillStyle = '#fff3c4';
+      ctx.font = 'bold 21px monospace'; ctx.textAlign = 'center';
+      ctx.fillText('✦', 0, -38); ctx.fillText('◈', 0, -4); ctx.fillText('✧', 0, 18);
+    }
+    ctx.globalAlpha = 1; ctx.shadowBlur = 0;
+    // orbiting sparkles
+    for (let k = 0; k < 3; k++) { const a = t * 1.9 + k / 3 * TAU + h * 20;
+      ctx.fillStyle = '#ffffff'; ctx.globalAlpha = 0.5 + 0.5 * Math.sin(t * 4 + k * 2);
+      ctx.fillRect(Math.cos(a) * 46 - 2, -22 + Math.sin(a) * 26 - 2, 4.5, 4.5); }
+    ctx.restore(); ctx.globalAlpha = 1;
+  }
+}
+
 function render() {
   ctx.imageSmoothingEnabled = false; 
   const sx = canvas.width / W, sy = canvas.height / H;
@@ -3727,6 +3872,7 @@ function render() {
   }
   if (def.light) { // brighter sector: lift the ground, enemies keep dark outline + saturated role colour
     ctx.fillStyle = def.tint; ctx.fillRect(viewL, viewT, viewR - viewL, viewB - viewT); }
+  drawShowcaseGround(def, viewL, viewR, viewT, viewB);
   // Props: torches, bones, crystals, ruins, stumps (deterministic per tile)
   torchLights.length = 0;
   const propKinds = ground === 'grass' ? ['torch', 'stump', 'bones', 'ruin']
@@ -4055,6 +4201,7 @@ function render() {
     drawMenuAmbience(cx, cy, def);
   }
   ctx.restore();
+  drawShowcaseSky(def, cx, cy); // aurora / god-rays wash over the world
 
   // Dynamic lighting: posterised glow around hero + torches
   if (inGame && !player.dead) {
@@ -4270,6 +4417,44 @@ function drawEnemy(e) {
     ctx.restore();
   };
   drawLively(enemyPxSprite(e, frame, false));
+  if (e.cute) { // cute but lethal: sparkly eyes, blush, bow/halo, pastel aura
+    const blink = Math.sin(globalT * 1.7 + e.wob * 3) > 0.96 ? 0.15 : 1;
+    ctx.save(); ctx.translate(px(e.x), px(e.y + bob)); ctx.rotate(tilt);
+    ctx.shadowColor = e.cute === 'aurora' ? '#67e8f9' : '#ffd166'; ctx.shadowBlur = 26;
+    ctx.strokeStyle = e.cute === 'aurora' ? 'rgba(165,243,252,0.75)' : 'rgba(255,209,102,0.8)';
+    ctx.lineWidth = 3.5;
+    ctx.beginPath(); ctx.ellipse(0, 0, size * 0.44, size * 0.47, 0, 0, TAU); ctx.stroke();
+    ctx.shadowBlur = 0;
+    const ey = -size * 0.10, ex = size * 0.155, er = Math.max(7, size * 0.085);
+    for (const sx of [-1, 1]) {
+      ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.ellipse(sx * ex, ey, er, er * 1.25 * blink, 0, 0, TAU); ctx.fill();
+      ctx.fillStyle = '#241432'; ctx.beginPath(); ctx.ellipse(sx * ex, ey + er * 0.12, er * 0.58, er * 0.78 * blink, 0, 0, TAU); ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath(); ctx.arc(sx * ex - er * 0.22, ey - er * 0.28, er * 0.30, 0, TAU); ctx.fill();
+      ctx.beginPath(); ctx.arc(sx * ex + er * 0.26, ey + er * 0.34, er * 0.17, 0, TAU); ctx.fill();
+      // blush
+      ctx.fillStyle = 'rgba(255,120,170,0.75)';
+      ctx.beginPath(); ctx.ellipse(sx * size * 0.27, ey + size * 0.10, size * 0.075, size * 0.045, 0, 0, TAU); ctx.fill();
+    }
+    // tiny fang smile
+    ctx.strokeStyle = '#241432'; ctx.lineWidth = Math.max(2.5, size * 0.022); ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.arc(0, ey + size * 0.085, size * 0.075, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath(); ctx.moveTo(-size * 0.045, ey + size * 0.135); ctx.lineTo(-size * 0.015, ey + size * 0.135);
+    ctx.lineTo(-size * 0.03, ey + size * 0.185); ctx.closePath(); ctx.fill();
+    if (e.cute === 'aurora') { // halo
+      ctx.strokeStyle = '#fff7d6'; ctx.lineWidth = 5; ctx.shadowColor = '#ffe9a8'; ctx.shadowBlur = 16;
+      ctx.beginPath(); ctx.ellipse(0, -size * 0.52 + Math.sin(globalT * 3 + e.wob) * 4, size * 0.20, size * 0.065, 0, 0, TAU); ctx.stroke();
+    } else { // bow
+      ctx.fillStyle = '#ff6b9d'; ctx.shadowColor = '#ff6b9d'; ctx.shadowBlur = 12;
+      const bx = size * 0.24, by = -size * 0.42;
+      for (const sx of [-1, 1]) { ctx.beginPath(); ctx.moveTo(bx, by);
+        ctx.lineTo(bx + sx * size * 0.16, by - size * 0.09); ctx.lineTo(bx + sx * size * 0.16, by + size * 0.09);
+        ctx.closePath(); ctx.fill(); }
+      ctx.fillStyle = '#ffd166'; ctx.beginPath(); ctx.arc(bx, by, size * 0.045, 0, TAU); ctx.fill();
+    }
+    ctx.restore();
+  }
   if (e.type === 'boss') drawBossGear(e, size, ph);
   if (e.flash > 0) { ctx.globalAlpha = 0.5; drawLively(spr); }
   ctx.globalAlpha = 1;
@@ -4289,7 +4474,7 @@ function drawEnemy(e) {
     ctx.fillStyle = col; ctx.fillRect(px(e.x - w / 2), px(y), px(w * clamp(frac, 0, 1)), h);
   };
   if (e.shield > 0) bar(e.y - e.r - 24, e.shield / e.maxShield, '#2dd4bf', 5);
-  if ((e.type === 'tank' || e.type === 'elite' || e.type === 'warden') && e.hp < e.maxHp)
+  if ((e.lethal || e.type === 'tank' || e.type === 'elite' || e.type === 'warden') && e.hp < e.maxHp)
     bar(e.y - e.r - 15, e.hp / e.maxHp, '#ff6b81', 6);
 }
 

@@ -82,9 +82,9 @@ the single-file `BONK-THE-VOID-play.html` playtest build, or serve the folder:
 
 - **Endless:** elites every 75s, sudden warned waves, and a **boss arena**
   first at 1:30, then every 2:00 — the ring seals, the horde is cleared, and you duel the boss
-  alone. Each boss is a distinct fight: VEXALITH (sweeping beam + cross
-  zones), THE HOLLOW KING (royal charges), NYXARA (spiral queen),
-  OBSIDIAN MAW (slam titan), SERAPH OF RUIN (mirror clones), KAIZAROTH
+  alone. Each boss is a distinct fight: Agent Raka (sweeping beam + cross
+  zones), Agent Saka (royal charges), Agent Taka (spiral queen),
+  Master Zaka (slam titan), SERAPH OF RUIN (mirror clones), KAIZAROTH
   (portal summons), MOTHER OF THORNS (gravity pull + thorn lines) and
   THE LAST ECLIPSE (darkness arena), VORATH THE UNSEEN (teleport blink + fake-out charges), SABLE SERPENT (zigzag venom), ORBITAL WIDOW (orbit strafe) and PHASELESS SAINT (phase-shift immunity). Red telegraphs resolve into real
   damage zones — leave the marked area. Phase 3 enrages every boss.
