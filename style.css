@@ -398,3 +398,39 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
   animation: costumePulse 1.6s steps(2) infinite; }
 #btn-costumes:hover { background: #6b4100; }
 @keyframes costumePulse { 50% { box-shadow: 0 0 24px rgba(255,209,102,.95), 4px 4px 0 #000; } }
+
+/* v18: smaller, juicier level cards + viral buttons */
+.levelup-panel{max-width:780px;padding:16px 18px}
+.levelup-title{font-size:30px;margin:0}
+.levelup-sub{margin:4px 0 10px}
+#cards{gap:10px}
+.card{position:relative;overflow:hidden;padding:10px 10px 12px;border-width:4px;box-shadow:6px 6px 0 #000;
+  animation:cardIn .32s steps(4) both;animation-delay:calc(var(--card-i,0)*70ms);transition:transform .12s steps(2)}
+.card:hover{transform:translateY(-5px) scale(1.02)}
+.card:active{transform:translateY(2px)}
+@keyframes cardIn{from{opacity:0;transform:translateY(22px) scale(.94)}to{opacity:1;transform:none}}
+.c-shine{position:absolute;top:-40%;left:-70%;width:45%;height:190%;pointer-events:none;
+  background:linear-gradient(100deg,transparent,rgba(255,255,255,.28),transparent);
+  transform:rotate(18deg);animation:cardShine 2.6s steps(12) infinite}
+@keyframes cardShine{0%,55%{left:-70%}85%,100%{left:135%}}
+.c-key{position:absolute;top:6px;right:6px;background:#000;color:#ffd166;border:2px solid #ffd166;
+  font-size:11px;font-weight:bold;padding:1px 6px;z-index:2}
+.c-rarity{font-size:10px;font-weight:bold;letter-spacing:3px;color:#7ef0d4;margin-bottom:6px}
+.card.rarity-rare{border-color:#ffd166;box-shadow:6px 6px 0 #000,0 0 18px rgba(255,209,102,.65)}
+.card.rarity-rare .c-rarity{color:#ffd166}
+.card.rarity-epic{border-color:#c084fc;box-shadow:6px 6px 0 #000,0 0 20px rgba(192,132,252,.7)}
+.card.rarity-epic .c-rarity{color:#e9d5ff}
+.card.rarity-common{box-shadow:6px 6px 0 #000,0 0 12px rgba(45,212,191,.35)}
+.c-icon{height:76px;margin-bottom:7px;border-width:3px}
+.px-icon{width:64px;height:64px}
+.c-name{font-size:15px;letter-spacing:1px;line-height:1.25;min-height:36px}
+.c-delta{font-size:14px;font-weight:bold;color:#ffd166;background:#000;border:2px solid #45455c;
+  padding:4px 2px;margin:6px 0 4px;letter-spacing:1px;text-shadow:2px 2px 0 #000}
+.c-stack{font-size:10px;margin:2px 0 4px}
+.c-desc{font-size:11.5px;line-height:1.4}
+.daily-btn{background:#123a4a;border:3px solid #22d3ee;color:#cffafe;box-shadow:0 0 16px rgba(34,211,238,.55),4px 4px 0 #000;
+  animation:costumePulse 1.8s steps(2) infinite;line-height:1.25}
+.daily-btn small{font-size:10px;color:#a5f3fc;letter-spacing:1px}
+#btn-share-card{border-color:#ffd166;color:#ffe9a8}
+#btn-challenge{border-color:#ff6b81;color:#ffd6dd}
+@media(max-width:860px){.levelup-panel{max-width:94vw}.c-icon{height:60px}.px-icon{width:52px;height:52px}}

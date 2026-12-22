@@ -16,7 +16,8 @@ growing horde across 10 sectors that lap forever, harder every time.
   Dilation, Event Collapse and more) — the best cost up to 100,000 coins
 - 12 spells found in pickups and level-up cards, upgradeable to level 5
   evolutions: Radial Barrage, Spiral Nova, Crossfire, Bullet Halo, Fireball Barrage...
-- 22 power-ups, 16 unlocked permanently in the shop
+- 14 strong power-ups, 9 unlocked permanently in the shop
+- Downloadable score card + challenge-a-friend seeded links
 - A boss duel every 2:30 — the arena seals, it's you vs the boss:
   12 bosses: beam wardens, spiral queens, slam titans, mirror clones, teleporting and phase-shifting hunters
 - Void Resonance: kills charge a burst that slows time and doubles XP

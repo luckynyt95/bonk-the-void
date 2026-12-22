@@ -90,11 +90,12 @@ the single-file `BONK-THE-VOID-play.html` playtest build, or serve the folder:
   AEGIS, HELIOS, WRAITH, BUZZKILL, PYRE, GLACIA, TEMPEST, UMBRA, ORACLE,
   ECLIPSE. Most are long-term unlocks: 5,000-100,000 coins or hard
   achievements (survival, boss kills, kill/sector milestones).
-- **22 power-ups**: Magnet Vacuum, Treasure Chest, Void Bomb, Full Heart,
-  Overclock and Wind Boots drop free; Double Damage, Invincible, Time Stop, Clone,
-  Holy Nova, Freeze Nova, Meteor Rain, Lightning Chain, Black Hole,
-  Healing Aura, Thorn Armor, Ghost Dash, Coin Storm, Adrenaline, Warp Charges and Slipstream are permanent
-  coin unlocks (4,000-9,000) in the Shop drop pool.
+- **14 strong power-ups** (weak/boring ones removed): Magnet Vacuum, Treasure Chest,
+  Void Bomb, Full Heart and Overclock drop free; Triple Damage, Invincible, Time Stop,
+  Clone, Holy Nova, Meteor Rain, Lightning Chain, Black Hole and Ghost Dash are permanent
+  coin unlocks (5,000-9,000) in the Shop drop pool.
+- **Share hooks:** downloadable score-card image, challenge-a-friend seeded link
+  (`?seed=N` — same run), prominent daily seed, near-rank taunt on the end screen.
 - **Rewards:** coins from kills, sector bonuses, bosses/elites, chests,
   survival time, daily quests (3/day), achievement coin rewards and a
   daily login streak. End screen breaks down every coin source.
