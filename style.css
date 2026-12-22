@@ -363,3 +363,33 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 .c-stack{font-size:12px;letter-spacing:3px;text-shadow:2px 2px 0 #000}
 .c-desc{font-size:14px;line-height:1.45;text-shadow:2px 2px 0 #000}
 .levelup-title,.levelup-sub{font-family:"Courier New",monospace;-webkit-font-smoothing:none;letter-spacing:3px;text-shadow:3px 3px 0 #000}
+
+/* v16 costume shop */
+.costume-panel{max-width:980px}
+#costume-coins{font-size:15px;font-weight:bold;color:#ffd166;margin-bottom:8px}
+#costume-showcase{font-size:12.5px;font-weight:bold;letter-spacing:1px;color:#ff8fa3;background:#2b0a14;border:3px solid #ff2d40;box-shadow:4px 4px 0 #000;padding:8px;margin-bottom:10px}
+#costume-preview{image-rendering:pixelated;border:4px solid #ffd166;box-shadow:6px 6px 0 #000;background:#120e26;max-width:100%}
+#costume-equipped{font-size:12px;color:#7ef0d4;font-weight:bold;margin:8px 0;line-height:1.5}
+#costume-tabs{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-bottom:12px}
+#costume-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,185px));justify-content:center;gap:10px;margin-bottom:16px}
+.costume-card{background:#1d1740;border:4px solid #45455c;box-shadow:5px 5px 0 #000;padding:10px 8px;border-radius:0}
+.costume-card.equipped{background:#2b2110;outline:3px solid #ffd166}
+.costume-card.rarity-mythic{background:repeating-conic-gradient(#2b0a14 0 25%,#3a0f1e 0 50%) 0 0/8px 8px}
+.costume-card.rarity-legendary{background:repeating-conic-gradient(#2b2110 0 25%,#3a2c12 0 50%) 0 0/8px 8px}
+.costume-icon{width:112px;height:96px;image-rendering:pixelated;border:3px solid #45455c;background:#0d0a1e}
+.costume-rarity{font-size:11px;font-weight:bold;letter-spacing:2px;margin:3px 0}
+.costume-card button{width:100%;padding:8px;font-weight:bold;background:#2a1f5c;color:#f3efff;border:3px solid #a78bfa;box-shadow:3px 3px 0 #000}
+.costume-card button:disabled{opacity:.45;cursor:default}
+
+/* v16 rarities */
+#costume-rarity-tabs{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-bottom:12px}
+.costume-card.rarity-uncommon{box-shadow:5px 5px 0 #000, inset 0 0 0 2px rgba(74,222,128,.35)}
+.costume-card.rarity-rare{box-shadow:5px 5px 0 #000, inset 0 0 0 2px rgba(56,189,248,.45)}
+.costume-card.rarity-epic{box-shadow:5px 5px 0 #000, inset 0 0 0 2px rgba(192,132,252,.55)}
+.costume-card.rarity-mythical{background:repeating-conic-gradient(#2b0a14 0 25%,#3a0f1e 0 50%) 0 0/8px 8px;box-shadow:5px 5px 0 #000,0 0 18px rgba(255,45,64,.55)}
+.costume-card.rarity-legendary{background:repeating-conic-gradient(#2b2110 0 25%,#453312 0 50%) 0 0/8px 8px;box-shadow:5px 5px 0 #000,0 0 22px rgba(255,209,102,.75);animation:legendGlow 1.6s steps(2) infinite}
+@keyframes legendGlow{50%{box-shadow:5px 5px 0 #000,0 0 34px rgba(255,209,102,1)}}
+.feat-label{font-size:11.5px;font-weight:bold;color:#ffd166;line-height:1.4;margin:4px 0}
+.feat-track{height:12px;background:#070512;border:2px solid #ffd166;overflow:hidden}
+.feat-fill{height:100%;background:repeating-linear-gradient(90deg,#ffd166 0 10px,#b45309 10px 12px)}
+.feat-progress{font-size:11.5px;font-weight:bold;color:#f3efff;margin:4px 0 8px}

@@ -76,6 +76,7 @@
       <div id="hero-detail"></div>
         <div class="menu-buttons secondary-row">
           <button id="btn-shop" class="big-btn">⬆ SHOP — UPGRADES & POWER-UPS</button>
+          <button id="btn-costumes" class="big-btn">👑 COSTUME SHOP — 120 ITEMS</button>
           <button id="btn-leaderboard" class="big-btn">🏆 LEADERBOARD</button>
           <button id="btn-achievements" class="big-btn">⭐ ACHIEVEMENTS</button>
           <button id="btn-overdrive" class="big-btn ghost">Overdrive: Off</button>
@@ -102,7 +103,7 @@
           <li><b>Resonance Wave</b> — kills charge the meter. Wave lasts 6s, then 24s recharge (30s cycle).</li>
           <li><b>Endless sectors</b> — 10 named sectors, a new one every 2:00 with mutators, then laps repeat harder forever. There is no final sector. Boss every 2:30 seals you into an arena duel.</li>
           <li><b>Leaderboard</b> — every finished run submits to the global board.</li>
-          <li><b>Rewards</b> — coins from kills, sectors, bosses, chests, daily quests, achievements and login streaks. Spend them on heroes, power-up unlocks and permanent upgrades.</li>
+          <li><b>Rewards</b> — coins from kills, sectors, bosses, chests, daily quests, achievements and login streaks. Spend them on heroes, power-up unlocks, permanent upgrades and 120 shiny costumes (hat to boots, aura, trail, pet) in the Costume Shop.</li>
         </ul>
         <button id="btn-how-back" class="big-btn primary">GOT IT</button>
       </div>
@@ -115,6 +116,21 @@
         <p id="shop-coins"></p>
         <h3 class="shop-head">PERMANENT UPGRADES</h3><div id="shop-grid"></div><h3 class="shop-head">POWER-UP UNLOCKS — permanent drop pool</h3><div id="power-shop-grid"></div>
         <button id="btn-shop-back" class="big-btn primary">BACK</button>
+      </div>
+    </div>
+
+    <!-- Costume shop: 120 shiny cosmetics, hat to boots to pet -->
+    <div id="costumes" class="overlay hidden">
+      <div class="panel shop-panel costume-panel">
+        <h2>👑 COSTUME SHOP</h2>
+        <p id="costume-coins"></p>
+        <div id="costume-showcase">★ LEGENDARY — NOT FOR SALE. Earn them: survive 30:00 · 25 bosses in one run · 100,000 kills · no-damage boss · Sector 30 ★</div>
+        <canvas id="costume-preview" width="300" height="190"></canvas>
+        <p id="costume-equipped"></p>
+        <div id="costume-tabs"></div>
+        <div id="costume-rarity-tabs"></div>
+        <div id="costume-grid"></div>
+        <button id="btn-costumes-back" class="big-btn primary">BACK</button>
       </div>
     </div>
 
