@@ -1,6 +1,6 @@
-/* VOIDHERO service worker — cache-first app shell, offline play.
+/* BONK THE VOID service worker — cache-first app shell, offline play.
    Bump CACHE_VERSION on every release so old shells are purged. */
-const CACHE_VERSION = 'voidborn-v7-1';
+const CACHE_VERSION = 'bonk-the-void-v1';
 const APP_SHELL = [
   './',
   './index.html',

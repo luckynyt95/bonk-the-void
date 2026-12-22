@@ -1,6 +1,6 @@
-# VOIDHERO — submission guide per platform
+# BONK THE VOID — submission guide per platform
 
-Honest status: VOIDHERO is **not submitted or approved anywhere yet**. Every
+Honest status: BONK THE VOID is **not submitted or approved anywhere yet**. Every
 platform below has its own review; nothing here is a guarantee of acceptance,
 featuring, or revenue. Requirements change — re-check each platform's
 developer docs at submission time. One rule everywhere: **never publish a
@@ -15,7 +15,7 @@ Assets already in this folder: `cover-1920x1080.png`, `cover-800x1200.png`,
 
 ## 1. CrazyGames
 
-The most realistic first portal for VOIDHERO. Two launch tiers:
+The most realistic first portal for BONK THE VOID. Two launch tiers:
 
 - **Basic Launch** — no SDK integration required, no ads/revenue share.
   Good for a first submission and real player feedback.
@@ -26,7 +26,7 @@ The most realistic first portal for VOIDHERO. Two launch tiers:
 Checklist:
 - [ ] Developer account at developer.crazygames.com; submit the game zip
       (`index.html` at zip root, all assets relative paths).
-- [ ] Total size under the **50 MB** limit (VOIDHERO is far under — keep it
+- [ ] Total size under the **50 MB** limit (BONK THE VOID is far under — keep it
       that way; no external asset CDNs).
 - [ ] Game loads fast, starts without a login wall, works in an iframe,
       handles resize/fullscreen, keyboard + mouse + touch where sensible.

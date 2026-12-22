@@ -1,5 +1,5 @@
 'use strict';
-/* VOIDHERO — endless arena roguelike. Original code, canvas art, WebAudio sound. */
+/* BONK THE VOID — endless arena roguelike. Original code, canvas art, WebAudio sound. */
 
 // ---------------- Constants & helpers ----------------
 const W = 1280, H = 720;                   // logical resolution (16:9)
@@ -15,7 +15,7 @@ const TAU = Math.PI * 2;
 
 // ---- Platform leaderboard config (fill in after portal approval) ----
 // CrazyGames leaderboards are invite-only and enabled per game. If/when
-// VOIDHERO is invited: Developer Portal -> your game -> Leaderboard tab ->
+// BONK THE VOID is invited: Developer Portal -> your game -> Leaderboard tab ->
 // copy the leaderboard encryption key and paste it here. Empty = local
 // board only, nothing is submitted. Never invent a key.
 const CG_LEADERBOARD_KEY = '';
@@ -95,7 +95,7 @@ const MUTATORS = [
   { id:'rush', name:'BOSS RUSH', desc:'Bosses arrive sooner' },
 ];
 const CHARACTERS = [
-  { id:'vessel', name:'VESSEL', desc:'Balanced hero. Standard bolts.', unlock:null, cost:0,
+  { id:'vessel', name:'BONKER', desc:'Balanced hero. Standard bolts.', unlock:null, cost:0,
     hull:'#2dd4bf', accent:'#d4af37', trail:'#2dd4bf', power:'VOID NOVA', powerDesc:'Shockwave blasts and hurls back the horde', cd:22,
     bars:{SPD:3,ARM:3,DMG:3,MAG:3} },
   { id:'lancer', name:'LANCER', desc:'Fast, piercing bolts. Fragile.', unlock:'Survive 5:00 or 5,000 coins', cost:5000,
@@ -110,7 +110,7 @@ const CHARACTERS = [
   { id:'wraith', name:'WRAITH', desc:'Blistering speed, huge magnet. Glass cannon.', unlock:'Survive 8:00 or 18,000 coins', cost:18000,
     hull:'#a78bfa', accent:'#2dd4bf', trail:'#8b5cf6', power:'TIME DILATION', powerDesc:'Enemies crawl at 25% speed for 4s', cd:24,
     bars:{SPD:5,ARM:1,DMG:2,MAG:5} },
-  { id:'hornet', name:'HORNET', desc:'Orbit blade + chain lightning. Swarm tech.', unlock:'1,000 kills in a run or 25,000 coins', cost:25000,
+  { id:'hornet', name:'BUZZKILL', desc:'Orbit blade + chain lightning. Swarm tech.', unlock:'1,000 kills in a run or 25,000 coins', cost:25000,
     hull:'#84cc16', accent:'#d4af37', trail:'#a3e635', power:'SWARM DRONES', powerDesc:'Four combat drones fight beside you for 15s', cd:30,
     bars:{SPD:3,ARM:2,DMG:4,MAG:4} },
   { id:'pyre', name:'PYRE', desc:'Burning bolts and nova core. Relentless.', unlock:'Defeat 8 bosses or 35,000 coins', cost:35000,
@@ -134,12 +134,12 @@ const CHARACTERS = [
 ];
 
 const HERO_LORE = {
-  vessel:{tag:'The knight who carries the void.',passive:'Resonance Heart — +30% Resonance from kills.'},
+  vessel:{tag:'The knight who bonks the void.',passive:'Resonance Heart — +30% Resonance from kills.'},
   lancer:{tag:'First through the breach, lance first.',passive:'Windstep — dash recharges 40% faster, bolts pierce.'},
   aegis:{tag:'The wall the horde breaks against.',passive:'Aegis Ward — gain a 2s shield every 20s.'},
   helios:{tag:'Sun priest of the shattered dawn.',passive:'Solar Brand — hits ignite enemies.'},
   wraith:{tag:'She walks where time forgets.',passive:'Soul Harvest — +20% XP, huge magnet.'},
-  hornet:{tag:'A rogue with a mechanical swarm.',passive:'Scavenger — +20% coins from kills.'},
+  hornet:{tag:'A rogue, a swarm, zero chill.',passive:'Scavenger — +20% coins from kills.'},
   pyre:{tag:'The pyromancer who never cools.',passive:'Ember Burst — kills sometimes explode.'},
   glacia:{tag:'Ice queen of the silent deep.',passive:'Frost Aura — nearby enemies slow down.'},
   tempest:{tag:'Storm caller, lightning incarnate.',passive:'Storm Engine — chain lightning, fast fire.'},
@@ -563,7 +563,7 @@ const AudioSys = {
     this.musicOn = true;
   },
   playStep(step, def, mode, stepDur, delay) { delay = delay || 0;
-    // Original layered chiptune-metal composed for VOIDHERO (no samples):
+    // Original layered chiptune-metal composed for BONK THE VOID (no samples):
     // 8-bar chord progression, memorable square lead hook, triangle pad
     // chords, gallop bass, noise drums. Intensity adds hats/arp/harmony;
     // boss variant darkens progression and doubles the kick.
@@ -2230,7 +2230,7 @@ function update(dt) {
       if (Math.abs(ex * -ly + ey * lx) < e.r + 46) damageEnemy(e, effDmg() * 11 * dt, lx * 90, ly * 90); }
     if (Math.random() < 0.8) addParticles(player.x + lx * rr(60, 700), player.y + ly * rr(-30, 30), '#fbbf24', 2, 120, 0.4, 4);
   }
-  // --- Swarm drones (HORNET ability): 4 allies orbit + fire ---
+  // --- Swarm drones (BUZZKILL ability): 4 allies orbit + fire ---
   if (run.dronesT > 0 && !player.dead) {
     run.droneCd -= dt;
     if (run.droneCd <= 0) {
@@ -2558,7 +2558,7 @@ function update(dt) {
         }
       }
       if (kind === 'gravity' && !player.dead) {
-        const pull = (enraged ? 360 : 250) * clamp(1 - d / 900, 0, 1);
+        const pull = (enraged ? 360 : 250) * clamp(1 - d / 900, 0, 1) * (d < 430 ? 0.2 : 1); // never drag hero into hug range
         player.vx -= dx / d * pull * enemyDt; player.vy -= dy / d * pull * enemyDt; // drag hero toward boss
       }
       if (kind === 'eclipse') run.eclipseDark = enraged ? 0.82 : phase2 ? 0.62 : 0.4;
@@ -2702,7 +2702,8 @@ function update(dt) {
         e.moveCd = enr ? rr(3.2, 4.2) : rr(4.5, 6.0);
         e.moveWarnT = undefined;
         const px2 = -wantY, py2 = wantX, side = e.moveSide || 1;
-        const dash = (vx, vy, dur) => { e.vx = vx; e.vy = vy; e.dashT = dur || 0.30;
+        const dash = (vx, vy, dur) => { if (d < 430 && bk !== 'charger' && bk !== 'slam') { const inw = vx * wantX + vy * wantY; if (inw > 0) { vx -= wantX * inw; vy -= wantY * inw; } } // no dashing into hug range
+          e.vx = vx; e.vy = vy; e.dashT = dur || 0.30;
           addParticles(e.x, e.y, e.color, 26, 300, 0.45, 4.5); AudioSys.dash(); };
         const teleport = (dist, spread) => { addParticles(e.x, e.y, e.color, 40, 340, 0.5, 4.5);
           const ba = Math.atan2(dy, dx) + rr(-spread, spread);
@@ -2717,15 +2718,15 @@ function update(dt) {
         else if (bk === 'spiral') dash((wantX * 0.55 + px2 * side) * 500, (wantY * 0.55 + py2 * side) * 500, 0.38); // spiral dash arc
         else if (bk === 'slam') { dash((wantX + px2 * side * 0.85) * 620, (wantY + py2 * side * 0.85) * 620, 0.38); // leap past hero, not onto him // leap at hero, slam on landing zone
           telegraphs.push({ kind: 'slam', x: clamp(e.x + wantX * 330, 60, WORLD_W - 60), y: clamp(e.y + wantY * 330, 60, WORLD_H - 60), r: 200, t: 0.85, max: 0.85, dmg: Math.min(72, Math.round(e.dmg * 0.78)), color: '#e11d48' }); }
-        else if (bk === 'mirror') teleport(rr(360, 480), 1.2);
+        else if (bk === 'mirror') teleport(rr(430, 550), 1.2);
         else if (bk === 'summoner') { teleport(rr(480, 620), 0.7);
           telegraphs.push({ kind: 'summon', x: e.x, y: e.y, r: 120, t: 0.8, max: 0.8, boss: true, color: '#8b5cf6' }); }
         else if (bk === 'gravity') dash((px2 * side - wantX * 0.4) * 500, (py2 * side - wantY * 0.4) * 500, 0.36); // orbit strafe
-        else if (bk === 'eclipse') teleport(rr(400, 520), 1.4);
-        else if (bk === 'blink') teleport(rr(320, 440), 0.8);
+        else if (bk === 'eclipse') teleport(rr(460, 580), 1.4);
+        else if (bk === 'blink') teleport(rr(410, 530), 0.8);
         else if (bk === 'zigzag') dash((wantX + px2 * side * 1.3) * 540, (wantY + py2 * side * 1.3) * 540, 0.26);
         else if (bk === 'orbit') dash(px2 * side * 560, py2 * side * 560, 0.32); // strafe reversal
-        else if (bk === 'phase') { e.phaseShiftT = 1.15; teleport(rr(380, 500), 1.1); }
+        else if (bk === 'phase') { e.phaseShiftT = 1.15; teleport(rr(440, 560), 1.1); }
       }
       if (bk === 'zigzag') { const px2 = -wantY, py2 = wantX, sw = Math.sin(bt * 3.4 + e.wob) * 0.7;
         wantX += px2 * sw; wantY += py2 * sw; const l = Math.hypot(wantX, wantY) || 1; wantX /= l; wantY /= l; }
@@ -2740,6 +2741,34 @@ function update(dt) {
         wantX += px2 * sw; wantY += py2 * sw; const l = Math.hypot(wantX, wantY) || 1; wantX /= l; wantY /= l; }
       else if (bk === 'charger') { const px2 = -wantY, py2 = wantX, sw = Math.sin(bt * 2.2) * 0.2;
         wantX += px2 * sw; wantY += py2 * sw; }
+    }
+    if (e.type === 'boss' && !stunned && e.chargeT <= 0 && !player.dead) {
+      // Fight cycle, repeating: STALK at distance -> APPROACH -> ATTACK window
+      // (hero dodges + hits back) -> RETREAT -> repeat. Telegraphed charge/slam
+      // (chargeT/dashT) remain the only lunges; boss never just hugs the hero.
+      const bk2 = e.kind || 'beam', bt2 = e.phaseT || 0;
+      const closeKind = (bk2 === 'charger' || bk2 === 'slam') ? 70 : 0;
+      e.cycleT = (e.cycleT ?? 0) - enemyDt;
+      if (!e.cyclePhase) { e.cyclePhase = 'stalk'; e.cycleT = 2.6; }
+      if (e.cycleT <= 0) {
+        if (e.cyclePhase === 'stalk') { e.cyclePhase = 'approach'; e.cycleT = 1.7;
+          rings.push({ x: e.x, y: e.y, r: 12, maxR: e.r * 2.6, life: 0.55, color: '#ff2d40' }); AudioSys.horn(); }
+        else if (e.cyclePhase === 'approach') { e.cyclePhase = 'attack'; e.cycleT = 2.2; e.atkCd = Math.min(e.atkCd, 0.05); }
+        else if (e.cyclePhase === 'attack') { e.cyclePhase = 'retreat'; e.cycleT = 1.9; }
+        else { e.cyclePhase = 'stalk'; e.cycleT = rr(2.2, 3.2); }
+      }
+      const target = e.cyclePhase === 'stalk' ? 620 - closeKind
+        : e.cyclePhase === 'approach' ? 330 - closeKind
+        : e.cyclePhase === 'attack' ? 315 - closeKind
+        : 650 - closeKind; // retreat
+      const radial = clamp((d - target) / 170, -1.2, 1.15);
+      const tangDir = Math.sin(bt2 * 0.21 + (e.wob || 0)) > 0 ? 1 : -1;
+      const tang = (e.cyclePhase === 'attack' ? 0.75 : 0.5) * tangDir;
+      const rx = dx / d, ry = dy / d;
+      wantX = rx * radial + (-ry) * tang;
+      wantY = ry * radial + rx * tang;
+      const wl = Math.hypot(wantX, wantY) || 1; wantX /= wl; wantY /= wl;
+      if (d < 235 && e.cyclePhase !== 'attack') { wantX = -rx; wantY = -ry; } // hard back-off outside attack window
     }
     if (hasMutator('gravity') && !player.dead) { player.vx += Math.sin(run.t * 0.7) * 55 * dt; player.vy += Math.cos(run.t * 0.55) * 55 * dt; }
     // Strong positional separation: enemies cannot stack into a solid wall.
@@ -4352,7 +4381,7 @@ function renderMenuLeaderboard() {
   if (GlobalBoard.queue().length) GlobalBoard.processQueue().catch(() => {});
   const seq = ++menuLbSeq;
   const title = $('menu-lb-title'), note = $('menu-lb-note'), box = $('menu-lb-rows');
-  title.textContent = 'VOIDHERO LEADERBOARD';
+  title.textContent = 'BONK THE VOID LEADERBOARD';
   note.textContent = 'Top players worldwide — loading…';
   box.innerHTML = '<div class="menu-lb-empty">Loading global scores…</div>';
   GlobalBoard.fetchTop(false).then(data => {

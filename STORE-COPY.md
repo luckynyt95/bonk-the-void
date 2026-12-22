@@ -1,0 +1,57 @@
+# BONK THE VOID — store copy (paste-ready)
+
+## Title
+BONK THE VOID
+
+## Short description
+Endless pixel-art arena roguelike. Dodge the swarm, stack spells and
+power-ups, duel a boss every 2:30, and climb the global leaderboard.
+How long can you survive — and bonk — the void?
+
+## Long description
+BONK THE VOID is an endless arena survivor. You are one hero against a
+growing horde across 10 sectors that lap forever, harder every time.
+
+- 12 heroes to unlock, each with a unique power (Void Nova, Time
+  Dilation, Event Collapse and more) — the best cost up to 100,000 coins
+- 12 spells found in pickups and level-up cards, upgradeable to level 5
+  evolutions: Radial Barrage, Spiral Nova, Crossfire, Bullet Halo, Fireball Barrage...
+- 22 power-ups, 16 unlocked permanently in the shop
+- A boss duel every 2:30 — the arena seals, it's you vs the boss:
+  12 bosses: beam wardens, spiral queens, slam titans, mirror clones, teleporting and phase-shifting hunters
+- Void Resonance: kills charge a burst that slows time and doubles XP
+- 120 shiny costumes (hat, cape, armor, gloves, boots, aura, trail, pet) across Common to
+  Mythical rarities — Legendary pieces can't be bought, only earned
+  through near-impossible feats
+- Daily quests, achievements, chests and a daily seed run
+- Global leaderboard: one best score per player, worldwide
+
+Survive. Evolve. Bonk the void.
+
+## Controls
+- WASD / Arrow keys — move
+- Space — dash
+- E — hero power
+- P / Esc — pause
+- M — mute
+- Touch — virtual joystick, on-screen dash and power buttons
+- Weapons fire automatically; choose 1 of 3 upgrades on level-up
+
+## Tags
+roguelike, arena, survivor, pixel-art, action, endless, boss-fight,
+leaderboard, single-player, upgrades
+
+## Category
+Action / Roguelike
+
+## QA checklist (pre-upload)
+- [ ] Zip: index.html at root, relative paths, <50 MB, <1500 files
+- [ ] Loads in iframe, no login wall, resize/fullscreen OK
+- [ ] Keyboard + touch controls work; pause/mute work
+- [ ] SDK: init, loading start/finished, gameplay start/stop guarded
+- [ ] Ads only at natural breaks (run end / rewarded revive)
+- [ ] Leaderboard submits + fetches; offline shows cached board + retry
+- [ ] Covers 1920x1080 / 800x1200 / 800x800, title text only
+- [ ] Preview video 15-20s real gameplay, landscape + portrait
+- [ ] No copyrighted assets; soundtrack is original generative
+- [ ] PEGI 12 appropriate: fantasy violence, no gore

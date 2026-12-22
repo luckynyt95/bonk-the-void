@@ -1,4 +1,4 @@
-# VOIDHERO
+# BONK THE VOID
 
 Endless arena-survivor roguelike for web game portals. Weapons
 auto-fire; you position, collect XP gems, evolve your build, and survive
@@ -53,7 +53,7 @@ no red rectangles.
 ## Play locally
 
 Open `index.html` in any modern browser (works from `file://`), or open
-the single-file `VOIDHERO-play.html` playtest build, or serve the folder:
+the single-file `BONK-THE-VOID-play.html` playtest build, or serve the folder:
 `npx serve .` / `python3 -m http.server`.
 
 ## Controls
@@ -86,8 +86,8 @@ the single-file `VOIDHERO-play.html` playtest build, or serve the folder:
   THE LAST ECLIPSE (darkness arena), VORATH THE UNSEEN (teleport blink + fake-out charges), SABLE SERPENT (zigzag venom), ORBITAL WIDOW (orbit strafe) and PHASELESS SAINT (phase-shift immunity). Red telegraphs resolve into real
   damage zones — leave the marked area. Phase 3 enrages every boss.
 - **12 heroes** (not ships), each with a distinct sprite, stat
-  profile (SPD/ARM/DMG/MAG) and a unique **E-key power**: VESSEL, LANCER,
-  AEGIS, HELIOS, WRAITH, HORNET, PYRE, GLACIA, TEMPEST, UMBRA, ORACLE,
+  profile (SPD/ARM/DMG/MAG) and a unique **E-key power**: BONKER, LANCER,
+  AEGIS, HELIOS, WRAITH, BUZZKILL, PYRE, GLACIA, TEMPEST, UMBRA, ORACLE,
   ECLIPSE. Most are long-term unlocks: 5,000-100,000 coins or hard
   achievements (survival, boss kills, kill/sector milestones).
 - **22 power-ups**: Magnet Vacuum, Treasure Chest, Void Bomb, Full Heart,
@@ -129,9 +129,9 @@ the single-file `VOIDHERO-play.html` playtest build, or serve the folder:
 
 ## Packaging
 
-- `voidhero-crazygames.zip` — portal upload build (game files at zip root).
-- `voidhero-itch.zip` — itch.io HTML5 upload build.
-- `VOIDHERO-play.html` — single-file playtest (CrazyGames SDK stripped).
+- `bonk-the-void-crazygames.zip` — portal upload build (game files at zip root).
+- `bonk-the-void-itch.zip` — itch.io HTML5 upload build.
+- `BONK-THE-VOID-play.html` — single-file playtest (CrazyGames SDK stripped).
   Do not submit this file to portals.
 - PWA: `manifest.webmanifest` + `sw.js` + icons (offline app shell;
   service worker does not register inside portal iframes).
