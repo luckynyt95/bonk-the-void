@@ -461,7 +461,7 @@ const STEM_OF = {}; UPGRADES.forEach(u => { STEM_OF[u.id] = u.stem; });
 // ---------------- Power-up drops ----------------
 const POWERUPS = {
   vacuum:   { icon: '🧲', name: 'MAGNET!', color: '#22d3ee', w: 1.5, cost: 0, desc:'Every XP gem on the field flies to you' },
-  chest:    { icon: '▣', name: 'TREASURE CHEST!', color: '#ffd166', w: 0.07, cost: 0, desc:'Coins, healing and instant level-up' },
+  chest:    { icon: '▣', name: 'VOID CHEST!', color: '#ffd166', w: 0, cost: 0, rare: true, desc:'VERY RARE void spawn — open it for 10 card picks in a row' },
   bomb:     { icon: '●', name: 'VOID BOMB!', color: '#ff6b81', w: 0.9, cost: 0, desc:'Massive blast around you' },
   heart:    { icon: '♥', name: 'FULL HEART!', color: '#ff6b81', w: 0.95, cost: 0, desc:'Restore 55% HP' },
   overclock:{ icon: '»', name: 'OVERCLOCK!', color: '#2dd4bf', w: 0.9, cost: 0, desc:'+45% speed, +90% fire rate, 12s' },
@@ -1245,7 +1245,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && sta
 let state = 'menu'; // menu | playing | levelup | paused | dying | end
 let player, stats, enemies, bullets, ebullets, gems, particles, dmgNums, zaps, rings, powerups, telegraphs, bubbles, spellPickups, poisonClouds, lanceFx;
 let cam = { x: WORLD_W / 2, y: WORLD_H / 2 }, shake = 0, hitFlash = 0, globalT = 0, pulseT = 0;
-let run = null, pendingLevels = 0, currentCards = [], toastTimer = null, subtoastTimer = null;
+let run = null, pendingLevels = 0, chestCardsLeft = 0, currentCards = [], toastTimer = null, subtoastTimer = null;
 // Layered void scenery (generated once, tinted per tier at draw time)
 const farStars = Array.from({ length: 46 }, () => ({ x: Math.random() * W, y: Math.random() * H, r: Math.random() * 1.6 + 0.4, tw: Math.random() * TAU }));
 const stars = Array.from({ length: 520 }, () => ({ x: Math.random() * WORLD_W, y: Math.random() * WORLD_H, r: Math.random() * 2 + 0.5, tw: Math.random() * TAU }));
@@ -1314,9 +1314,9 @@ function startRun(daily) {
     waveCd: 52, pendingWave: null, waveCount: 0, mutator2: null, arena: null,
     overclockT: 0, tauntCd: 14, bossPhase: 0, submitted: false, rewards:{}, bonusCoins:0,
     meteorT:0, meteorCd:0, stormT:0, stormCd:0, ghostT:0, critT:0,
-    spells:{}, spellFx:[], heroSlowT:0, heroSlowF:1, latchT:0, spellDropCd: 26, haloT:0, haloLvl:0, haloAngle:0, dmgWindowT:0, dmgWindow:0, deathCause:null, lastHitSource:null, lastHitAt:-99,
+    spells:{}, spellFx:[], heroSlowT:0, heroSlowF:1, latchT:0, spellDropCd: 26, chestCd: rr(180, 360), chestsOpened: 0, haloT:0, haloLvl:0, haloAngle:0, dmgWindowT:0, dmgWindow:0, deathCause:null, lastHitSource:null, lastHitAt:-99,
   };
-  pendingLevels = 0; shake = 0; hitFlash = 0; pulseT = 0.35;
+  pendingLevels = 0; chestCardsLeft = 0; shake = 0; hitFlash = 0; pulseT = 0.35;
   cam.x = player.x; cam.y = player.y;
   meta.runs++; saveMeta();
   showOnly(null);
@@ -1578,13 +1578,22 @@ function director(dt) {
   }
   run.spellDropCd -= dt;
   if (run.spellDropCd <= 0) { run.spellDropCd = rr(34, 52); dropSpell(); }
+  // VOID CHEST: very rare world spawn (first at 3-6 min, then every 5-9 min).
+  // Timer pauses during a sealed boss duel so it never spawns unreachable.
+  if (!run.arena && !player.dead) {
+    run.chestCd -= dt;
+    if (run.chestCd <= 0) {
+      run.chestCd = rr(300, 540);
+      if (!powerups.some(p => p.type === 'chest')) spawnVoidChest();
+    }
+  }
 }
 function dropPowerup(x, y, forcedType) {
   let type = forcedType;
   if (!type) {
-    const types = Object.keys(POWERUPS).filter(id => powerUnlocked(id));
+    const types = Object.keys(POWERUPS).filter(id => id !== 'chest' && powerUnlocked(id)); // chest = dedicated very-rare spawn only
     const hurt = player.hp < stats.maxHp * 0.45;
-    const weight = t => POWERUPS[t].w * (hurt && t === 'heart' ? 3.2 : 1); // chests stay rare even when hurt
+    const weight = t => POWERUPS[t].w * (hurt && t === 'heart' ? 3.2 : 1);
     let total = 0; for (const t of types) total += weight(t);
     let roll = rand() * total; type = types[0];
     for (const t of types) { roll -= weight(t); if (roll <= 0) { type = t; break; } }
@@ -1596,6 +1605,17 @@ function dropPowerup(x, y, forcedType) {
     y: y !== undefined ? y : clamp(player.y + Math.sin(a) * d, 40, WORLD_H - 40),
     t: rr(0, TAU), life: 26,
   });
+}
+function spawnVoidChest(x, y) {
+  const a = rr(0, TAU), d = rr(520, 1150);
+  const cx = x !== undefined ? x : clamp(player.x + Math.cos(a) * d, 60, WORLD_W - 60);
+  const cy = y !== undefined ? y : clamp(player.y + Math.sin(a) * d, 60, WORLD_H - 60);
+  powerups.push({ type: 'chest', x: cx, y: cy, t: rr(0, TAU), life: 60 });
+  rings.push({ x: cx, y: cy, r: 12, maxR: 300, life: 0.9, color: '#ffd166' });
+  addParticles(cx, cy, '#ffd166', 46, 320, 0.8, 4);
+  toast('▣ A VOID CHEST HAS APPEARED ▣', '#ffd166');
+  subtoast('Very rare — open it for 10 card picks');
+  AudioSys.powerup();
 }
 function dropSpell(x, y, forced) {
   // Only spells that can still be learned/levelled ever drop — a maxed spell
@@ -2321,11 +2341,15 @@ function applyPowerup(p) {
       subtoast('♥ +' + Math.round(stats.maxHp * 0.55) + ' HP');
       break;
     case 'chest': {
-      const coins = Math.round((60 + player.level * 6 + run.tier * 20) * (1 + 0.15 * shopLvl('greed')));
-      addCoins(coins, 'chest');
-      player.hp = Math.min(stats.maxHp, player.hp + 25);
-      gainXp(player.xpNeed, true); // guaranteed level-up at any level
-      subtoast('▣ +' + coins + ' coins, +25 HP, LEVEL UP');
+      // VOID CHEST: exactly 10 card choices, one after another. Queued
+      // directly (bypasses the 3-card XP merge cap, which is for gems).
+      run.chestsOpened = (run.chestsOpened || 0) + 1;
+      pendingLevels += 10;
+      chestCardsLeft += 10;
+      subtoast('▣ 10 CARD PICKS — choose wisely');
+      rings.push({ x: player.x, y: player.y, r: 14, maxR: 560, life: 0.9, color: '#ffd166' });
+      addParticles(player.x, player.y, '#ffd166', 80, 420, 0.9, 4.5);
+      shake = Math.max(shake, 7);
       AudioSys.coin(); AudioSys.levelup();
       break;
     }
@@ -2755,7 +2779,7 @@ function hurtPlayer(raw, source, force, detail) {
   if (player.hp <= 0) {
     player.hp = 0; player.dead = true;
     run.deathCause = detail || DEATH_CAUSES[source] || DEATH_CAUSES.hit;
-    run.endTimer = 1.0; pendingLevels = 0; currentCards = [];
+    run.endTimer = 1.0; pendingLevels = 0; chestCardsLeft = 0; currentCards = [];
     if (particles.length > 220) particles.length = 220;
     if (dmgNums.length > 24) dmgNums.length = 24;
     addParticles(player.x, player.y, '#7ef0d4', 100, 340, 1.0, 4.5);
@@ -4997,7 +5021,10 @@ function drawPowerup(p) {
   ctx.strokeRect(-37, -37, 74, 74);
   if (def.rare) { ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 3; ctx.strokeRect(-44, -44, 88, 88);
     ctx.fillStyle = '#ffd166'; ctx.font = 'bold 13px monospace'; ctx.textAlign = 'center';
-    ctx.fillText('★ RARE ★', 0, -52); }
+    ctx.fillText(p.type === 'chest' ? '▣ VOID CHEST — 10 CARDS ▣' : '★ RARE ★', 0, -52); }
+  if (p.type === 'chest') { const pu = 50 + Math.sin(globalT * 4) * 7;
+    ctx.strokeStyle = 'rgba(255,209,102,0.75)'; ctx.lineWidth = 3;
+    ctx.strokeRect(-pu, -pu, pu * 2, pu * 2); }
   const spr = cachedSprite('icon:' + p.type, ICON_MAPS[p.type] || ICON_MAPS.chest,
     { K: '#14101f', A: def.color, W: '#ffffff', D: '#ffd166' }, false);
   ctx.imageSmoothingEnabled = false; ctx.drawImage(spr, -28, -28, 56, 56); // v14: bigger pickup
@@ -5572,7 +5599,7 @@ function cardDelta(u) {
 function openLevelUp() {
   if ((state !== 'playing' && state !== 'levelup') || !player || player.dead || pendingLevels <= 0) return;
   state = 'levelup';
-  const _lt=document.querySelector('.levelup-title'); if(_lt)_lt.textContent='LEVEL UP!'+(pendingLevels>1?'  ('+pendingLevels+' queued)':'');
+  const _lt=document.querySelector('.levelup-title'); if(_lt)_lt.textContent=chestCardsLeft>0?'▣ VOID CHEST — PICK '+(11-Math.min(10,chestCardsLeft))+' / 10':'LEVEL UP!'+(pendingLevels>1?'  ('+pendingLevels+' queued)':'');
   CG.gameplayStop();
   AudioSys.levelup();
   // Only upgrades that will actually change something: not max-stacked,
@@ -5637,6 +5664,7 @@ function chooseCard(i) {
   if (u.spell) { const sp = run.spells[u.spell];
     toast(SPELLS[u.spell].icon + ' ' + (sp && sp.lvl >= 5 ? SPELLS[u.spell].evo : u.name), SPELLS[u.spell].color); }
   run.upgradesTaken[u.id] = (run.upgradesTaken[u.id] || 0) + 1;
+  if (chestCardsLeft > 0) chestCardsLeft--;
   pendingLevels = Math.max(0, pendingLevels - 1);
   addParticles(player.x, player.y, '#ff6b81', 36, 250, 0.7, 4);
   rings.push({ x: player.x, y: player.y, r: 8, maxR: 130, life: 0.45, color: '#ff6b81' });
@@ -6008,7 +6036,7 @@ function renderShop() {
       item.innerHTML = '<div class="si-icon"><img class="px-icon shop-px" alt="" src="' + pixelIconUrl(id, def.color) + '"></div>' +
         '<div class="si-name">' + def.name.replace('!','') + '</div>' +
         '<div class="si-desc">' + def.desc + '</div>' +
-        '<div class="si-cost">' + (owned ? '✓ IN DROP POOL' : '🔒 ' + def.cost.toLocaleString() + ' coins') + '</div>';
+        '<div class="si-cost">' + (id === 'chest' ? '✓ VERY RARE IN THE VOID' : owned ? '✓ IN DROP POOL' : '🔒 ' + def.cost.toLocaleString() + ' coins') + '</div>';
       const btn = document.createElement('button');
       btn.textContent = owned ? 'Unlocked' : 'Unlock — 🪙 ' + def.cost.toLocaleString();
       btn.disabled = owned || meta.coins < def.cost;
@@ -6364,7 +6392,7 @@ function frame(ts) {
     else { run.endTimer -= dt; if (run.endTimer <= 0) finishRun(); }
   }
   if (player && player.dead && state === 'playing') { state = 'dying'; if (run && !(run.endTimer > 0)) run.endTimer = 0.4; }
-  if (state === 'levelup' && player && player.dead) { pendingLevels = 0; state = 'dying'; if (run) run.endTimer = 0.4; } else if (state === 'end' && particles.length) {
+  if (state === 'levelup' && player && player.dead) { pendingLevels = 0; chestCardsLeft = 0; state = 'dying'; if (run) run.endTimer = 0.4; } else if (state === 'end' && particles.length) {
     updateFx(dt);
   }
   AudioSys.updateMusic(dt, state === 'playing' ? 'playing' : state === 'menu' ? 'menu' : null);
@@ -6407,6 +6435,6 @@ window.__VOIDBORN_TEST__ = { startRun, update, get run(){return run;}, get playe
   setKeys(k){Object.assign(keys,k);}, chooseCard, get cards(){return currentCards;}, AudioSys,
   EVOLUTIONS, ACHIEVEMENTS, CHARACTERS, MUTATORS, POWERUPS, UPGRADES, FALLBACK_CARDS, drawCostumeItem, drawHeroPreview, GlobalBoard, render, spawnEnemy,
   get bullets(){return bullets;}, get spellFx(){return run.spellFx;}, updateSpellFx, updateEnemyAbilities, fireEnemyAbility, drawEnemyGear, get particles(){return particles;}, tryDash, useAbility,
-  applyPowerup, dropPowerup, openLevelUp, gainXp, get telegraphs(){return telegraphs;}, setState(v){state=v;},
+  applyPowerup, dropPowerup, spawnVoidChest, get powerups(){return powerups;}, get chestCardsLeft(){return chestCardsLeft;}, openLevelUp, gainXp, get telegraphs(){return telegraphs;}, setState(v){state=v;},
   identity, ensureIdentity, finalizeRun, computeScore, heroSprite, enemyPxSprite,   BOSSES, hurtPlayer, SPELLS, grantSpell, castSpell, dropSpell, get ebullets(){return ebullets;}, get spellPickups(){return spellPickups;},
   ENEMY_TYPES, ENEMY_MAPS, TIERS, tierDef, pickType, HERO_MAP, ICON_MAPS, tileSprite, VIEW_SCALE, pixelIconUrl, COSTUMES, COSTUME_SLOTS, RARITIES, LEGENDARY_FEATS, legendaryProgress, evaluateLegendary, buyCostume, equipCostume, equippedCostume, renderCostumes, openCostumes, get meta(){return meta;}, get pendingLevels(){return pendingLevels;}, finishRun, powerUnlocked, evaluateAchievements, renderAchievements, achProgress, ACH_CATEGORIES, clonePos, downloadScoreCard, challengeLink, copyChallenge, ensureQuests, questDef, claimLoginStreak, addCoins, PIXEL_W, PIXEL_H };
