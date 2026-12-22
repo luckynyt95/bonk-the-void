@@ -1333,7 +1333,7 @@ function startRun(daily) {
     tier: 1, daily: !!daily, revived: false, finalized: false, endTimer: -1,
     upgradesTaken: {}, hintShown: true,
     resonance: 0, resonanceIdle: 0, burstT: 0, resCooldown: 0, slowT: 0, mutator:null, mutatorT:0, rainCd:2, goblin:null, shrine:null, evolved:{}, character: meta.character||'vessel', overdrive: !!meta.overdrive,
-    shieldT: 0, freezeT: 0, vacuumT: 0, powerCd: 11, doubleT: 0,
+    shieldT: 0, freezeT: 0, vacuumT: 0, powerCd: 7, doubleT: 0,
     cloneT: 0, cloneCd: 0, cloneCount: 0, crownT: 0, crownCd: 0, requiemT: 0, phoenix: false, anthemT: 0, cathedralT: 0, gemT: 0, dawnT: 0, gravityT: 0, gravityX: 0, gravityY: 0, flashT: 0,
     cloakT: 0, dilationT: 0, dronesT: 0, droneCd: 0, solarT: 0, solarA: 0, flareT: 0, flareA: 0, auraCd: 0, contactCd: 0,
     waveCd: 52, pendingWave: null, waveCount: 0, mutator2: null, arena: null,
@@ -1418,7 +1418,7 @@ function spawnEnemy(type, x, y, opts) {
     xp: Math.round(d.xp * (1 + (run.tier - 1) * 0.05)), // bigger/dangerous + later sectors drop much more XP
     color: opts.color || d.color,
     name: opts.name || null, icon: opts.icon || null, shield: (d.shield||0) * bigScale, maxShield:(d.shield||0)*bigScale, dashCd: rr(1.5,3), dashT:0, summonCd: rr(3,5),
-    flash: 0, touchCd: 0, shootCd: rr(1.2, 2.6), orbitCd: 0, wob: rr(0, TAU), atkCd: rr(2.5, 5), chargeT: 0, chargeX: 0, chargeY: 0, laserT: 0, laserWarnT: 0, laserA: 0, stunT: 0,
+    flash: 0, kbx: 0, kby: 0, touchCd: 0, shootCd: rr(1.2, 2.6), orbitCd: 0, wob: rr(0, TAU), atkCd: rr(2.5, 5), chargeT: 0, chargeX: 0, chargeY: 0, laserT: 0, laserWarnT: 0, laserA: 0, stunT: 0,
     phaseT: 0, dead: false, spiralA: rr(0, TAU), beamCd: 0, mirrorCd: 4, zoneCd: 3, enrageAnnounced: false,
     abCd: rr(2.8, 6.5), abWarn: 0, abBoostT: 0, encircleT: 0,
   };
@@ -1598,7 +1598,7 @@ function director(dt) {
   // Power-up drops
   run.powerCd -= dt;
   if (run.powerCd <= 0) {
-    run.powerCd = rr(20, 30); // fewer, stronger drops
+    run.powerCd = rr(12, 18); // normal power-ups float in the void often; instant card ones are rare
     dropPowerup();
   }
   run.spellDropCd -= dt;
@@ -1623,12 +1623,12 @@ function dropPowerup(x, y, forcedType) {
     let roll = rand() * total; type = types[0];
     for (const t of types) { roll -= weight(t); if (roll <= 0) { type = t; break; } }
   }
-  const a = rr(0, TAU), d = rr(320, 980);
+  const a = rr(0, TAU), d = rr(240, 720); // close enough to spot floating in the void
   powerups.push({
     type,
     x: x !== undefined ? x : clamp(player.x + Math.cos(a) * d, 40, WORLD_W - 40),
     y: y !== undefined ? y : clamp(player.y + Math.sin(a) * d, 40, WORLD_H - 40),
-    t: rr(0, TAU), life: 26,
+    t: rr(0, TAU), life: 45, // floats in the void long enough to go grab it
   });
 }
 function spawnVoidChest(x, y) {
@@ -2349,8 +2349,12 @@ function damageEnemy(e, dmg, kx, ky, opts) {
   if (e.type === 'boss' && !(opts && opts.bypassBossCap)) final = Math.min(final, e.maxHp * 0.03 + 40); // anti-melt
   if (e.shield > 0) { const absorbed = Math.min(e.shield, final); e.shield -= absorbed; final -= absorbed; if (e.shield<=0) rings.push({x:e.x,y:e.y,r:e.r,maxR:e.r*2.2,life:0.35,color:'#2dd4bf'}); }
   e.hp -= final; e.flash = 0.09; e.stunT = Math.max(e.stunT || 0, 0.28);
+  // Knockback lives in its own velocity: enemy steering lerps vx/vy back to
+  // chase speed every frame and used to erase bullet knockback (~18px, invisible).
   const kbMul = (e.type === 'phalanx' ? 0.12 : e.type === 'boss' ? 0.25 : 1) * (stats.knockback || 1);
-  e.vx += (kx || 0) * kbMul; e.vy += (ky || 0) * kbMul;
+  e.kbx = (e.kbx || 0) + (kx || 0) * kbMul; e.kby = (e.kby || 0) + (ky || 0) * kbMul;
+  const kbSp = Math.hypot(e.kbx, e.kby), KB_CAP = 1900;
+  if (kbSp > KB_CAP) { e.kbx *= KB_CAP / kbSp; e.kby *= KB_CAP / kbSp; }
   addDmgNum(e.x, e.y - e.r, final, crit);
   addParticles(e.x, e.y, e.color, crit ? 8 : 3, 170, 0.35, 3.2);
   if (crit && rings.length < 60) rings.push({ x: e.x, y: e.y, r: 4, maxR: e.r * 1.5, life: 0.22, color: '#ff6b81' });
@@ -2980,11 +2984,12 @@ function update(dt) {
       if (dist2(b.x, b.y, e.x, e.y) < rr2 * rr2) {
         b.hit.push(e.id);
         const ka = Math.atan2(b.vy, b.vx);
-        damageEnemy(e, b.dmg, Math.cos(ka) * (b.mega ? 150 : 60), Math.sin(ka) * (b.mega ? 150 : 60));
+        damageEnemy(e, b.dmg, Math.cos(ka) * (b.mega ? 460 : 230), Math.sin(ka) * (b.mega ? 460 : 230));
         if (b.splash) { rings.push({ x: b.x, y: b.y, r: 8, maxR: b.splash, life: 0.35, color: '#fb923c' });
           addParticles(b.x, b.y, '#fb923c', 18, 300, 0.45, 4);
-          for (const o of enemies) if (!o.dead && o !== e && dist2(o.x, o.y, b.x, b.y) < (b.splash + o.r) ** 2)
-            damageEnemy(o, b.dmg * 0.55, 0, 0); }
+          for (const o of enemies) if (!o.dead && o !== e && dist2(o.x, o.y, b.x, b.y) < (b.splash + o.r) ** 2) {
+            const sa = Math.atan2(o.y - b.y, o.x - b.x);
+            damageEnemy(o, b.dmg * 0.55, Math.cos(sa) * 200, Math.sin(sa) * 200); } }
         if (rings.length < 40) rings.push({ x: b.x, y: b.y, r: 3, maxR: b.mega ? 44 : 22, life: 0.2, color: b.mega ? '#c084fc' : '#ffd166' });
         if (b.pierce > 0) b.pierce--; else b.life = 0;
       }
@@ -3378,8 +3383,11 @@ function update(dt) {
       e.vy += (wantY * e.speed * abF - e.vy) * Math.min(1, enemyDt * steer);
     }
     const frostF = e.frostT > 0 ? 0.55 : 1; e.frostT = Math.max(0, (e.frostT || 0) - enemyDt);
-    e.x = clamp(e.x + e.vx * enemyDt * frostF, 16, WORLD_W - 16);
-    e.y = clamp(e.y + e.vy * enemyDt * frostF, 16, WORLD_H - 16);
+    e.x = clamp(e.x + (e.vx + (e.kbx || 0)) * enemyDt * frostF, 16, WORLD_W - 16);
+    e.y = clamp(e.y + (e.vy + (e.kby || 0)) * enemyDt * frostF, 16, WORLD_H - 16);
+    const kbDecay = Math.exp(-5.5 * enemyDt); // ~1/5.5s of travel: bullet ~42px, BONK ~260px
+    e.kbx = (e.kbx || 0) * kbDecay; e.kby = (e.kby || 0) * kbDecay;
+    if (Math.abs(e.kbx) < 4) e.kbx = 0; if (Math.abs(e.kby) < 4) e.kby = 0;
     // Soft hero collision: enemy is pushed out, hero is never pinned.
     {
       const hx = e.x - player.x, hy = e.y - player.y;
@@ -4795,6 +4803,8 @@ function drawPowerup(p) {
   const spr = cachedSprite('icon:' + p.type, ICON_MAPS[p.type] || ICON_MAPS.chest,
     { K: '#14101f', A: def.color, W: '#ffffff', D: '#ffd166' }, false);
   ctx.imageSmoothingEnabled = false; ctx.drawImage(spr, -28, -28, 56, 56); // v14: bigger pickup
+  if (p.type !== 'chest') { ctx.fillStyle = def.color; ctx.font = 'bold 12px monospace';
+    ctx.textAlign = 'center'; ctx.fillText(def.name.replace(/!$/, ''), 0, 54); }
   ctx.restore();
 }
 function drawEdgeIndicators(cx, cy) {
@@ -5404,21 +5414,25 @@ function openLevelUp() {
         : def.desc + ' (auto-casts, ' + def.cd + 's cooldown)',
       apply: () => grantSpell(id, true) });
   }
-  // Power-ups can appear in level cards too (unlocked ones, instant effect).
-  for (const id of Object.keys(POWERUPS)) {
-    if (id === 'chest' || !powerUnlocked(id)) continue;
-    const def = POWERUPS[id];
-    pool.push({ id: 'power:' + id, power: id, icon: def.icon, rare: true,
-      name: def.name.replace(/!$/, ''), desc: def.desc + ' — activates instantly',
-      apply: () => applyPowerup({ type: id, x: player.x, y: player.y }) });
+  // Instant power-up cards are RARE: most level-ups are normal upgrades/spells.
+  // Power-ups mainly float in the void as world pickups. Only ~1 in 3 level-ups
+  // even offers one instant card, and never more than one of the three.
+  if (rand() < 0.35) {
+    const ids = Object.keys(POWERUPS).filter(id => id !== 'chest' && powerUnlocked(id));
+    if (ids.length) {
+      const id = ids[Math.floor(rand() * ids.length)], def = POWERUPS[id];
+      pool.push({ id: 'power:' + id, power: id, icon: def.icon, rare: true,
+        name: def.name.replace(/!$/, ''), desc: def.desc + ' — activates instantly',
+        apply: () => applyPowerup({ type: id, x: player.x, y: player.y }) });
+    }
   }
   for (const fb of FALLBACK_CARDS) if (pool.length < 3) pool.push(fb);
   currentCards = [];
   while (currentCards.length < 3 && pool.length) {
     let total = 0;
-    for (const u of pool) total += u.power ? 0.32 : u.rare ? 0.55 : 1;
+    for (const u of pool) total += u.power ? 0.8 : u.rare ? 0.55 : 1;
     let roll = rand() * total, idx = 0;
-    for (let i = 0; i < pool.length; i++) { roll -= pool[i].power ? 0.32 : pool[i].rare ? 0.55 : 1; if (roll <= 0) { idx = i; break; } }
+    for (let i = 0; i < pool.length; i++) { roll -= pool[i].power ? 0.8 : pool[i].rare ? 0.55 : 1; if (roll <= 0) { idx = i; break; } }
     currentCards.push(pool.splice(idx, 1)[0]);
   }
   const box = $('cards');
