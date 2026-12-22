@@ -1,6 +1,6 @@
 /* BONK THE VOID service worker — cache-first app shell, offline play.
    Bump CACHE_VERSION on every release so old shells are purged. */
-const CACHE_VERSION = 'bonk-the-void-v1';
+const CACHE_VERSION = 'bonk-the-void-v2';
 const APP_SHELL = [
   './',
   './index.html',
@@ -38,19 +38,18 @@ self.addEventListener('fetch', (event) => {
      they must hit the network live, and fail cleanly when offline. */
   if (url.origin !== self.location.origin) return;
 
+  /* Network-first for the app shell so a new deploy (HTML/JS/CSS) is
+     never masked by a stale cached shell; cache is the offline fallback. */
   event.respondWith(
-    caches.match(request, { ignoreSearch: true }).then((cached) => {
-      const network = fetch(request)
-        .then((response) => {
-          if (response && response.ok) {
-            const copy = response.clone();
-            caches.open(CACHE_VERSION).then((cache) => cache.put(request, copy));
-          }
-          return response;
-        })
-        .catch(() => cached || caches.match('./index.html'));
-      /* Cache-first for instant/offline start; network refreshes in background. */
-      return cached || network;
-    })
+    fetch(request)
+      .then((response) => {
+        if (response && response.ok) {
+          const copy = response.clone();
+          caches.open(CACHE_VERSION).then((cache) => cache.put(request, copy));
+        }
+        return response;
+      })
+      .catch(() => caches.match(request, { ignoreSearch: true })
+        .then((cached) => cached || caches.match('./index.html')))
   );
 });

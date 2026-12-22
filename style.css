@@ -538,3 +538,20 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 .spell-body b{font-size:13.5px;letter-spacing:.5px;color:#f3efff}
 .spell-body span{font-size:12px;color:#b9b3d9;line-height:1.45}
 .spell-body em{font-style:normal;font-size:11px;font-weight:bold;color:var(--sc,#a78bfa)}
+
+/* Menu click fix: overlays above HUD/canvas, spells panel on top,
+   menu panel scrolls instead of clipping its buttons off-stage. */
+.overlay { z-index: 20; }
+#spells { z-index: 40; }
+.menu-overlay { overflow-y: auto; }
+.menu-panel { position: relative; z-index: 2; overflow-y: auto; min-height: 0; }
+.secondary-row .big-btn { position: relative; z-index: 5; pointer-events: auto; }
+#btn-spells { position: relative; z-index: 6; pointer-events: auto; }
+@media (max-height: 700px) {
+  #quest-line { display: none; }
+  .hero-preview { width: 40px; height: 30px; }
+  .secondary-row .big-btn { padding: 6px; }
+}
+@media (max-height: 620px) {
+  #hero-detail, #menu-meta, #volume-row { display: none; }
+}
