@@ -38,9 +38,11 @@ WebAudio (original chiptune-metal). Total game size well under 1 MB.
 - Upgrade families add layers to the soundtrack; boss fights switch to a
   darker double-kick variant.
 - **10 named sectors** (new every 2:00, mutators, combos from sector 6,
-  endless laps beyond 10): Obsidian Reach → Teal Abyss → Violet Deep →
-  Ember Crown → Shattered Halo → Crimson Eclipse → Abyssal Choir →
-  Gilded Ruin → Event Horizon → Eternal Void.
+  endless laps beyond 10): Obsidian Reach → Dawn Halo → Violet Deep →
+  Gilded Ruin → Teal Shallows → Crimson Eclipse → Abyssal Choir →
+  Ember Crown → Event Horizon → Eternal Void. Sectors 2 (Dawn Halo, aurora)
+  and 4 (Gilded Ruin) are the shiny cute-but-lethal showcase sectors: far
+  fewer enemies, each far more dangerous.
 
 ## Spells
 
@@ -99,13 +101,13 @@ the single-file `BONK-THE-VOID-play.html` playtest build, or serve the folder:
   Mirror Legion, Solar Anthem, Thunder Cathedral, Gem Tempest, Dawnward Aegis,
   Heart of Static) with tiny drop weight and 20,000-35,000 coin shop unlocks.
 - **Sector rosters:** each of the 10 sectors has a theme and signature enemy roster
-  (e.g. bright Teal Shallows = shooters/worms/healers, Dawn Halo = phalanx/wardens/snipers,
-  Gilded Ruin = tanks/phalanx/burrowers); sectors 2/5/8 are lighter/brighter, with enemy
+  (e.g. Dawn Halo = phalanx/wardens/snipers, Gilded Ruin = tanks/phalanx/burrowers,
+  bright Teal Shallows = shooters/worms/healers); sectors 2/4/5 are lighter/brighter, with enemy
   rim/shadow contrast kept. Enemy role colours stay consistent across sectors.
 - **100 achievements** across Survival, Kills, Bosses, Sectors, Mastery, Collection,
   Wealth and Legends, each with progress, coin reward and unlock toast; the menu list
   scrolls and filters by search/category/status. Past lifetime progress counts.
-- Dash is long and damaging with i-frames; clones orbit where they are drawn and
+- Dash is a snappy 0.35s fixed-direction burst, damaging with i-frames; clones orbit where they are drawn and
   visibly auto-fire violet bolts. Level cards are arched/shield/crystal shaped by rarity.
 - **Share hooks:** downloadable score-card image, challenge-a-friend seeded link
   (`?seed=N` — same run), prominent daily seed, near-rank taunt on the end screen.

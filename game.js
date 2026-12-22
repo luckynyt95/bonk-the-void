@@ -8,7 +8,7 @@ const WORLD_W = 6400, WORLD_H = 4600;      // vast endless void arena
 const VIEW_SCALE = 0.47;                   // v15: zoom in just a little from v14 0.423
 const TIER_TIME = 120;                     // tier up every 2:00
 const BOSS_EVERY = 120;                    // named boss every 2:00 (first at 1:30)
-const DASH_TIME = 2.0;                     // dash effect window: 2 seconds, steerable
+const DASH_TIME = 0.35;                    // snappy fixed-direction dash burst
 const $ = id => document.getElementById(id);
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const dist2 = (ax, ay, bx, by) => { const dx = ax - bx, dy = ay - by; return dx * dx + dy * dy; };
@@ -47,13 +47,13 @@ function hashStr(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h
 // root = bass root Hz, bpm = tempo, scale = semitone offsets (viby minor/penta)
 const TIERS = [
   { name: 'Obsidian Reach', theme: 'First horde — chasers, speeders, dashers', roster: ['chaser','speeder','dasher'], ground: 'grass', bg: '#05070f', bg2: '#0d1530', accent: '#2dd4bf', accent2: '#d4af37', nebula: ['#0f766e', '#5b21b6', '#1d4ed8', '#b45309'], bpm: 140, root: 73.42, scale: [0, 3, 5, 7, 10, 12, 15] , music:{lead:'square',bass:'triangle',pad:'triangle',hook:0,prog:0,hat:1,leadVol:1}},
-  { name: 'Teal Shallows', theme: 'Bright shallows — shooters, worms, healers', roster: ['shooter','worm','healer'], light: true, tint: 'rgba(45,212,191,0.30)', ground: 'stone', bg: '#155e63', bg2: '#2a9d8f', accent: '#2dd4bf', accent2: '#e7c873', nebula: ['#0d9488', '#155e75', '#6d28d9', '#92400e'], bpm: 144, root: 65.41, scale: [0, 3, 5, 7, 10, 12, 15] , music:{lead:'sine',bass:'sine',pad:'sine',hook:2,prog:1,hat:0.6,leadVol:1.5}},
+  { name: 'Dawn Halo', theme: '✨ Aurora cathedral — few, cute, lethal', roster: ['phalanx','warden','sniper'], light: true, showcase: 'aurora', tint: 'rgba(186,230,253,0.34)', ground: 'ice', bg: '#7fb6d9', bg2: '#cfe9f7', accent: '#7dd3fc', accent2: '#d4af37', nebula: ['#0369a1', '#6d28d9', '#0f766e', '#92400e'], bpm: 144, root: 77.78, scale: [0, 3, 5, 7, 10, 12, 15] , music:{lead:'triangle',bass:'triangle',pad:'sine',hook:2,prog:1,hat:0.5,leadVol:1.4}},
   { name: 'Violet Deep', theme: 'Mirror dark — wraiths, summoners, splitters', roster: ['wraith','summoner','splitter'], ground: 'void', bg: '#0a0618', bg2: '#1e1145', accent: '#a78bfa', accent2: '#d4af37', nebula: ['#6d28d9', '#0f766e', '#312e81', '#b45309'], bpm: 148, root: 82.41, scale: [0, 2, 5, 7, 9, 12, 14] , music:{lead:'sawtooth',bass:'sine',pad:'triangle',hook:1,prog:2,hat:0.8,leadVol:0.55}},
-  { name: 'Ember Crown', theme: 'Bomb beetles and tanks on lava', roster: ['beetle','tank','dasher'], ground: 'lava', bg: '#120806', bg2: '#2b1408', accent: '#e7c873', accent2: '#2dd4bf', nebula: ['#b45309', '#7f1d1d', '#5b21b6', '#0f766e'], bpm: 152, root: 87.31, scale: [0, 2, 4, 7, 9, 12, 14] , music:{lead:'square',bass:'sawtooth',pad:'sawtooth',hook:3,prog:0,hat:1.2,leadVol:0.9}},
-  { name: 'Dawn Halo', theme: '✨ Aurora cathedral — few, cute, lethal', roster: ['phalanx','warden','sniper'], light: true, showcase: 'aurora', tint: 'rgba(186,230,253,0.34)', ground: 'ice', bg: '#7fb6d9', bg2: '#cfe9f7', accent: '#7dd3fc', accent2: '#d4af37', nebula: ['#0369a1', '#6d28d9', '#0f766e', '#92400e'], bpm: 156, root: 77.78, scale: [0, 3, 5, 7, 10, 12, 15] , music:{lead:'triangle',bass:'triangle',pad:'sine',hook:2,prog:1,hat:0.5,leadVol:1.4}},
+  { name: 'Gilded Ruin', theme: '✨ Gilded temple — few, cute, lethal', roster: ['tank','phalanx','burrower'], light: true, showcase: 'gilded', tint: 'rgba(251,191,36,0.30)', ground: 'stone', bg: '#8a6d3b', bg2: '#d9b878', accent: '#e7c873', accent2: '#2dd4bf', nebula: ['#b45309', '#713f12', '#5b21b6', '#115e59'], bpm: 152, root: 92.50, scale: [0, 2, 4, 7, 9, 12, 14] , music:{lead:'triangle',bass:'square',pad:'triangle',hook:3,prog:1,hat:0.9,leadVol:1.2}},
+  { name: 'Teal Shallows', theme: 'Bright shallows — shooters, worms, healers', roster: ['shooter','worm','healer'], light: true, tint: 'rgba(45,212,191,0.30)', ground: 'stone', bg: '#155e63', bg2: '#2a9d8f', accent: '#2dd4bf', accent2: '#e7c873', nebula: ['#0d9488', '#155e75', '#6d28d9', '#92400e'], bpm: 156, root: 65.41, scale: [0, 3, 5, 7, 10, 12, 15] , music:{lead:'sine',bass:'sine',pad:'sine',hook:2,prog:1,hat:0.6,leadVol:1.5}},
   { name: 'Crimson Eclipse', theme: 'Fast red horde — dashers, beetles, splitters', roster: ['dasher','beetle','splitter'], ground: 'lava', bg: '#140408', bg2: '#330a16', accent: '#fb7185', accent2: '#e7c873', nebula: ['#9f1239', '#5b21b6', '#7f1d1d', '#0f766e'], bpm: 160, root: 69.30, scale: [0, 2, 5, 7, 9, 12, 14] , music:{lead:'sawtooth',bass:'square',pad:'sawtooth',hook:1,prog:2,hat:1.4,leadVol:0.5}},
   { name: 'Abyssal Choir', theme: 'Summoners guarded by healers and shooters', roster: ['summoner','healer','shooter'], ground: 'void', bg: '#040d12', bg2: '#0a2436', accent: '#22d3ee', accent2: '#a78bfa', nebula: ['#155e75', '#4c1d95', '#0d9488', '#7f1d1d'], bpm: 164, root: 61.74, scale: [0, 3, 5, 7, 10, 12, 15] , music:{lead:'sine',bass:'sine',pad:'triangle',hook:0,prog:2,hat:0.4,leadVol:1.6}},
-  { name: 'Gilded Ruin', theme: '✨ Gilded temple — few, cute, lethal', roster: ['tank','phalanx','burrower'], light: true, showcase: 'gilded', tint: 'rgba(251,191,36,0.30)', ground: 'stone', bg: '#8a6d3b', bg2: '#d9b878', accent: '#e7c873', accent2: '#2dd4bf', nebula: ['#b45309', '#713f12', '#5b21b6', '#115e59'], bpm: 168, root: 92.50, scale: [0, 2, 4, 7, 9, 12, 14] , music:{lead:'triangle',bass:'square',pad:'triangle',hook:3,prog:1,hat:0.9,leadVol:1.2}},
+  { name: 'Ember Crown', theme: 'Bomb beetles and tanks on lava', roster: ['beetle','tank','dasher'], ground: 'lava', bg: '#120806', bg2: '#2b1408', accent: '#e7c873', accent2: '#2dd4bf', nebula: ['#b45309', '#7f1d1d', '#5b21b6', '#0f766e'], bpm: 168, root: 87.31, scale: [0, 2, 4, 7, 9, 12, 14] , music:{lead:'square',bass:'sawtooth',pad:'sawtooth',hook:3,prog:0,hat:1.2,leadVol:0.9}},
   { name: 'Event Horizon', theme: 'Blink and snipe — wraiths, snipers, summoners', roster: ['wraith','sniper','summoner'], ground: 'void', bg: '#030308', bg2: '#0d0d2b', accent: '#c084fc', accent2: '#fb7185', nebula: ['#4c1d95', '#9f1239', '#164e63', '#92400e'], bpm: 172, root: 58.27, scale: [0, 3, 5, 7, 10, 12, 15] , music:{lead:'square',bass:'sine',pad:'sawtooth',hook:1,prog:2,hat:1.1,leadVol:0.8}},
   { name: 'Eternal Void', theme: 'Every special at once', roster: ['dasher','wraith','beetle','sniper','burrower','healer'], ground: 'grass', bg: '#02030a', bg2: '#101736', accent: '#e7c873', accent2: '#a78bfa', nebula: ['#0f766e', '#6d28d9', '#b45309', '#1e3a8a'], bpm: 176, root: 98.00, scale: [0, 3, 5, 7, 10, 12, 15] , music:{lead:'sawtooth',bass:'sawtooth',pad:'triangle',hook:3,prog:0,hat:1.5,leadVol:0.55}},
 ];
@@ -1896,12 +1896,11 @@ function tryDash() {
   if (l < 0.1) { dx = Math.cos(player.angle); dy = Math.sin(player.angle); }
   else { dx /= l; dy /= l; }
   player.dashX = dx; player.dashY = dy;
-  // 2s dash window. Balanced speed: strong burst tapering to a glide
-  // (see movement), steerable with input, cooldown outlasts the dash so
-  // it cannot chain forever: 2s dash + ~1.2s recovery (Lancer faster).
-  player.dashT = DASH_TIME; player.dashCd = run.character === 'lancer' ? 2.7 : 3.2; player.dashHit = new Set();
+  // Usual dash: one fast fixed-direction burst (0.35s, ~430px), powerful
+  // shred + i-frames, short cooldown (Lancer faster). No steering.
+  player.dashT = DASH_TIME; player.dashCd = run.character === 'lancer' ? 1.0 : 1.6; player.dashHit = new Set();
   player.hurtCd = Math.max(player.hurtCd, 0.45); // i-frames through the dash
-  player.vx = dx * 920; player.vy = dy * 920;
+  player.vx = dx * 1450; player.vy = dy * 1450;
   AudioSys.dash();
   addParticles(player.x, player.y, heroOf(run.character).trail, 30, 340, 0.5, 4.2); shake = Math.max(shake, 3);
   rings.push({ x: player.x, y: player.y, r: 6, maxR: 110, life: 0.35, color: heroOf(run.character).trail });
@@ -2337,16 +2336,9 @@ function update(dt) {
   const moveSpeed = stats.speed * (run.cloakT > 0 ? 1.6 : 1) * (run.overclockT > 0 ? 1.45 : 1) * (run.ghostT > 0 ? 1.3 : 1);
   if (!isFinite(player.vx + player.vy)) { player.vx = 0; player.vy = 0; }
   if (player.dashT > 0) {
-    // Steerable 2s dash: direction bends toward input, speed tapers
-    // 920 -> 500 over the window (avg ~710, ~1.4k px if held straight).
-    if (ml > 0.3) {
-      const k = Math.min(1, dt * 3.2);
-      player.dashX += (mx - player.dashX) * k;
-      player.dashY += (my - player.dashY) * k;
-      const dl = Math.hypot(player.dashX, player.dashY) || 1;
-      player.dashX /= dl; player.dashY /= dl;
-    }
-    const dashSpeed = 500 + 420 * (player.dashT / DASH_TIME);
+    // Fixed-direction burst: speed eases 1450 -> 950 over 0.35s, then
+    // normal movement resumes. Direction never bends mid-dash.
+    const dashSpeed = 950 + 500 * (player.dashT / DASH_TIME);
     player.vx = player.dashX * dashSpeed; player.vy = player.dashY * dashSpeed;
     if (Math.random() < 0.55) addParticles(player.x, player.y, heroOf(run.character).trail, 2, 120, 0.4, 3.6);
   }
@@ -2369,7 +2361,7 @@ function update(dt) {
       if (e.dead || player.dashHit.has(e.id)) continue;
       if (dist2(player.x, player.y, e.x, e.y) < (e.r + 72) * (e.r + 72)) {
         player.dashHit.add(e.id);
-        damageEnemy(e, effDmg() * 1.25 + 16, player.dashX * 520, player.dashY * 520);
+        damageEnemy(e, effDmg() * 1.6 + 16, player.dashX * 620, player.dashY * 620);
       }
     }
   }
@@ -4777,7 +4769,7 @@ function updateHud(force) {
       : 'E — ' + hero.power + ' READY';
     if (ab) ab.classList.toggle('ready', player.abilityCd <= 0);
     const db = $('dash-line');
-    if (db) db.textContent = player.dashT > 0 ? 'DASHING ' + player.dashT.toFixed(1) + 's' : player.dashCd > 0 ? 'Dash ' + player.dashCd.toFixed(1) + 's' : 'Space — Dash READY';
+    if (db) db.textContent = player.dashT > 0 ? 'DASH!' : player.dashCd > 0 ? 'Dash ' + player.dashCd.toFixed(1) + 's' : 'Space — Dash READY';
   }
   hudSet('timer','textContent', fmtTime(run.t));
   const def = tierDef(run.t);
