@@ -2610,10 +2610,10 @@ function update(dt) {
           else if (roll < 0.8) telegraphs.push({ kind: 'summon', x: e.x, y: e.y, r: 110, t: 0.8, max: 0.8, boss: true, color: '#059669' });
           else slamAt(player.x, player.y, 200, 0.95);
         } else if (kind === 'blink') {
-          if (roll < 0.45) { // fake-out: telegraph one way, charge another
-            const real = Math.atan2(dy, dx), fake = real + (rand() < 0.5 ? 0.85 : -0.85);
-            telegraphs.push({ kind: 'chargepath', x: e.x, y: e.y, angle: fake, len: 760, w: 70, t: 0.55, max: 0.55, color: '#22d3ee' });
-            e.chargeT = 0.55; e.chargeX = Math.cos(real); e.chargeY = Math.sin(real);
+          if (roll < 0.45) { // honest telegraph: shown path is the real charge path
+            const real = Math.atan2(dy, dx);
+            telegraphs.push({ kind: 'chargepath', x: e.x, y: e.y, angle: real, len: 760, w: 70, t: 0.75, max: 0.75, color: '#22d3ee' });
+            e.chargeT = 0.75; e.chargeX = Math.cos(real); e.chargeY = Math.sin(real);
           } else if (roll < 0.75) { slamAt(player.x, player.y, 175, 0.8); slamAt(player.x + rr(-340,340), player.y + rr(-240,240), 145, 1.0); }
           else { e.laserWarnT = 0.8; e.laserA = Math.atan2(dy, dx); AudioSys.horn(); }
         } else if (kind === 'zigzag') {
@@ -2665,58 +2665,58 @@ function update(dt) {
     if (e.type === 'goblin') { wantX = -wantX; wantY = -wantY; }
     if (e.type === 'boss' && !stunned) {
       const bk = e.kind || 'beam', bt = e.phaseT || 0;
-      // v17 confusing movement: every boss feints/dashes/teleports on a timer
-      e.moveCd = (e.moveCd ?? rr(1.6, 2.6)) - enemyDt;
-      if (e.moveCd <= 0 && !player.dead && e.chargeT <= 0) {
+      // v17.1 toned-down movement: bosses reposition rarely, with a readable
+      // 0.5s windup telegraph first. Difficulty stays in attacks/base speed.
+      e.moveCd = (e.moveCd ?? rr(3.5, 5.0)) - enemyDt;
+      if (e.moveWarnT > 0) { e.moveWarnT -= enemyDt; e.vx *= 0.86; e.vy *= 0.86; }
+      else if (e.moveCd <= 0 && !player.dead && e.chargeT <= 0) {
+        e.moveWarnT = 0.5; e.moveSide = rand() < 0.5 ? -1 : 1;
+        const warnA = Math.atan2(dy, dx) + (['beam','charger','gravity','orbit'].includes(bk) ? e.moveSide * Math.PI / 2 : 0);
+        telegraphs.push({ kind: 'chargepath', x: e.x, y: e.y, angle: warnA, len: 280, w: e.r * 1.3, t: 0.5, max: 0.5, color: e.color });
+        rings.push({ x: e.x, y: e.y, r: 10, maxR: e.r * 2.4, life: 0.5, color: e.color });
+      }
+      if (e.moveWarnT !== undefined && e.moveWarnT <= 0 && e.moveCd <= 0 && !player.dead && e.chargeT <= 0) {
         const enr = e.hp < e.maxHp * 0.35;
-        e.moveCd = enr ? rr(1.3, 2.1) : rr(2.0, 3.2);
-        const px2 = -wantY, py2 = wantX, side = rand() < 0.5 ? -1 : 1;
+        e.moveCd = enr ? rr(3.2, 4.2) : rr(4.5, 6.0);
+        e.moveWarnT = undefined;
+        const px2 = -wantY, py2 = wantX, side = e.moveSide || 1;
         const dash = (vx, vy, dur) => { e.vx = vx; e.vy = vy; e.dashT = dur || 0.30;
           addParticles(e.x, e.y, e.color, 26, 300, 0.45, 4.5); AudioSys.dash(); };
         const teleport = (dist, spread) => { addParticles(e.x, e.y, e.color, 40, 340, 0.5, 4.5);
           const ba = Math.atan2(dy, dx) + rr(-spread, spread);
           e.x = clamp(player.x - Math.cos(ba) * dist, 50, WORLD_W - 50);
           e.y = clamp(player.y - Math.sin(ba) * dist, 50, WORLD_H - 50);
-          e.vx = Math.cos(ba) * 320; e.vy = Math.sin(ba) * 320; e.dashT = 0.22;
+          e.vx = Math.cos(ba) * 200; e.vy = Math.sin(ba) * 200; e.dashT = 0.22;
           rings.push({ x: e.x, y: e.y, r: 10, maxR: 210, life: 0.45, color: e.color }); AudioSys.dash(); };
-        if (bk === 'beam') dash(px2 * side * 880, py2 * side * 880); // sidestep feint
-        else if (bk === 'charger') { dash(px2 * side * 760, py2 * side * 760, 0.24); // fake-out, then real charge telegraph
-          e.chargeT = 0.5; e.chargeX = dx / d; e.chargeY = dy / d;
-          telegraphs.push({ kind: 'chargepath', x: e.x, y: e.y, angle: Math.atan2(dy, dx), len: 820, w: e.r * 1.9, t: 0.5, max: 0.5, color: '#fb7185' }); }
-        else if (bk === 'spiral') dash((wantX * 0.55 + px2 * side) * 820, (wantY * 0.55 + py2 * side) * 820, 0.42); // spiral dash arc
-        else if (bk === 'slam') { e.moveCd = Math.min(e.moveCd, 1.7); dash((wantX + px2 * side * 0.85) * 1050, (wantY + py2 * side * 0.85) * 1050, 0.42); // leap past hero, not onto him // leap at hero, slam on landing zone
-          telegraphs.push({ kind: 'slam', x: clamp(e.x + wantX * 330, 60, WORLD_W - 60), y: clamp(e.y + wantY * 330, 60, WORLD_H - 60), r: 220, t: 0.62, max: 0.62, dmg: Math.min(72, Math.round(e.dmg * 0.78)), color: '#e11d48' }); }
-        else if (bk === 'mirror') teleport(rr(340, 520), 2.6);
-        else if (bk === 'summoner') { teleport(rr(560, 760), 1.2);
+        if (bk === 'beam') dash(px2 * side * 520, py2 * side * 520); // sidestep feint
+        else if (bk === 'charger') { dash(px2 * side * 480, py2 * side * 480, 0.24); // fake-out, then real charge telegraph
+          e.chargeT = 0.75; e.chargeX = dx / d; e.chargeY = dy / d;
+          telegraphs.push({ kind: 'chargepath', x: e.x, y: e.y, angle: Math.atan2(dy, dx), len: 820, w: e.r * 1.9, t: 0.75, max: 0.75, color: '#fb7185' }); }
+        else if (bk === 'spiral') dash((wantX * 0.55 + px2 * side) * 500, (wantY * 0.55 + py2 * side) * 500, 0.38); // spiral dash arc
+        else if (bk === 'slam') { dash((wantX + px2 * side * 0.85) * 620, (wantY + py2 * side * 0.85) * 620, 0.38); // leap past hero, not onto him // leap at hero, slam on landing zone
+          telegraphs.push({ kind: 'slam', x: clamp(e.x + wantX * 330, 60, WORLD_W - 60), y: clamp(e.y + wantY * 330, 60, WORLD_H - 60), r: 200, t: 0.85, max: 0.85, dmg: Math.min(72, Math.round(e.dmg * 0.78)), color: '#e11d48' }); }
+        else if (bk === 'mirror') teleport(rr(360, 480), 1.2);
+        else if (bk === 'summoner') { teleport(rr(480, 620), 0.7);
           telegraphs.push({ kind: 'summon', x: e.x, y: e.y, r: 120, t: 0.8, max: 0.8, boss: true, color: '#8b5cf6' }); }
-        else if (bk === 'gravity') dash((px2 * side - wantX * 0.4) * 780, (py2 * side - wantY * 0.4) * 780, 0.4); // orbit strafe
-        else if (bk === 'eclipse') teleport(rr(380, 560), 3.1);
-        else if (bk === 'blink') teleport(rr(280, 440), 1.5);
-        else if (bk === 'zigzag') dash((wantX + px2 * side * 1.3) * 860, (wantY + py2 * side * 1.3) * 860, 0.26);
-        else if (bk === 'orbit') dash(px2 * side * 920, py2 * side * 920, 0.34); // strafe reversal
-        else if (bk === 'phase') { e.phaseShiftT = 1.15; teleport(rr(360, 540), 2.2); }
+        else if (bk === 'gravity') dash((px2 * side - wantX * 0.4) * 500, (py2 * side - wantY * 0.4) * 500, 0.36); // orbit strafe
+        else if (bk === 'eclipse') teleport(rr(400, 520), 1.4);
+        else if (bk === 'blink') teleport(rr(320, 440), 0.8);
+        else if (bk === 'zigzag') dash((wantX + px2 * side * 1.3) * 540, (wantY + py2 * side * 1.3) * 540, 0.26);
+        else if (bk === 'orbit') dash(px2 * side * 560, py2 * side * 560, 0.32); // strafe reversal
+        else if (bk === 'phase') { e.phaseShiftT = 1.15; teleport(rr(380, 500), 1.1); }
       }
-      if (bk === 'zigzag') { const px2 = -wantY, py2 = wantX, sw = Math.sin(bt * 5.2 + e.wob) * 1.25;
+      if (bk === 'zigzag') { const px2 = -wantY, py2 = wantX, sw = Math.sin(bt * 3.4 + e.wob) * 0.7;
         wantX += px2 * sw; wantY += py2 * sw; const l = Math.hypot(wantX, wantY) || 1; wantX /= l; wantY /= l; }
-      else if (bk === 'orbit') { const px2 = -wantY, py2 = wantX, dir = Math.sin(bt * 0.7 + e.wob) > 0 ? 1 : -1;
+      else if (bk === 'orbit') { const px2 = -wantY, py2 = wantX, dir = Math.sin(bt * 0.45 + e.wob) > 0 ? 1 : -1;
         const radial = d > 520 ? 0.75 : d < 360 ? -0.65 : 0.08;
-        wantX = wantX * radial + px2 * dir; wantY = wantY * radial + py2 * dir;
-        const l = Math.hypot(wantX, wantY) || 1; wantX /= l; wantY /= l; }
-      else if (bk === 'blink') { e.blinkCd = (e.blinkCd ?? 3.2) - enemyDt;
-        if (e.blinkCd <= 0 && d > 260) { e.blinkCd = (e.hp < e.maxHp * 0.35 ? rr(2.0, 2.8) : rr(3.0, 4.2));
-          addParticles(e.x, e.y, e.color, 34, 320, 0.5, 4.5);
-          const ba = Math.atan2(dy, dx) + rr(-1.15, 1.15), bd = rr(300, 460);
-          e.x = clamp(player.x - Math.cos(ba) * bd, 50, WORLD_W - 50);
-          e.y = clamp(player.y - Math.sin(ba) * bd, 50, WORLD_H - 50);
-          e.vx = Math.cos(ba) * 260; e.vy = Math.sin(ba) * 260;
-          rings.push({ x: e.x, y: e.y, r: 10, maxR: 190, life: 0.45, color: e.color });
-          AudioSys.dash(); } }
+        wantX = wantX * radial + px2 * dir * 0.6; wantY = wantY * radial + py2 * dir * 0.6; } // v17.1: slower strafe, not full-speed circling
+      else if (bk === 'blink') { /* v17.1: repositions only via the warned move timer above */ }
       else if (bk === 'phase') { e.phaseShiftT = (e.phaseShiftT || 0) - enemyDt;
         if (e.phaseShiftT <= -2.4) { e.phaseShiftT = 1.15; toast('PHASELESS SAINT PHASES', '#e0e7ff'); }
         e.phased = e.phaseShiftT > 0;
-        const px2 = -wantY, py2 = wantX, sw = Math.cos(bt * 2.7) * 0.8;
+        const px2 = -wantY, py2 = wantX, sw = Math.cos(bt * 1.8) * 0.45;
         wantX += px2 * sw; wantY += py2 * sw; const l = Math.hypot(wantX, wantY) || 1; wantX /= l; wantY /= l; }
-      else if (bk === 'charger') { const px2 = -wantY, py2 = wantX, sw = Math.sin(bt * 3.1) * 0.35;
+      else if (bk === 'charger') { const px2 = -wantY, py2 = wantX, sw = Math.sin(bt * 2.2) * 0.2;
         wantX += px2 * sw; wantY += py2 * sw; }
     }
     if (hasMutator('gravity') && !player.dead) { player.vx += Math.sin(run.t * 0.7) * 55 * dt; player.vy += Math.cos(run.t * 0.55) * 55 * dt; }
