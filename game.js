@@ -209,16 +209,32 @@ function ensureIdentity() {
   return meta;
 }
 let cgUser = null; // CrazyGames account identity when available
+// Leaderboard identity is simply the name: one entry per name. A different
+// name is a different entry; changing name never renames an old entry.
+// On CrazyGames the SDK account is the identity instead.
+function nameKey(name) {
+  const n = cleanName(name).replace(/[^A-Z0-9]+/g, '_').replace(/^_+|_+$/g, '') || 'YOU';
+  return 'n_' + n.slice(0, 40);
+}
 function identity() {
-  ensureIdentity();
-  if (cgUser && (cgUser.username || cgUser.userId)) return {
-    playerId: String(cgUser.userId || meta.playerId),
-    playerCode: meta.playerCode,
-    name: cleanName(cgUser.username || meta.playerName || 'YOU'),
-    source: 'crazygames',
-  };
-  return { playerId: meta.playerId, playerCode: meta.playerCode,
-           name: cleanName(meta.playerName || 'YOU'), source: 'guest' };
+  if (cgUser && (cgUser.username || cgUser.userId)) {
+    const key = 'cg_' + String(cgUser.userId || cleanName(cgUser.username))
+      .replace(/[^A-Za-z0-9_-]/g, '').slice(0, 56);
+    return { playerId: key, playerCode: '', key,
+             name: cleanName(cgUser.username || meta.playerName || 'YOU'),
+             source: 'crazygames' };
+  }
+  const name = cleanName(meta.playerName || 'YOU');
+  const key = nameKey(name);
+  return { playerId: key, playerCode: '', key, name, source: 'guest' };
+}
+// Entry key: stored key wins; legacy queued entries (UUID playerId) submit
+// under the name they were recorded with, leaving old docs untouched.
+function entryKey(entry) {
+  const pid = String((entry && (entry.key || entry.playerId)) || '');
+  if (pid.startsWith('n_') || pid.startsWith('cg_')) return pid.slice(0, 64);
+  if (entry && entry.name) return nameKey(entry.name);
+  return identity().key;
 }
 
 const SHOP = [
@@ -773,18 +789,14 @@ const GlobalBoard = {
   enqueue(entry) {
     if (!entry || !scoreSane(entry.score)) return entry;
     let q = this.queue();
-    const pid = String(entry.playerId || identity().playerId);
-    const existing = q.find(e => String(e.playerId || '') === pid);
+    const pid = entryKey(entry);
+    const existing = q.find(e => entryKey(e) === pid);
     if (existing && existing.score >= entry.score) return entry; // best already queued
-    q = q.filter(e => String(e.playerId || '') !== pid);
+    q = q.filter(e => entryKey(e) !== pid);
     q.push(entry); this.saveQueue(q);
     return entry;
   },
-  docIdFor(entry) {
-    const raw = String((entry && entry.playerId) || identity().playerId || '');
-    const clean = raw.replace(/[^A-Za-z0-9_-]/g, '').slice(0, 64);
-    return clean || ('p' + hashStr(raw || 'voidborn').toString(16));
-  },
+  docIdFor(entry) { return entryKey(entry); },
   dailyCollection(entry) {
     const d = (entry && entry.dailySeed) || todaySeed();
     return 'daily_' + String(d).replace(/[^0-9-]/g, '');
@@ -794,8 +806,8 @@ const GlobalBoard = {
     const idn = identity();
     return {
       name: { stringValue: cleanName(entry.name || idn.name) },
-      playerId: { stringValue: String(entry.playerId || idn.playerId) },
-      playerCode: { stringValue: String(entry.playerCode || idn.playerCode) },
+      playerId: { stringValue: entryKey(entry) },
+      playerCode: { stringValue: '' },
       hero: { stringValue: String(entry.hero || entry.ship || '') },
       heroName: { stringValue: String(entry.heroName || entry.shipName || '') },
       score: { integerValue: String(Math.min(10000000, Math.max(0, Math.floor(entry.score)))) },
@@ -820,24 +832,12 @@ const GlobalBoard = {
              name: (f.name && f.name.stringValue) || '' };
   },
   async upsertBest(entry, collection) {
-    // ONE entry per player: doc ID = playerId. Only overwrite when the
-    // new score beats the stored best.
+    // ONE entry per name (or CrazyGames account): doc ID = entry key.
+    // Only overwrite when the new score beats that entry's stored best.
     const docId = this.docIdFor(entry);
     const own = await this.fetchOwn(collection, docId);
-    if (own && own.score >= entry.score) {
-      // Name changed since best was set: rename own entry, keep score.
-      const wantName = cleanName(entry.name || identity().name);
-      if (own.name && own.name !== wantName) {
-        try { await fetch(this.base() + '/' + collection + '/' + encodeURIComponent(docId) +
-          '?key=' + encodeURIComponent(FIREBASE_CONFIG.apiKey) +
-          '&updateMask.fieldPaths=name&updateMask.fieldPaths=playerId', {
-          method: 'PATCH', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ fields: { name: { stringValue: wantName },
-            playerId: { stringValue: String(entry.playerId || identity().playerId) } } }) }); } catch (e) {}
-        this.cacheTs = 0;
-      }
-      return { ok: true, kept: true, best: own.score };
-    }
+    if (own && own.score >= entry.score)
+      return { ok: true, kept: true, best: own.score }; // this name's best stands
     const fields = this.fieldsFor(entry);
     const mask = Object.keys(fields).map(k => 'updateMask.fieldPaths=' + encodeURIComponent(k)).join('&');
     const res = await fetch(this.base() + '/' + collection + '/' +
@@ -864,13 +864,7 @@ const GlobalBoard = {
       return { ok: false, error: this.lastError };
     }
   },
-  async syncName() {
-    if (!globalBoardConfigured()) return;
-    const idn = identity();
-    const entry = { name: idn.name, playerId: idn.playerId, score: 0 };
-    try { await this.upsertBest(entry, 'scores'); } catch (e) {}
-    this.cacheTs = 0;
-  },
+  async syncName() { /* no-op: changing name never renames an old entry */ },
   // Back-compat: queue + attempt immediately, resolves {ok,error}.
   async submit(entry) {
     this.enqueue(entry);
@@ -886,7 +880,7 @@ const GlobalBoard = {
       for (const entry of q.slice()) {
         const r = await this.submitNow(entry);
         if (r.ok) this.dequeue(entry.id);
-        else if (entry.id === focusId) focus = r;
+        if (entry.id === focusId) focus = r; // carry kept/best for end-screen rank
         if (!r.ok && focusId && entry.id !== focusId) { /* keep trying others */ }
       }
       q = this.queue();
@@ -923,10 +917,10 @@ const GlobalBoard = {
     return this.parseDocs(await res.json());
   },
   dedupe(rows) {
-    // Safety net for legacy duplicate docs: one row per player, best score.
+    // One row per name: legacy UUID docs merge with the name-keyed doc.
     const byPlayer = new Map();
     for (const r of rows) {
-      const key = r.playerId || r.docId || r.name;
+      const key = String(r.playerId || '').startsWith('cg_') ? r.playerId : nameKey(r.name);
       const prev = byPlayer.get(key);
       if (!prev || r.score > prev.score) byPlayer.set(key, r);
     }
@@ -4274,11 +4268,8 @@ function updateHud(force) {
   if (run.boss) $('boss-fill').style.width = clamp(run.boss.hp / run.boss.maxHp * 100, 0, 100) + '%';
 }
 function renderProfile() {
-  const idn = identity();
   const nameEl = $('menu-name');
   if (nameEl && document.activeElement !== nameEl) nameEl.value = meta.playerName || 'YOU';
-  const codeEl = $('profile-code');
-  if (codeEl) codeEl.textContent = 'ID ' + String(idn.playerId).slice(0, 8);
   const st = $('profile-stats');
   if (st) {
     const ach = Object.keys(meta.achievements || {}).filter(k => meta.achievements[k]).length;
@@ -4306,13 +4297,19 @@ function refreshMenuMeta() { renderCharacters(); renderProfile(); renderQuests()
 // Left-side always-visible menu leaderboard: GLOBAL top when Firebase is
 // global only; offline shows a connection-required message.
 let menuLbSeq = 0;
+function isMyRow(e, idn) {
+  if (e.playerId && e.playerId === idn.playerId) return true;
+  // Legacy pre-name-key doc: mine only while it carries my current name.
+  return idn.source === 'guest' && cleanName(e.name) === idn.name &&
+    !String(e.playerId || '').startsWith('cg_');
+}
 function menuLbRowsHtml(rows, emptyMsg) {
   if (!rows.length) return '<div class="menu-lb-empty">' + emptyMsg + '</div>';
   const medals = ['01', '02', '03'];
   const idn = identity();
   return rows.slice(0, 8).map((e, i) =>
     '<div class="menu-lb-row' + (i === 0 ? ' top1' : '') +
-    ((e.playerId && e.playerId === idn.playerId) || (e.playerCode && e.playerCode === idn.playerCode) ? ' me' : '') + '">' +
+    (isMyRow(e, idn) ? ' me' : '') + '">' +
     '<span class="rk">' + (medals[i] || String(i + 1).padStart(2, '0')) + '</span>' +
     '<span class="nm">' + escapeHtml(e.name) + (e.daily || e.dailySeed ? ' 📅' : '') + '</span>' +
     '<span class="tm">' + fmtTime(e.time) + (e.heroName ? ' • ' + escapeHtml(e.heroName) : '') + '</span>' +
@@ -4565,7 +4562,10 @@ function updateSubmitStatus(entry) {
     }
     GlobalBoard.fetchTop(true).then(data => {
       if (!data) { el.textContent = 'Score submitted. Global rank unavailable (offline).'; return; }
-      const best = Math.max(entry.score, (res && res.best) || 0);
+      const key = entryKey(entry);
+      const mine = data.all.find(e => entryKey(e) === key ||
+        (!String(e.playerId || '').startsWith('cg_') && nameKey(e.name) === key));
+      const best = Math.max(entry.score, (res && res.best) || 0, mine ? mine.score : 0);
       const above = data.all.filter(e => e.score > best).length;
       el.innerHTML = (res && res.kept
         ? 'Best score kept (' + best.toLocaleString() + ') — Global Rank <b>#'
@@ -4886,9 +4886,7 @@ function renderLbTable(rows, emptyMsg) {
     return;
   }
   const idn = identity();
-  const isMine = e => (e.playerId && e.playerId === idn.playerId) ||
-    (e.playerCode && e.playerCode === idn.playerCode) ||
-    (run && e.id === run.lbEntryId);
+  const isMine = e => isMyRow(e, idn) || (run && e.id === run.lbEntryId);
   const medals = ['01', '02', '03'];
   const shown = rows.slice(0, 50);
   const myIdx = rows.findIndex(isMine);
@@ -4923,17 +4921,9 @@ function savePlayerName(fromMenu) {
   meta.playerName = cleanName(raw);
   if ($('player-name')) $('player-name').value = meta.playerName;
   if ($('menu-name')) $('menu-name').value = meta.playerName;
-  if (run && run.lbEntryId) {
-    const entry = meta.leaderboard.find(e => e.id === run.lbEntryId);
-    if (entry) entry.name = meta.playerName;
-  }
-  // Rename any not-yet-submitted queued scores too.
-  const q = GlobalBoard.queue();
-  let changed = false;
-  for (const e of q) if (e.playerCode === meta.playerCode || String(e.playerId) === String(meta.playerId)) { e.name = meta.playerName; changed = true; }
-  if (changed) GlobalBoard.saveQueue(q);
+  // New name = new leaderboard entry from the next run. Previous entries
+  // (including this run's and queued scores) keep their recorded name.
   saveMeta();
-  GlobalBoard.syncName().then(() => renderMenuLeaderboard()); // rename own global entry now
   renderProfile();
   renderMenuLeaderboard();
   toast('NAME SAVED: ' + meta.playerName, '#2dd4bf');

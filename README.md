@@ -111,12 +111,12 @@ the single-file `VOIDHERO-play.html` playtest build, or serve the folder:
   5s are ignored). Scores are **queued in localStorage first**, so an
   offline run is never lost: the queue retries on next launch and the
   end screen shows the exact submit status with a retry button.
-- **Guest identity, no password:** a persistent player ID (UUID in
-  localStorage). Set your name once
-  on the menu profile card (editable). On CrazyGames, the SDK username /
-  user ID is used automatically when available.
-- **Profile card:** name, player ID, best score, total runs / kills /
-  bosses, achievements.
+- **Identity is just your name, no password:** one leaderboard entry per
+  name. Set your name on the menu profile card (editable) — a different
+  name is a separate entry, and changing name never renames an old entry.
+  On CrazyGames, the SDK account is used automatically when available.
+- **Profile card:** name, best score, total runs / kills / bosses,
+  achievements.
 - **Tabs:** Global All-time / Daily / By Hero, with
   rank / player / score / time / kills / level / hero / date columns,
   your row highlighted and pinned if it falls outside the shown top rows.
@@ -145,10 +145,12 @@ The game is not submitted to or approved by any portal yet.
 
 ## Leaderboard mechanism + Firestore rules
 
-One entry per player: the document ID in `scores` is the player's
-`playerId`, and the client only PATCHes when a run beats the stored best
-(it fetches its own doc first). The daily board is a separate collection
-`daily_YYYY-MM-DD`, also one doc per player. The hero board filters the
+One entry per name (CrazyGames account on that portal): the document ID
+in `scores` is `n_<NAME>` (or `cg_<userId>`), stored in the `playerId`
+field, and the client only PATCHes when a run beats that entry's stored
+best (it fetches its own doc first). Legacy UUID-keyed docs are left
+untouched and merge into the same row by name when displayed. The daily
+board is a separate collection `daily_YYYY-MM-DD`, also one doc per name. The hero board filters the
 best entries client-side. Publish these rules in Firebase Console →
 Firestore → Rules (project `voidborn-game-4d3ee`):
 
