@@ -188,12 +188,12 @@ starts clean.
   attack cadence, denser/faster bullet patterns, phase-change bullet
   bursts + add summons, and a FINAL FURY phase below 18% HP. Late laps
   scale brutally.
-- Costume Shop: 120 shiny cosmetics across 10 slots (hat, face, cape,
-  armor, gloves, boots, weapon skin, aura, trail, pet), visible on the
+- Costume Shop: 120 shiny cosmetics across 8 slots (hat, cape,
+  armor, gloves, boots, aura, trail, pet), visible on the
   hero in menu preview and in game. Rarities: Common, Uncommon, Rare,
   Epic, Mythical (5,000–476,000 coins) and Legendary. Legendary items
   are NOT buyable with coins — each unlocks only via a near-impossible
-  feat (survive 30:00, 25 bosses in one run, 100,000 total kills,
+  feat (survive 30:00, 100,000 total kills, Level 200,
   no-damage boss, Sector 30, 100 bosses total, 2,000,000 score,
   15:00 Overdrive, Level 200, 50,000 kills in one run), with progress
   shown in the shop. Cosmetics never affect stats or score.

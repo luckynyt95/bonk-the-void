@@ -393,3 +393,10 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 .feat-track{height:12px;background:#070512;border:2px solid #ffd166;overflow:hidden}
 .feat-fill{height:100%;background:repeating-linear-gradient(90deg,#ffd166 0 10px,#b45309 10px 12px)}
 .feat-progress{font-size:11.5px;font-weight:bold;color:#f3efff;margin:4px 0 8px}
+
+/* v17: costume shop button prominent */
+#btn-costumes { background: #4a2c00; border: 3px solid #ffd166; color: #ffe9a8;
+  font-size: 15px; font-weight: bold; box-shadow: 0 0 14px rgba(255,209,102,.55), 4px 4px 0 #000;
+  animation: costumePulse 1.6s steps(2) infinite; }
+#btn-costumes:hover { background: #6b4100; }
+@keyframes costumePulse { 50% { box-shadow: 0 0 24px rgba(255,209,102,.95), 4px 4px 0 #000; } }

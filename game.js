@@ -184,6 +184,8 @@ try {
   if (typeof meta.totalKills !== 'number') meta.totalKills = 0;
   meta.achRewarded = meta.achRewarded || {}; meta.powerUnlocks = meta.powerUnlocks || {};
   meta.costumesOwned = meta.costumesOwned || {}; meta.costumeEquipped = meta.costumeEquipped || {};
+  delete meta.costumeEquipped.face; delete meta.costumeEquipped.weapon;
+  for (const k of Object.keys(meta.costumesOwned)) if (k.startsWith('face_') || k.startsWith('weapon_')) delete meta.costumesOwned[k];
   if (typeof meta.bestTier !== 'number') meta.bestTier = 0;
 } catch (e) { /* storage unavailable — play session-only */ }
 function saveMeta() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(meta)); } catch (e) {} }
@@ -231,29 +233,27 @@ const shopLvl = id => meta.shop[id] || 0;
 const shopCost = def => Math.round(def.base * Math.pow(1.75, shopLvl(def.id)));
 
 // ---------------- Costume shop: 120 shiny cosmetics, reward-seeking prices ----------------
-// 10 slots x 12 items. Cosmetic only — never affects stats or leaderboard score.
+// 8 slots x 15 items (v17: FACE and WEAPON SKIN removed). Cosmetic only.
 const COSTUME_SLOTS = [
-  { id:'hat', name:'HAT' }, { id:'face', name:'FACE' }, { id:'cape', name:'CAPE' },
+  { id:'hat', name:'HAT' }, { id:'cape', name:'CAPE' },
   { id:'armor', name:'ARMOR' }, { id:'gloves', name:'GLOVES' }, { id:'boots', name:'BOOTS' },
-  { id:'weapon', name:'WEAPON SKIN' }, { id:'aura', name:'AURA' },
-  { id:'trail', name:'TRAIL' }, { id:'pet', name:'PET' },
+  { id:'aura', name:'AURA' }, { id:'trail', name:'TRAIL' }, { id:'pet', name:'PET' },
 ];
 const COSTUME_NAMES = {
-  hat:['Scout Cap','Void Hood','Iron Helm','Horned Circlet','Wizard Cone','Sun Halo','Antler Crown','Storm Mohawk','Dragon Helm','Eclipse Crown','Galaxy Diadem','Crown of the First Hero'],
-  face:['War Paint','Round Glasses','Iron Visor','Star Shades','Goggles','Monocle of Greed','Skull Mask','Phantom Mask','Dragon Visor','Cosmic Eyes','Seraph Veil','Face of the Void God'],
-  cape:['Travel Cloak','Ember Cape','Frost Mantle','Storm Shroud','Shadow Wings','Phoenix Cape','Void Reaper Cloak','Aurora Mantle','Dragonwing Cape','Eclipse Shroud','Nebula Wings','Cape of a Thousand Stars'],
-  armor:['Leather Guard','Iron Plate','Ember Armor','Frost Plate','Storm Mail','Shadow Armor','Dragon Scale','Aurora Plate','Voidforged Armor','Seraph Armor','Nebula Plate','Armor of the Eternal Hero'],
-  gloves:['Cloth Wraps','Iron Gauntlets','Ember Fists','Frost Grips','Storm Hands','Shadow Claws','Dragon Claws','Aurora Gauntlets','Voidforged Fists','Seraph Hands','Nebula Claws','Hands of Creation'],
-  boots:['Travel Boots','Iron Sabatons','Ember Treads','Frost Walkers','Storm Boots','Shadow Steps','Dragon Boots','Aurora Treads','Voidwalker Boots','Seraph Sandals','Nebula Boots','Boots That Outran Death'],
-  weapon:['Iron Blade','Ember Edge','Frost Fang','Storm Brand','Shadow Katana','Phoenix Blade','Void Reaver','Aurora Saber','Dragonfang','Eclipse Blade','Nebula Edge','Blade That Split the Void'],
-  aura:['Ember Aura','Frost Aura','Storm Aura','Shadow Aura','Phoenix Aura','Void Aura','Aurora Aura','Dragon Aura','Eclipse Aura','Seraph Aura','Nebula Aura','Aura of a Living Star'],
-  trail:['Ember Trail','Frost Trail','Storm Trail','Shadow Trail','Phoenix Trail','Void Trail','Aurora Trail','Dragon Trail','Eclipse Trail','Seraph Trail','Nebula Trail','Trail of Falling Stars'],
-  pet:['Void Pup','Ember Fox','Frost Owl','Storm Sprite','Shadow Cat','Phoenix Chick','Mini Dragon','Aurora Jelly','Eclipse Bat','Seraph Dove','Nebula Whale','Baby Void God'],
+  hat:['Scout Cap','Void Hood','Iron Helm','Horned Circlet','Wizard Cone','Sun Halo','Antler Crown','Storm Mohawk','Dragon Helm','Eclipse Crown','Galaxy Diadem','Mushroom Cap','Samurai Kabuto','Void Halo Crown','Crown of the First Hero'],
+  cape:['Travel Cloak','Ember Cape','Frost Mantle','Storm Shroud','Shadow Wings','Phoenix Cape','Void Reaper Cloak','Aurora Mantle','Dragonwing Cape','Eclipse Shroud','Nebula Wings','Banner Cape','Leaf Mantle','Crystal Wings','Cape of a Thousand Stars'],
+  armor:['Leather Guard','Iron Plate','Ember Armor','Frost Plate','Storm Mail','Shadow Armor','Dragon Scale','Aurora Plate','Voidforged Armor','Seraph Armor','Nebula Plate','Bark Armor','Samurai Do','Mech Exoplate','Armor of the Eternal Hero'],
+  gloves:['Cloth Wraps','Iron Gauntlets','Ember Fists','Frost Grips','Storm Hands','Shadow Claws','Dragon Claws','Aurora Gauntlets','Voidforged Fists','Seraph Hands','Nebula Claws','Boxer Gloves','Crystal Mitts','Mech Arms','Hands of Creation'],
+  boots:['Travel Boots','Iron Sabatons','Ember Treads','Frost Walkers','Storm Boots','Shadow Steps','Dragon Boots','Aurora Treads','Voidwalker Boots','Seraph Sandals','Nebula Boots','Bunny Slippers','Rocket Boots','Crystal Greaves','Boots That Outran Death'],
+  aura:['Ember Aura','Frost Aura','Storm Aura','Shadow Aura','Phoenix Aura','Void Aura','Aurora Aura','Dragon Aura','Eclipse Aura','Seraph Aura','Nebula Aura','Heart Aura','Rune Circle','Bubble Aura','Aura of a Living Star'],
+  trail:['Ember Trail','Frost Trail','Storm Trail','Shadow Trail','Phoenix Trail','Void Trail','Aurora Trail','Dragon Trail','Eclipse Trail','Seraph Trail','Nebula Trail','Heart Trail','Music Trail','Bubble Trail','Trail of Falling Stars'],
+  pet:['Void Pup','Ember Fox','Frost Owl','Storm Sprite','Shadow Cat','Phoenix Chick','Mini Dragon','Aurora Jelly','Eclipse Bat','Seraph Dove','Nebula Whale','Mushroom Buddy','Mini Robot','Void Frog','Baby Void God'],
 };
 const COSTUME_COLORS = [
   ['#94a3b8','#e2e8f0'],['#f97316','#fde68a'],['#38bdf8','#e0f2fe'],['#facc15','#fff7d6'],
   ['#a78bfa','#ede9fe'],['#ef4444','#fecdd3'],['#22c55e','#bbf7d0'],['#2dd4bf','#ccfbf1'],
-  ['#e879f9','#fae8ff'],['#ffd166','#ffffff'],['#818cf8','#e0e7ff'],['#ff2d40','#ffd166'],
+  ['#e879f9','#fae8ff'],['#ffd166','#ffffff'],['#818cf8','#e0e7ff'],
+  ['#fb7185','#ffe4e6'],['#84cc16','#ecfccb'],['#06b6d4','#cffafe'],['#ff2d40','#ffd166'],
 ];
 const RARITIES = [
   { id:'common', name:'COMMON', color:'#9aa3b2', base:5000 },
@@ -263,16 +263,14 @@ const RARITIES = [
   { id:'mythical', name:'MYTHICAL', color:'#ff2d40', base:340000 },
   { id:'legendary', name:'LEGENDARY', color:'#ffd166', base:0 }, // NOT buyable: feat unlock only
 ];
-const rarityOf = i => i < 3 ? RARITIES[0] : i < 6 ? RARITIES[1] : i < 8 ? RARITIES[2] : i < 10 ? RARITIES[3] : i < 11 ? RARITIES[4] : RARITIES[5];
+const rarityOf = i => i < 4 ? RARITIES[0] : i < 8 ? RARITIES[1] : i < 11 ? RARITIES[2] : i < 13 ? RARITIES[3] : i < 14 ? RARITIES[4] : RARITIES[5];
 // Legendary feats: near-impossible, one per slot. Progress reads lifetime bests.
 const LEGENDARY_FEATS = {
   hat:    { label:'Survive 30:00 in one run', goal:1800, cur:()=>meta.bestTime||0, fmt:v=>fmtTime(v)+' / 30:00' },
-  face:   { label:'Defeat 25 bosses in one run', goal:25, cur:()=>meta.bestBossesRun||0 },
   cape:   { label:'100,000 total kills', goal:100000, cur:()=>meta.totalKills||0 },
   armor:  { label:'Defeat a boss without taking damage', goal:1, cur:()=>meta.noDamageBoss?1:0 },
   gloves: { label:'50,000 kills in one run', goal:50000, cur:()=>meta.bestKills||0 },
   boots:  { label:'Reach Sector 10, Lap 3 (Sector 30)', goal:30, cur:()=>meta.bestTier||0 },
-  weapon: { label:'Defeat 100 bosses total', goal:100, cur:()=>meta.bossesTotal||0 },
   aura:   { label:'Score 2,000,000 in one run', goal:2000000, cur:()=>meta.bestScore||0 },
   trail:  { label:'Survive 15:00 on Overdrive', goal:900, cur:()=>meta.bestOverdrive||0, fmt:v=>fmtTime(v)+' / 15:00' },
   pet:    { label:'Reach Level 200 in one run', goal:200, cur:()=>meta.bestLevel||0 },
@@ -294,7 +292,7 @@ function evaluateLegendary() {
   return changed;
 }
 const COSTUMES = [];
-for (const slot of COSTUME_SLOTS) for (let i = 0; i < 12; i++) {
+for (const slot of COSTUME_SLOTS) for (let i = 0; i < 15; i++) {
   const rar = rarityOf(i);
   COSTUMES.push({ id: slot.id + '_' + i, slot: slot.id, idx: i, pattern: i,
     name: COSTUME_NAMES[slot.id][i], rarity: rar.id, rarityName: rar.name, rarityColor: rar.color,
@@ -389,7 +387,7 @@ const STEM_OF = {}; UPGRADES.forEach(u => { STEM_OF[u.id] = u.stem; });
 // ---------------- Power-up drops ----------------
 const POWERUPS = {
   vacuum:   { icon: '◎', name: 'MAGNET VACUUM!', color: '#22d3ee', w: 1, cost: 0, desc:'Every XP gem flies to you' },
-  chest:    { icon: '▣', name: 'TREASURE CHEST!', color: '#ffd166', w: 0.75, cost: 0, desc:'Coins, healing and instant level-up' },
+  chest:    { icon: '▣', name: 'TREASURE CHEST!', color: '#ffd166', w: 0.07, cost: 0, desc:'Coins, healing and instant level-up' },
   bomb:     { icon: '●', name: 'VOID BOMB!', color: '#ff6b81', w: 0.9, cost: 0, desc:'Huge blast around you' },
   heart:    { icon: '♥', name: 'FULL HEART!', color: '#ff6b81', w: 0.95, cost: 0, desc:'Restore 40% HP' },
   overclock:{ icon: '»', name: 'OVERCLOCK!', color: '#2dd4bf', w: 0.9, cost: 0, desc:'+35% speed, +60% fire rate, 10s' },
@@ -818,14 +816,28 @@ const GlobalBoard = {
     const j = await res.json();
     const f = j && j.fields;
     if (!f) return null;
-    return { score: Number((f.score && (f.score.integerValue ?? f.score.doubleValue)) || 0) };
+    return { score: Number((f.score && (f.score.integerValue ?? f.score.doubleValue)) || 0),
+             name: (f.name && f.name.stringValue) || '' };
   },
   async upsertBest(entry, collection) {
     // ONE entry per player: doc ID = playerId. Only overwrite when the
     // new score beats the stored best.
     const docId = this.docIdFor(entry);
     const own = await this.fetchOwn(collection, docId);
-    if (own && own.score >= entry.score) return { ok: true, kept: true, best: own.score };
+    if (own && own.score >= entry.score) {
+      // Name changed since best was set: rename own entry, keep score.
+      const wantName = cleanName(entry.name || identity().name);
+      if (own.name && own.name !== wantName) {
+        try { await fetch(this.base() + '/' + collection + '/' + encodeURIComponent(docId) +
+          '?key=' + encodeURIComponent(FIREBASE_CONFIG.apiKey) +
+          '&updateMask.fieldPaths=name&updateMask.fieldPaths=playerId', {
+          method: 'PATCH', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ fields: { name: { stringValue: wantName },
+            playerId: { stringValue: String(entry.playerId || identity().playerId) } } }) }); } catch (e) {}
+        this.cacheTs = 0;
+      }
+      return { ok: true, kept: true, best: own.score };
+    }
     const fields = this.fieldsFor(entry);
     const mask = Object.keys(fields).map(k => 'updateMask.fieldPaths=' + encodeURIComponent(k)).join('&');
     const res = await fetch(this.base() + '/' + collection + '/' +
@@ -851,6 +863,13 @@ const GlobalBoard = {
       this.lastError = (e && e.message) ? e.message : 'Network error (offline?)';
       return { ok: false, error: this.lastError };
     }
+  },
+  async syncName() {
+    if (!globalBoardConfigured()) return;
+    const idn = identity();
+    const entry = { name: idn.name, playerId: idn.playerId, score: 0 };
+    try { await this.upsertBest(entry, 'scores'); } catch (e) {}
+    this.cacheTs = 0;
   },
   // Back-compat: queue + attempt immediately, resolves {ok,error}.
   async submit(entry) {
@@ -1069,7 +1088,7 @@ function startRun(daily) {
   if (ch === 'eclipse') { stats.dmg *= 1.55; stats.nova += 1; stats.orbit += 1; stats.armor += 3; stats.speed *= 1.1; stats.maxHp = Math.round(stats.maxHp * 1.2); }
   player = {
     x: WORLD_W / 2, y: WORLD_H / 2, vx: 0, vy: 0, r: 15, hp: stats.maxHp,
-    angle: -Math.PI / 2, lean: 0, squash: 0, fireCd: 0.3, hurtCd: 0, level: 1, xp: 0, xpNeed: 5,
+    angle: -Math.PI / 2, lean: 0, squash: 0, fireCd: 0.3, hurtCd: 0, level: 1, xp: 0, xpNeed: 80,
     orbitAngle: 0, zapCd: 2, novaCd: 3, dead: false, trail: [], dashCd: 0, dashT: 0, dashX: 1, dashY: 0, moveX: 1, moveY: 0, abilityCd: 0, dashCharges: 0, stuckT: 0, lastX: WORLD_W / 2, lastY: WORLD_H / 2,
   };
   enemies = []; bullets = []; ebullets = []; gems = []; particles = [];
@@ -1269,8 +1288,10 @@ function director(dt) {
     run.boss = spawnEnemy('boss', bossPos.x, bossPos.y, {
       name: def.name + (lap ? ' ' + ['II', 'III', 'IV', 'V'][Math.min(lap - 1, 3)] : ''), icon: def.icon, color: def.color,
       kind: def.kind, title: def.title, r: def.r, speedMul: def.speedMul,
-      hpMul: def.hpMul * 1.35 * (1 + (run.bossCount - 1) * 0.85) * (1 + lap * 1.15),
-      dmgMul: def.dmgMul * 1.25 * (1 + (run.bossCount - 1) * 0.30) * (1 + lap * 0.35),
+      hpMul: def.hpMul * 1.35 * (1 + (run.bossCount - 1) * 0.85) * (1 + lap * 1.15)
+        * (1 + player.level * 0.02) // v17 anti-melt: scales with hero level
+        * Math.min(6, 1 + Math.max(0, stats.dmg * stats.fireRate * stats.projectiles - 80) / 600), // and build DPS (capped)
+      dmgMul: def.dmgMul * 1.25 * (1 + (run.bossCount - 1) * 0.30) * (1 + lap * 0.35) * (1 + player.level * 0.012), // v17 boss damage scales with hero level too
     });
     subtoast(def.title + ' — ' + ({beam:'dodge the sweeping beam',charger:'bait the royal charge',spiral:'thread the spiral',slam:'leave every red circle',mirror:'destroy the mirrors',summoner:'close the portals by killing adds',gravity:'fight the pull, avoid thorn lines',eclipse:'stay in the light',blink:'it teleports — watch the afterimage',zigzag:'it never moves straight',orbit:'it strafes in circles',phase:'it phases through your fire'}[def.kind] || 'survive'));
     run.bossPhase = 1; run.bossDamageTaken = 0; bossSay('spawn');
@@ -1324,7 +1345,7 @@ function dropPowerup(x, y, forcedType) {
   if (!type) {
     const types = Object.keys(POWERUPS).filter(id => powerUnlocked(id));
     const hurt = player.hp < stats.maxHp * 0.45;
-    const weight = t => POWERUPS[t].w * (hurt && (t === 'heart' || t === 'chest') ? 3.2 : 1);
+    const weight = t => POWERUPS[t].w * (hurt && t === 'heart' ? 3.2 : 1); // chests stay rare even when hurt
     let total = 0; for (const t of types) total += weight(t);
     let roll = rand() * total; type = types[0];
     for (const t of types) { roll -= weight(t); if (roll <= 0) { type = t; break; } }
@@ -1793,6 +1814,7 @@ function damageEnemy(e, dmg, kx, ky) {
   if (e.dead) return;
   const crit = rand() < stats.crit + (run && run.critT > 0 ? 0.45 : 0);
   let final = crit ? dmg * 3 : dmg;
+  if (e.type === 'boss') final = Math.min(final, e.maxHp * 0.03 + 40); // anti-melt: no boss deleted in seconds
   if (e.shield > 0) { const absorbed = Math.min(e.shield, final); e.shield -= absorbed; final -= absorbed; if (e.shield<=0) rings.push({x:e.x,y:e.y,r:e.r,maxR:e.r*2.2,life:0.35,color:'#2dd4bf'}); }
   e.hp -= final; e.flash = 0.09; if (run && run.character === 'helios') e.burnT = 2.5; e.stunT = Math.max(e.stunT || 0, 0.28);
   const kbMul = e.type === 'phalanx' ? 0.12 : e.type === 'boss' ? 0.25 : 1;
@@ -2767,15 +2789,21 @@ function update(dt) {
   const magnetR = Math.min(260, stats.magnet);
   for (const g of gems) {
     g.t += dt * 4;
-    const d2 = dist2(g.x, g.y, player.x, player.y);
-    if (!player.dead && (run.vacuumT > 0 || d2 < magnetR * magnetR)) {
-      const d = Math.sqrt(d2) || 1;
-      const pull = run.vacuumT > 0 ? 1500 : 640 * (1 - d / (magnetR * 1.6)) + 170;
-      g.vx += (player.x - g.x) / d * pull * dt * 6;
-      g.vy += (player.y - g.y) / d * pull * dt * 6;
-    } else { g.vx *= (1 - dt * 3); g.vy *= (1 - dt * 3); }
-    g.x += g.vx * dt; g.y += g.vy * dt;
-    if (!player.dead && d2 < (player.r + 14) ** 2) {
+    const dx = player.x - g.x, dy = player.y - g.y;
+    const d = Math.hypot(dx, dy) || 1;
+    if (!player.dead && (run.vacuumT > 0 || d < magnetR)) {
+      // v17 smooth steering: velocity eases toward a capped homing speed,
+      // step never overshoots the hero — golden chunks glide in, no jitter.
+      const want = run.vacuumT > 0 ? 1150 : 520 + 420 * (1 - d / magnetR);
+      const k = Math.min(1, dt * 7);
+      g.vx += (dx / d * want - g.vx) * k;
+      g.vy += (dy / d * want - g.vy) * k;
+    } else { g.vx *= Math.max(0, 1 - dt * 3); g.vy *= Math.max(0, 1 - dt * 3); }
+    let mx = g.vx * dt, my = g.vy * dt;
+    const step = Math.hypot(mx, my);
+    if (step > d) { mx *= d / step; my *= d / step; }
+    g.x += mx; g.y += my;
+    if (!player.dead && Math.hypot(player.x - g.x, player.y - g.y) < player.r + 26) {
       g.got = true;
       gainXp(g.v * stats.xpMul * xpMultiplier());
       AudioSys.gem(Math.floor(run.resonance / 9));
@@ -2819,7 +2847,7 @@ function gainXp(v) {
   while (player.xp >= player.xpNeed && gained < 40) {
     player.xp -= player.xpNeed;
     player.level++; gained++;
-    player.xpNeed = Math.round(5 + player.level * 3.5 + Math.pow(player.level, 1.45));
+    player.xpNeed = Math.round((8 + player.level * 6 + Math.pow(player.level, 1.65)) * 10); // v17: XP need x10
   }
   if (!gained) return;
   // v15: never queue 10+ cards. Max 3 choices waiting; extra levels auto-merge
@@ -3881,84 +3909,140 @@ function drawEnemy(e) {
     bar(e.y - e.r - 15, e.hp / e.maxHp, '#ff6b81', 6);
 }
 
-// Costume overlays in hero-local coords (hero sprite box: x -88..88, y -77..77).
+// Costume overlays in hero BODY coords (v17 fit): head x-16..16 y-33..-5,
+// torso x-20..20 y-5..28, feet y28..49. Items hug the body — no giant gear.
+// Every pattern 0..14 is a distinct SHAPE, not a recolor.
 function drawCostumeItem(g, it, t) {
   if (!it) return;
   const C = it.color, W = it.color2, K = '#14101f', p = it.pattern;
-  const R = (x, y, w, hh, col) => { g.fillStyle = col || C; g.fillRect(x, y, w, hh); };
-  const sparkle = (x, y) => { if (Math.floor(t * 3 + x + y) % 3 === 0) { R(x, y, 5, 5, '#ffffff'); R(x - 4, y + 2, 13, 2, W); R(x + 2, y - 4, 2, 13, W); } };
+  const R = (x, y, w, hh, col) => { g.fillStyle = col || C; g.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(hh)); };
+  const D = shadeCss(C, 0.6);
+  const sparkle = (x, y) => { if (Math.floor(t * 3 + x + y) % 3 === 0) { R(x, y, 3, 3, '#ffffff'); R(x - 3, y + 1, 9, 1.6, W); R(x + 1, y - 3, 1.6, 9, W); } };
   if (it.slot === 'hat') {
-    if (p % 4 === 0) { R(-34, -72, 68, 12); R(-22, -88, 44, 18); R(-22, -88, 44, 6, W); }
-    else if (p % 4 === 1) { R(-30, -66, 60, 14); R(-18, -92, 36, 28); R(-6, -108, 14, 18, W); }
-    else if (p % 4 === 2) { R(-38, -70, 76, 10); for (let i = 0; i < 5; i++) R(-34 + i * 16, -92 + (i % 2) * 8, 10, 24, i % 2 ? W : C); }
-    else { R(-42, -82, 12, 30); R(30, -82, 12, 30); R(-30, -70, 60, 10); R(-8, -84, 16, 14, W); }
-    sparkle(24, -92);
-  } else if (it.slot === 'face') {
-    if (p % 3 === 0) { R(-34, -46, 26, 16, K); R(8, -46, 26, 16, K); R(-30, -42, 18, 8, C); R(12, -42, 18, 8, C); R(-8, -40, 16, 5, K); }
-    else if (p % 3 === 1) { R(-36, -50, 72, 24); R(-28, -42, 16, 7, W); R(12, -42, 16, 7, W); R(-4, -28, 8, 14, W); }
-    else { R(-36, -34, 20, 8); R(16, -34, 20, 8); R(-28, -20, 56, 8, W); R(-20, -12, 8, 16); R(12, -12, 8, 16); }
-    sparkle(30, -48);
+    if (p === 0) { R(-17, -36, 34, 6); R(-12, -44, 24, 9); R(8, -38, 14, 4, W); } // scout cap + brim
+    else if (p === 1) { R(-18, -48, 36, 8); R(-18, -40, 7, 22); R(11, -40, 7, 22); R(-11, -48, 22, 5, W); } // hood
+    else if (p === 2) { R(-17, -46, 34, 16); R(-17, -34, 34, 4, W); R(-3, -52, 6, 8, W); } // iron helm + crest nub
+    else if (p === 3) { R(-16, -38, 32, 5); R(-24, -50, 7, 16); R(17, -50, 7, 16); R(-26, -54, 6, 7, W); R(20, -54, 6, 7, W); } // horns
+    else if (p === 4) { R(-20, -36, 40, 5); R(-13, -46, 26, 11); R(-8, -56, 16, 11); R(-3, -64, 7, 9, W); } // wizard cone
+    else if (p === 5) { R(-14, -52, 28, 4, W); R(-14, -46, 4, 6, W); R(10, -46, 4, 6, W); R(-16, -38, 32, 5); } // sun halo
+    else if (p === 6) { R(-16, -38, 32, 5); for (const sx of [-1, 1]) { R(sx * 14 - 2, -52, 4, 15); R(sx * 18 - 2, -58, 4, 9, W); R(sx * 10 - 2, -56, 4, 8, W); } } // antlers
+    else if (p === 7) { for (let i = 0; i < 5; i++) R(-4, -52 + i * 3, 8, 6 - Math.abs(i - 2), i % 2 ? W : C); R(-16, -38, 32, 5, D); } // mohawk
+    else if (p === 8) { R(-17, -46, 34, 15); R(-24, -52, 8, 12); R(16, -52, 8, 12); R(-8, -36, 5, 6, W); R(3, -36, 5, 6, W); } // dragon helm fangs
+    else if (p === 9) { R(-15, -54, 30, 5, K); R(-15, -54, 30, 2, W); for (let i = 0; i < 5; i++) R(-15 + i * 7, -62 + (i % 2) * 4, 4, 9, W); R(-16, -38, 32, 5); } // eclipse crown
+    else if (p === 10) { R(-16, -40, 32, 6); R(-4, -50, 8, 11, W); R(-13, -46, 5, 7); R(8, -46, 5, 7); sparkle(0, -56); } // galaxy diadem gem
+    else if (p === 11) { R(-20, -44, 40, 10); R(-14, -50, 28, 7); R(-12, -47, 6, 5, W); R(4, -48, 7, 5, W); R(-16, -36, 32, 4, '#f2c79b'); } // mushroom cap
+    else if (p === 12) { R(-18, -46, 36, 13); R(-26, -44, 8, 16); R(18, -44, 8, 16); R(-2, -58, 5, 13, W); R(-9, -52, 18, 4, W); } // kabuto
+    else if (p === 13) { R(-13, -56, 26, 4, W); R(-16, -40, 32, 6); R(-4, -48, 8, 9); sparkle(14, -54); } // halo crown
+    else { R(-17, -42, 34, 8); for (let i = 0; i < 5; i++) R(-16 + i * 8, -56 + (i % 2) * 5, 5, 15, W); R(-4, -40, 8, 6, '#ff2d40'); sparkle(0, -62); } // first hero crown
+    sparkle(15, -46);
   } else if (it.slot === 'cape') {
-    const sway = Math.sin(t * 6) * 6;
-    for (let i = 0; i < 6; i++) R(-62 - i * 7 + sway * i / 6, -42 + i * 17, 20, 20, i % 2 ? shadeCss(C, 0.65) : C);
-    for (let i = 0; i < 6; i++) R(44 + i * 7 - sway * i / 6, -42 + i * 17, 20, 20, i % 2 ? C : shadeCss(C, 0.65));
-    R(-40, -52, 80, 12, W); sparkle(-58, 30); sparkle(52, 8);
+    const sway = Math.sin(t * 6) * 3;
+    const wing = p === 4 || p === 8 || p === 10 || p === 13;
+    if (wing) { // wings spread sideways, layered feathers
+      for (const sx of [-1, 1]) for (let i = 0; i < 4; i++)
+        R(sx * (16 + i * 9) - (sx < 0 ? 10 : 0), -24 + i * 9 + sway * (i / 4), 11, 8, i % 2 ? W : C);
+    } else if (p === 6) { // reaper cloak: long, tattered points
+      for (let i = 0; i < 7; i++) R(-24 + i * 8, -16, 8, 52 - (i % 3) * 12 + sway, i % 2 ? D : C);
+      R(-18, -24, 36, 9, W);
+    } else if (p === 11) { // banner cape: straight panel + emblem
+      R(-22, -14, 44, 58, C); R(-22, -14, 44, 6, W); R(-6, 8, 12, 12, W); R(-22, 38, 44, 6, D);
+    } else if (p === 12) { // leaf mantle: overlapping leaves
+      for (let r2 = 0; r2 < 4; r2++) for (let i = 0; i < 4; i++)
+        R(-24 + i * 13 + (r2 % 2) * 6, -14 + r2 * 14, 11, 12, (i + r2) % 2 ? W : C);
+    } else { // classic cape, jagged hem varies by pattern
+      for (let i = 0; i < 6; i++) R(-25 + i * 9, -14, 9, 46 - ((i + p) % 3) * 9 + sway * (i / 6), i % 2 ? D : C);
+      R(-19, -22, 38, 8, W);
+      if (p === 1 || p === 5) for (let i = 0; i < 4; i++) R(-20 + i * 12, 30 - (i % 2) * 8, 6, 12, W); // flame tips
+      if (p === 14) { sparkle(-18, 18); sparkle(14, 30); sparkle(0, 2); }
+    }
   } else if (it.slot === 'armor') {
-    R(-33, -16, 66, 46); R(-33, -16, 66, 9, W); R(-10, -7, 20, 26, W);
-    R(-33, 20, 66, 8, K); R(-46, -22, 17, 21); R(29, -22, 17, 21);
-    if (p % 2) { R(-30, 0, 12, 12, K); R(18, 0, 12, 12, K); }
-    sparkle(0, 2);
+    if (p === 0) { R(-17, -6, 34, 30); R(-17, 2, 34, 5, D); R(-17, 14, 34, 5, D); R(-4, -6, 8, 30, W); } // leather straps
+    else if (p === 11) { for (let r2 = 0; r2 < 3; r2++) R(-18, -6 + r2 * 11, 36, 9, r2 % 2 ? D : C); R(-3, -12, 6, 8, W); } // bark plates
+    else if (p === 12) { for (let r2 = 0; r2 < 4; r2++) R(-19 + r2 * 2, -8 + r2 * 9, 38 - r2 * 4, 7, r2 % 2 ? W : C); R(-24, -10, 10, 14); R(14, -10, 10, 14); } // samurai do + sode
+    else if (p === 13) { R(-19, -8, 38, 34); R(-12, 0, 9, 12, W); R(4, 0, 9, 12, W); R(-19, 18, 38, 5, K); R(-26, -12, 9, 16); R(17, -12, 9, 16); } // mech exoplate
+    else {
+      R(-18, -8, 36, 34); R(-18, -8, 36, 6, W); R(-6, -2, 12, 20, W); R(-18, 20, 36, 6, K);
+      R(-25, -12, 10, 15); R(15, -12, 10, 15); // pauldrons
+      if (p % 3 === 0) { R(-14, 4, 7, 7, K); R(7, 4, 7, 7, K); }
+      if (p === 3 || p === 6) { R(-4, -18, 8, 12, W); } // crystal / dragon spine
+      if (p === 9) { R(-30, -20, 8, 22, W); R(22, -20, 8, 22, W); } // seraph shoulder wings
+      if (p === 14) { R(-5, 2, 10, 10, '#ff2d40'); sparkle(0, -14); }
+    }
+    sparkle(12, 6);
   } else if (it.slot === 'gloves') {
-    R(-66, 8, 24, 26); R(42, 8, 24, 26); R(-66, 8, 24, 8, W); R(42, 8, 24, 8, W);
-    if (p % 2) { R(-72, 30, 8, 16, W); R(-58, 34, 8, 16, W); R(50, 34, 8, 16, W); R(64, 30, 8, 16, W); }
-    sparkle(-58, 16);
+    const gy = 10 + Math.sin(t * 11) * 2;
+    if (p === 11) { R(-34, gy - 4, 15, 15); R(19, gy - 4, 15, 15); R(-34, gy - 4, 15, 5, W); R(19, gy - 4, 15, 5, W); } // boxer gloves
+    else if (p === 13) { R(-32, gy - 8, 13, 22); R(19, gy - 8, 13, 22); R(-29, gy, 7, 7, W); R(22, gy, 7, 7, W); } // mech arms
+    else {
+      R(-31, gy, 12, 13); R(19, gy, 12, 13); R(-31, gy, 12, 4, W); R(19, gy, 12, 4, W);
+      if (p % 3 === 1) { R(-34, gy + 11, 4, 9, W); R(-27, gy + 12, 4, 9, W); R(23, gy + 12, 4, 9, W); R(30, gy + 11, 4, 9, W); } // claws
+      if (p === 12) { R(-28, gy - 8, 7, 9, W); R(21, gy - 8, 7, 9, W); } // crystal mitts
+      if (p === 14) { sparkle(-26, gy - 6); sparkle(24, gy - 6); }
+    }
   } else if (it.slot === 'boots') {
-    R(-42, 52, 30, 22); R(12, 52, 30, 22); R(-48, 68, 42, 10, W); R(8, 68, 42, 10, W);
-    if (p % 3 === 2) { R(-42, 40, 12, 16, W); R(30, 40, 12, 16, W); }
-    sparkle(24, 58);
-  } else if (it.slot === 'weapon') {
-    g.save(); g.translate(58, 18); g.rotate(-0.7);
-    R(0, -6, 78, 12); R(0, -6, 78, 4, W); R(72, -10, 18, 20, W); R(-16, -12, 14, 24, K); R(-26, -5, 12, 10, W);
-    g.restore(); sparkle(96, -28);
+    if (p === 11) { R(-19, 38, 15, 11); R(4, 38, 15, 11); R(-21, 30, 5, 10, W); R(16, 30, 5, 10, W); R(-19, 46, 17, 5, W); R(2, 46, 17, 5, W); } // bunny slippers + ears
+    else if (p === 12) { R(-19, 34, 14, 14); R(5, 34, 14, 14); R(-16, 48, 8, 9, W); R(8, 48, 8, 9, W); } // rocket boots flames
+    else {
+      R(-19, 34, 14, 15); R(5, 34, 14, 15); R(-21, 45, 18, 6, W); R(3, 45, 18, 6, W);
+      if (p % 3 === 2) { R(-19, 27, 6, 9, W); R(13, 27, 6, 9, W); } // shin guards
+      if (p === 13) { R(-14, 28, 5, 8, W); R(9, 28, 5, 8, W); } // crystal greaves
+      if (p === 14) { R(-23, 40, 6, 5, W); R(17, 40, 6, 5, W); sparkle(0, 52); } // death wings
+    }
   } else if (it.slot === 'aura') {
-    g.save(); g.globalAlpha = 0.85;
-    for (let i = 0; i < 20; i++) { const a = t * 1.8 + i / 20 * TAU;
-      R(Math.cos(a) * 96 - 5, Math.sin(a) * 88 - 5, 10, 10, i % 2 ? W : C); }
-    for (let i = 0; i < 12; i++) { const a = -t * 2.6 + i / 12 * TAU;
-      R(Math.cos(a) * 74 - 3, Math.sin(a) * 68 - 3, 6, 6, W); }
-    g.restore(); sparkle(-88, -70); sparkle(84, 54);
+    g.save(); g.globalAlpha = 0.9;
+    if (p === 11) { for (let i = 0; i < 8; i++) { const a = t * 1.4 + i / 8 * TAU; const x = Math.cos(a) * 46, y = Math.sin(a) * 42 + 4; R(x - 4, y - 4, 8, 8, C); R(x - 2, y + 3, 4, 5, W); } } // hearts
+    else if (p === 12) { for (let i = 0; i < 16; i++) { const a = i / 16 * TAU; R(Math.cos(a) * 52 - 3, Math.sin(a) * 20 + 44, 6, 6, i % 2 ? W : C); } for (let i = 0; i < 8; i++) { const a = t + i / 8 * TAU; R(Math.cos(a) * 38 - 2, Math.sin(a) * 14 + 44, 4, 4, W); } } // rune circle at feet
+    else if (p === 13) { for (let i = 0; i < 12; i++) { const x = -44 + (i * 37) % 88, y = 44 - ((t * 26 + i * 17) % 96); R(x, y, 7, 7, C); R(x + 1, y + 1, 3, 3, W); } } // bubbles rising
+    else if (p % 3 === 0) { for (let i = 0; i < 14; i++) { const a = t * 2 + i / 14 * TAU; R(Math.cos(a) * 50 - 3, Math.sin(a) * 46 - 3, 6, 6, i % 2 ? W : C); } } // orbiting ring
+    else if (p % 3 === 1) { for (let i = 0; i < 10; i++) { const x = -42 + i * 9, y = 40 - Math.abs(Math.sin(t * 5 + i)) * 22; R(x, y, 6, 14, C); R(x + 1, y - 6, 4, 7, W); } } // flame/shard wall
+    else { for (let i = 0; i < 18; i++) { const a = -t * 2.8 + i / 18 * TAU; R(Math.cos(a) * (40 + (i % 3) * 8) - 2, Math.sin(a) * (38 + (i % 3) * 7) - 2, 5, 5, i % 2 ? W : C); } } // spiral stars
+    g.restore(); if (p === 14) { sparkle(-44, -36); sparkle(42, 30); }
   } else if (it.slot === 'trail') {
-    for (let i = 0; i < 7; i++) { const x = -70 - i * 22, y = 44 - i * 7 + Math.sin(t * 7 + i) * 7;
-      g.globalAlpha = 0.9 - i * 0.11; R(x, y, 16 - i, 16 - i, i % 2 ? W : C); }
-    g.globalAlpha = 1; sparkle(-92, 30);
+    for (let i = 0; i < 6; i++) {
+      const x = -34 - i * 13, y = 34 - i * 4 + Math.sin(t * 7 + i) * 4;
+      g.globalAlpha = 0.85 - i * 0.12;
+      if (p === 11) { R(x, y, 8, 8, C); R(x + 2, y + 7, 4, 4, W); } // hearts
+      else if (p === 12) { R(x, y, 4, 12, C); R(x, y - 4, 9, 5, W); } // music notes
+      else if (p === 13) { R(x, y - i * 3, 9 - i, 9 - i, C); R(x + 1, y - i * 3 + 1, 3, 3, W); } // bubbles
+      else if (p % 3 === 0) R(x, y, 10 - i, 10 - i, i % 2 ? W : C);
+      else if (p % 3 === 1) { R(x, y + 4, 12 - i, 5, C); R(x + 3, y - 3, 5, 8, W); } // flame licks
+      else { R(x, y, 5, 5, W); R(x - 4, y + 2, 13, 2, C); R(x + 2, y - 4, 2, 13, C); } // star sparkles
+    }
+    g.globalAlpha = 1;
   } else if (it.slot === 'pet') {
-    const px2 = 104, py2 = -34 + Math.sin(t * 4.2) * 10;
-    R(px2 - 20, py2 - 14, 40, 34); R(px2 - 20, py2 - 14, 40, 9, W);
-    R(px2 - 22, py2 - 30, 10, 18); R(px2 + 12, py2 - 30, 10, 18);
-    R(px2 - 12, py2 - 2, 8, 10, K); R(px2 + 5, py2 - 2, 8, 10, K);
-    R(px2 - 4, py2 + 10, 10, 5, K);
-    if (p % 3 === 0) { R(px2 - 38, py2 - 8, 18, 8, W); R(px2 + 20, py2 - 8, 18, 8, W); }
-    if (p % 3 === 1) R(px2 - 6, py2 - 40, 12, 14, W);
-    sparkle(px2 + 24, py2 - 34);
+    const x = 52, y = -6 + Math.sin(t * 4.2) * 6; // small companion beside hero
+    if (p === 11) { R(x - 11, y - 12, 22, 9); R(x - 7, y - 16, 14, 5); R(x - 6, y - 3, 12, 13, '#f2c79b'); R(x - 4, y + 2, 3, 4, K); R(x + 2, y + 2, 3, 4, K); } // mushroom buddy
+    else if (p === 12) { R(x - 10, y - 12, 20, 18); R(x - 6, y - 7, 4, 5, W); R(x + 3, y - 7, 4, 5, W); R(x - 2, y - 19, 4, 7, W); R(x - 7, y + 6, 14, 4, D); } // mini robot
+    else if (p === 13) { R(x - 12, y - 6, 24, 16); R(x - 10, y - 13, 7, 8); R(x + 3, y - 13, 7, 8); R(x - 8, y - 11, 3, 4, K); R(x + 5, y - 11, 3, 4, K); R(x - 6, y + 4, 12, 3, W); } // void frog
+    else {
+      R(x - 11, y - 8, 22, 19); R(x - 11, y - 8, 22, 5, W);
+      R(x - 6, y - 1, 4, 5, K); R(x + 3, y - 1, 4, 5, K); R(x - 2, y + 6, 5, 3, K);
+      if (p % 4 === 0) { R(x - 12, y - 16, 6, 9); R(x + 6, y - 16, 6, 9); } // ears (pup/cat/fox)
+      if (p % 4 === 1) { R(x - 20, y - 4, 9, 5, W); R(x + 11, y - 4, 9, 5, W); } // wings (owl/phoenix/dove)
+      if (p % 4 === 2) { R(x - 3, y - 17, 7, 9, W); R(x + 10, y + 2, 9, 5, D); } // horn+tail (dragon)
+      if (p % 4 === 3) { for (let i = 0; i < 4; i++) R(x - 9 + i * 6, y + 11, 3, 8 + (i % 2) * 4, W); } // tentacles (jelly/whale)
+      if (p === 14) { R(x - 8, y - 20, 16, 4, W); sparkle(x + 14, y - 18); } // baby void god halo
+    }
   }
 }
-function drawCostumeSet(g, scaleF, t, onlySlot) {
+function drawCostumeSet(g, scaleF, t, onlySlot, onlyItem) {
   g.save(); g.scale(scaleF, scaleF);
-  const order = ['aura', 'trail', 'cape', 'armor', 'boots', 'gloves', 'hat', 'face', 'weapon', 'pet'];
+  const order = ['aura', 'trail', 'cape', 'armor', 'boots', 'gloves', 'hat', 'pet'];
   for (const slot of order) {
     if (onlySlot && slot !== onlySlot) continue;
-    drawCostumeItem(g, equippedCostume(slot), t || 0);
+    drawCostumeItem(g, onlyItem ? (onlyItem.slot === slot ? onlyItem : null) : equippedCostume(slot), t || 0);
   }
   g.restore();
 }
-function drawHeroPreview(g, hero, scale) {
-  g.imageSmoothingEnabled = false; 
+function drawHeroPreview(g, hero, scale, onlyItem) {
+  g.imageSmoothingEnabled = false;
   const spr = heroSprite(hero, 0, false);
   const size = 78 * (scale || 1);
-  drawCostumeSet(g, size / 176, globalT, 'aura');
-  drawCostumeSet(g, size / 176, globalT, 'cape');
+  drawCostumeSet(g, size / 176, globalT, 'aura', onlyItem);
+  drawCostumeSet(g, size / 176, globalT, 'cape', onlyItem);
+  drawCostumeSet(g, size / 176, globalT, 'trail', onlyItem);
   g.drawImage(spr, -size / 2, -size * spr.height / spr.width / 2, size, size * spr.height / spr.width);
-  for (const s of ['armor','boots','gloves','hat','face','weapon','pet']) drawCostumeSet(g, size / 176, globalT, s);
+  for (const s of ['armor', 'boots', 'gloves', 'hat', 'pet']) drawCostumeSet(g, size / 176, globalT, s, onlyItem);
 }
 function drawPlayer() {
   const hero = heroOf(run.character);
@@ -4033,7 +4117,7 @@ function drawPlayer() {
   drawCostumeSet(ctx, 1, globalT, 'aura');
   drawCostumeSet(ctx, 1, globalT, 'cape');
   ctx.drawImage(spr, -88, -77, 176, 154);
-  for (const s of ['armor','boots','gloves','hat','face']) drawCostumeSet(ctx, 1, globalT, s);
+  for (const s of ['armor','boots','gloves','hat']) drawCostumeSet(ctx, 1, globalT, s);
   // blinking eyes + expression (pixel overlays on the face)
   const eyeBlink = (globalT % 3.4) < 0.13;
   if (eyeBlink) { ctx.fillStyle = '#f2c79b'; ctx.fillRect(-27, -42, 13, 11); ctx.fillRect(14, -42, 13, 11);
@@ -4050,9 +4134,7 @@ function drawPlayer() {
   ctx.fillStyle = hero.accent; ctx.fillRect(100 - recoil, -4, 12, 8);
   if (player.fireCd > 0.10) { ctx.fillStyle = '#fff7d6'; ctx.fillRect(112 - recoil, -8, 15, 15); } // muzzle flash
   ctx.restore();
-  { const wp = equippedCostume('weapon');
-    if (wp) { ctx.save(); ctx.translate(0, bob); drawCostumeItem(ctx, wp, globalT); ctx.restore(); }
-    const pet = equippedCostume('pet');
+  { const pet = equippedCostume('pet');
     if (pet) { ctx.save(); ctx.translate(0, bob); drawCostumeItem(ctx, pet, globalT); ctx.restore(); } }
   ctx.globalAlpha = 1;
   ctx.restore();
@@ -4616,7 +4698,7 @@ function renderCostumes() {
     g.clearRect(0, 0, pv.width, pv.height);
     g.fillStyle = '#120e26'; g.fillRect(0, 0, pv.width, pv.height);
     g.save(); g.translate(pv.width / 2, pv.height / 2 + 18);
-    drawHeroPreview(g, heroOf(meta.character), 1.85);
+    drawHeroPreview(g, heroOf(meta.character), 2.05);
     g.restore();
     const eq = COSTUME_SLOTS.map(s => equippedCostume(s.id)).filter(Boolean);
     $('costume-equipped').textContent = eq.length ? 'Equipped: ' + eq.map(x => x.name).join(' · ') : 'Nothing equipped — pick a slot below.';
@@ -4658,10 +4740,8 @@ function renderCostumes() {
     const cv = card.querySelector('.costume-icon');
     const g = cv.getContext('2d'); g.imageSmoothingEnabled = false;
     g.fillStyle = '#0d0a1e'; g.fillRect(0, 0, 112, 96);
-    g.save(); g.translate(56, 52); g.scale(0.62, 0.62);
-    const spr = heroSprite(heroOf(meta.character), 0, false);
-    g.globalAlpha = 0.5; g.drawImage(spr, -55, -48, 110, 96); g.globalAlpha = 1;
-    drawCostumeItem(g, it, 1.2);
+    g.save(); g.translate(56, 50);
+    drawHeroPreview(g, heroOf(meta.character), 1.05, it);
     g.restore();
     const btn = document.createElement('button');
     btn.textContent = equipped ? 'UNEQUIP' : owned ? 'EQUIP'
@@ -4796,9 +4876,10 @@ function savePlayerName(fromMenu) {
   // Rename any not-yet-submitted queued scores too.
   const q = GlobalBoard.queue();
   let changed = false;
-  for (const e of q) if (e.playerCode === meta.playerCode) { e.name = meta.playerName; changed = true; }
+  for (const e of q) if (e.playerCode === meta.playerCode || String(e.playerId) === String(meta.playerId)) { e.name = meta.playerName; changed = true; }
   if (changed) GlobalBoard.saveQueue(q);
   saveMeta();
+  GlobalBoard.syncName().then(() => renderMenuLeaderboard()); // rename own global entry now
   renderProfile();
   renderMenuLeaderboard();
   toast('NAME SAVED: ' + meta.playerName, '#2dd4bf');
