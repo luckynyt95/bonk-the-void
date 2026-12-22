@@ -1110,7 +1110,7 @@ function startRun(daily) {
   if (ch === 'eclipse') { stats.dmg *= 1.55; stats.nova += 1; stats.orbit += 1; stats.armor += 3; stats.speed *= 1.1; stats.maxHp = Math.round(stats.maxHp * 1.2); }
   player = {
     x: WORLD_W / 2, y: WORLD_H / 2, vx: 0, vy: 0, r: 15, hp: stats.maxHp,
-    angle: -Math.PI / 2, lean: 0, squash: 0, fireCd: 0.3, hurtCd: 0, level: 1, xp: 0, xpNeed: 80,
+    angle: -Math.PI / 2, lean: 0, squash: 0, fireCd: 0.3, hurtCd: 0, level: 1, xp: 0, xpNeed: xpNeedFor(1),
     orbitAngle: 0, zapCd: 2, novaCd: 3, dead: false, trail: [], dashCd: 0, dashT: 0, dashX: 1, dashY: 0, moveX: 1, moveY: 0, abilityCd: 0, dashCharges: 0, stuckT: 0, lastX: WORLD_W / 2, lastY: WORLD_H / 2,
   };
   enemies = []; bullets = []; ebullets = []; gems = []; particles = [];
@@ -1861,10 +1861,10 @@ function killEnemy(e) {
   AudioSys.squeak(e.r);
   AudioSys.killNote(run.kills);
   addResonance(e.type === 'boss' ? 60 : e.type === 'elite' ? 26 : 2.4);
-  // XP gems
+  // XP gems (base enemy XP; pacing lives in the level-need formula).
   let xp = e.xp;
   while (xp > 0) {
-    const v = xp >= 10 ? 10 : xp >= 5 ? 5 : 1;
+    const v = xp >= 500 ? 500 : xp >= 100 ? 100 : xp >= 50 ? 50 : xp >= 10 ? 10 : xp >= 5 ? 5 : 1;
     xp -= v;
     gems.push({ x: e.x + rr(-16, 16), y: e.y + rr(-16, 16), vx: rr(-60, 60), vy: rr(-60, 60), v, t: rr(0, TAU) });
   }
@@ -2855,7 +2855,7 @@ function update(dt) {
     let total = 0, cxm = 0, cym = 0; const take = gems.length - 200;
     for (let i = 0; i < take; i++) { total += gems[i].v; cxm += gems[i].x; cym += gems[i].y; }
     gems.splice(0, take);
-    while (total > 0) { const v = Math.min(10, total); total -= v;
+    while (total > 0) { const v = Math.min(500, total); total -= v;
       gems.push({ x: cxm / take + rr(-30, 30), y: cym / take + rr(-30, 30), vx: 0, vy: 0, v, t: rr(0, TAU) }); }
   }
   const magnetR = Math.min(260, stats.magnet);
@@ -2912,6 +2912,10 @@ function updateFx(dt) {
   compact(bubbles, b => b.life > 0);
   compact(rings, r => r.life > 0);
 }
+// Original level-need formula (no x10 multiplier):
+//   need(L) = 8 + 6L + L^1.65
+// Cumulative: LV10 ~489 · LV50 ~19,421 · LV100 ~104,787.
+function xpNeedFor(level) { return Math.round(8 + level * 6 + Math.pow(level, 1.65)); }
 function gainXp(v) {
   if (!isFinite(v) || v <= 0 || !player || player.dead) return;
   player.xp += Math.min(v, 5000);
@@ -2919,7 +2923,7 @@ function gainXp(v) {
   while (player.xp >= player.xpNeed && gained < 40) {
     player.xp -= player.xpNeed;
     player.level++; gained++;
-    player.xpNeed = Math.round((8 + player.level * 6 + Math.pow(player.level, 1.65)) * 10); // v17: XP need x10
+    player.xpNeed = xpNeedFor(player.level);
   }
   if (!gained) return;
   // v15: never queue 10+ cards. Max 3 choices waiting; extra levels auto-merge
@@ -3540,9 +3544,9 @@ function render() {
     // XP gems
     for (const g of gems) {
       if (g.x < viewL || g.x > viewR || g.y < viewT || g.y > viewB) continue;
-      const col = g.v >= 10 ? '#ffd166' : g.v >= 5 ? '#c084fc' : '#2dd4bf';
+      const col = g.v >= 50 ? '#ffd166' : g.v >= 10 ? '#c084fc' : '#2dd4bf';
       const spr = cachedSprite('gem:' + col, GEM_MAP, { K: '#14101f', A: col, W: '#ffffff' }, false);
-      const bob = Math.sin(g.t) * 4, size = g.v >= 10 ? 58 : g.v >= 5 ? 49 : 40; // v15: XP a little bigger again
+      const bob = Math.sin(g.t) * 4, size = g.v >= 50 ? 58 : g.v >= 10 ? 49 : 40; // v15: XP a little bigger again
       drawPx(spr, g.x, g.y + bob, size, size);
     }
     for (const p of powerups) drawPowerup(p);
