@@ -39,10 +39,11 @@ WebAudio (original chiptune-metal). Total game size well under 1 MB.
   darker double-kick variant.
 - **10 named sectors** (new every 2:00, mutators, combos from sector 6,
   endless laps beyond 10): Obsidian Reach → Dawn Halo → Violet Deep →
-  Gilded Ruin → Teal Shallows → Crimson Eclipse → Abyssal Choir →
-  Ember Crown → Event Horizon → Eternal Void. Sectors 2 (Dawn Halo, aurora)
-  and 4 (Gilded Ruin) are the shiny cute-but-lethal showcase sectors: far
-  fewer enemies, each far more dangerous.
+  Crimson Eclipse → Teal Shallows → Gilded Ruin → Abyssal Choir →
+  Ember Crown → Event Horizon → Eternal Void. Sectors 2 (Dawn Halo, soft aurora + ice crystals) and 6 (Gilded Ruin,
+golden pillars + dust) are calm showcase sectors with normal monsters
+  and counts. Each sector has a signature enemy roster; crowd size is capped and enemies keep personal space so
+  the horde stays readable instead of stacking into one mass.
 
 ## Spells
 

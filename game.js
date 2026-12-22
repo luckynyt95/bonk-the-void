@@ -47,11 +47,11 @@ function hashStr(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h
 // root = bass root Hz, bpm = tempo, scale = semitone offsets (viby minor/penta)
 const TIERS = [
   { name: 'Obsidian Reach', theme: 'First horde — chasers, speeders, dashers', roster: ['chaser','speeder','dasher'], ground: 'grass', bg: '#05070f', bg2: '#0d1530', accent: '#2dd4bf', accent2: '#d4af37', nebula: ['#0f766e', '#5b21b6', '#1d4ed8', '#b45309'], bpm: 140, root: 73.42, scale: [0, 3, 5, 7, 10, 12, 15] , music:{lead:'square',bass:'triangle',pad:'triangle',hook:0,prog:0,hat:1,leadVol:1}},
-  { name: 'Dawn Halo', theme: '✨ Aurora cathedral — few, cute, lethal', roster: ['phalanx','warden','sniper'], light: true, showcase: 'aurora', tint: 'rgba(186,230,253,0.34)', ground: 'ice', bg: '#7fb6d9', bg2: '#cfe9f7', accent: '#7dd3fc', accent2: '#d4af37', nebula: ['#0369a1', '#6d28d9', '#0f766e', '#92400e'], bpm: 144, root: 77.78, scale: [0, 3, 5, 7, 10, 12, 15] , music:{lead:'triangle',bass:'triangle',pad:'sine',hook:2,prog:1,hat:0.5,leadVol:1.4}},
+  { name: 'Dawn Halo', feature: 'aurora', theme: 'Aurora dawn — phalanx, wardens, snipers', roster: ['phalanx','warden','sniper'], tint: 'rgba(125,180,220,0.10)', ground: 'ice', bg: '#24384a', bg2: '#355166', accent: '#7dd3fc', accent2: '#d4af37', nebula: ['#0369a1', '#6d28d9', '#0f766e', '#92400e'], bpm: 144, root: 77.78, scale: [0, 3, 5, 7, 10, 12, 15] , music:{lead:'triangle',bass:'triangle',pad:'sine',hook:2,prog:1,hat:0.5,leadVol:1.4}},
   { name: 'Violet Deep', theme: 'Mirror dark — wraiths, summoners, splitters', roster: ['wraith','summoner','splitter'], ground: 'void', bg: '#0a0618', bg2: '#1e1145', accent: '#a78bfa', accent2: '#d4af37', nebula: ['#6d28d9', '#0f766e', '#312e81', '#b45309'], bpm: 148, root: 82.41, scale: [0, 2, 5, 7, 9, 12, 14] , music:{lead:'sawtooth',bass:'sine',pad:'triangle',hook:1,prog:2,hat:0.8,leadVol:0.55}},
-  { name: 'Gilded Ruin', theme: '✨ Gilded temple — few, cute, lethal', roster: ['tank','phalanx','burrower'], light: true, showcase: 'gilded', tint: 'rgba(251,191,36,0.30)', ground: 'stone', bg: '#8a6d3b', bg2: '#d9b878', accent: '#e7c873', accent2: '#2dd4bf', nebula: ['#b45309', '#713f12', '#5b21b6', '#115e59'], bpm: 152, root: 92.50, scale: [0, 2, 4, 7, 9, 12, 14] , music:{lead:'triangle',bass:'square',pad:'triangle',hook:3,prog:1,hat:0.9,leadVol:1.2}},
+  { name: 'Crimson Eclipse', theme: 'Fast red horde — dashers, beetles, splitters', roster: ['dasher','beetle','splitter'], ground: 'lava', bg: '#140408', bg2: '#330a16', accent: '#fb7185', accent2: '#e7c873', nebula: ['#9f1239', '#5b21b6', '#7f1d1d', '#0f766e'], bpm: 152, root: 69.30, scale: [0, 2, 5, 7, 9, 12, 14] , music:{lead:'sawtooth',bass:'square',pad:'sawtooth',hook:1,prog:2,hat:1.4,leadVol:0.5}},
   { name: 'Teal Shallows', theme: 'Bright shallows — shooters, worms, healers', roster: ['shooter','worm','healer'], light: true, tint: 'rgba(45,212,191,0.30)', ground: 'stone', bg: '#155e63', bg2: '#2a9d8f', accent: '#2dd4bf', accent2: '#e7c873', nebula: ['#0d9488', '#155e75', '#6d28d9', '#92400e'], bpm: 156, root: 65.41, scale: [0, 3, 5, 7, 10, 12, 15] , music:{lead:'sine',bass:'sine',pad:'sine',hook:2,prog:1,hat:0.6,leadVol:1.5}},
-  { name: 'Crimson Eclipse', theme: 'Fast red horde — dashers, beetles, splitters', roster: ['dasher','beetle','splitter'], ground: 'lava', bg: '#140408', bg2: '#330a16', accent: '#fb7185', accent2: '#e7c873', nebula: ['#9f1239', '#5b21b6', '#7f1d1d', '#0f766e'], bpm: 160, root: 69.30, scale: [0, 2, 5, 7, 9, 12, 14] , music:{lead:'sawtooth',bass:'square',pad:'sawtooth',hook:1,prog:2,hat:1.4,leadVol:0.5}},
+  { name: 'Gilded Ruin', feature: 'ruin', theme: 'Golden ruins — tanks, phalanx, burrowers', roster: ['tank','phalanx','burrower'], tint: 'rgba(200,160,80,0.08)', ground: 'stone', bg: '#33291a', bg2: '#4a3a22', accent: '#e7c873', accent2: '#2dd4bf', nebula: ['#b45309', '#713f12', '#5b21b6', '#115e59'], bpm: 160, root: 92.50, scale: [0, 2, 4, 7, 9, 12, 14] , music:{lead:'triangle',bass:'square',pad:'triangle',hook:3,prog:1,hat:0.9,leadVol:1.2}},
   { name: 'Abyssal Choir', theme: 'Summoners guarded by healers and shooters', roster: ['summoner','healer','shooter'], ground: 'void', bg: '#040d12', bg2: '#0a2436', accent: '#22d3ee', accent2: '#a78bfa', nebula: ['#155e75', '#4c1d95', '#0d9488', '#7f1d1d'], bpm: 164, root: 61.74, scale: [0, 3, 5, 7, 10, 12, 15] , music:{lead:'sine',bass:'sine',pad:'triangle',hook:0,prog:2,hat:0.4,leadVol:1.6}},
   { name: 'Ember Crown', theme: 'Bomb beetles and tanks on lava', roster: ['beetle','tank','dasher'], ground: 'lava', bg: '#120806', bg2: '#2b1408', accent: '#e7c873', accent2: '#2dd4bf', nebula: ['#b45309', '#7f1d1d', '#5b21b6', '#0f766e'], bpm: 168, root: 87.31, scale: [0, 2, 4, 7, 9, 12, 14] , music:{lead:'square',bass:'sawtooth',pad:'sawtooth',hook:3,prog:0,hat:1.2,leadVol:0.9}},
   { name: 'Event Horizon', theme: 'Blink and snipe — wraiths, snipers, summoners', roster: ['wraith','sniper','summoner'], ground: 'void', bg: '#030308', bg2: '#0d0d2b', accent: '#c084fc', accent2: '#fb7185', nebula: ['#4c1d95', '#9f1239', '#164e63', '#92400e'], bpm: 172, root: 58.27, scale: [0, 3, 5, 7, 10, 12, 15] , music:{lead:'square',bass:'sine',pad:'sawtooth',hook:1,prog:2,hat:1.1,leadVol:0.8}},
@@ -1376,7 +1376,7 @@ const ENEMY_TYPES = {
 let enemyId = 1;
 function spawnEnemy(type, x, y, opts) {
   opts = opts || {};
-  if (enemies.length >= 240 && type !== 'boss' && type !== 'elite' && type !== 'goblin')
+  if (enemies.length >= 112 && type !== 'boss' && type !== 'elite' && type !== 'goblin')
     return { type, x, y, vx: 0, vy: 0, r: 10, hp: 1, maxHp: 1, dead: true }; // cap: perf
   const d = ENEMY_TYPES[type];
   const hpScale = (1 + run.t / 80 + Math.max(0, run.t - 240) / 34) * Math.pow(1.22, run.tier - 1) * (run.overdrive ? 1.5 : 1);
@@ -1397,17 +1397,6 @@ function spawnEnemy(type, x, y, opts) {
     phaseT: 0, dead: false, spiralA: rr(0, TAU), beamCd: 0, mirrorCd: 4, zoneCd: 3, enrageAnnounced: false,
     abCd: rr(2.8, 6.5), abWarn: 0, abBoostT: 0, encircleT: 0,
   };
-  // Showcase sectors: far fewer enemies, but each one is cute AND lethal.
-  const sDef = tierDef(run.t);
-  if (sDef.showcase && type !== 'boss' && type !== 'elite' && type !== 'goblin') {
-    e.cute = sDef.showcase; e.lethal = true;
-    e.hp *= 2.2; e.maxHp *= 2.2;
-    e.dmg = Math.min(55 + run.tier * 7, Math.round(e.dmg * 1.9));
-    e.speed *= 1.14; e.r = Math.round(e.r * 1.12);
-    e.xp = Math.round(e.xp * 3);
-    e.shield = e.maxHp * 0.18; e.maxShield = e.shield;
-    e.shootCd *= 0.5; e.atkCd *= 0.55; e.dashCd *= 0.6; e.summonCd *= 0.6;
-  }
   enemies.push(e);
   return e;
 }
@@ -1426,7 +1415,6 @@ function spawnPos() {
 function pickType() {
   const t = run.t;
   const sDef0 = tierDef(t);
-  if (sDef0.showcase) return sDef0.roster[Math.floor(rand() * sDef0.roster.length)];
   const late = Math.min(1, Math.max(0, (t - 360) / 420)); // late: fewer basics, more specials
   const def = tierDef(t), roster = def.roster || [];
   const pool = [['chaser', Math.max(8, 34 - late * 18 - (run.tier - 1) * 3)]];
@@ -1474,16 +1462,15 @@ function director(dt) {
   }
   run.spawnCd -= dt;
   const bossActive = run.boss && !run.boss.dead;
-  const showcase = !!tierDef(run.t).showcase;
-  const interval = showcase ? 1.7 : Math.max(0.09, 1.45 - run.t * 0.0038);
+  const interval = Math.max(0.38, 1.55 - run.t * 0.0021); // readable crowd, not a solid mass
   // Sealed boss arena: the horde is kept OUT — no director spawns during
   // the duel (boss-summoned adds are the only company allowed in).
-  if (run.spawnCd <= 0 && enemies.length < (showcase ? 34 : 220) && !run.arena) {
+  if (run.spawnCd <= 0 && enemies.length < 98 && !run.arena) {
     run.spawnCd = interval;
-    const batch = showcase ? 1 : 2 + Math.floor(run.t / 55) + (rand() < (run.t % 34) / 34 ? 1 : 0);
+    const batch = Math.min(6, 2 + Math.floor(run.t / 90));
     for (let i = 0; i < batch; i++) { const p = spawnPos(); spawnEnemy(pickType(), p.x, p.y); }
-    if (!showcase && run.t > 65 && rand() < 0.055 && !bossActive) {
-      const n = 12, a0 = rr(0, TAU);
+    if (run.t > 65 && rand() < 0.055 && !bossActive) {
+      const n = 8, a0 = rr(0, TAU);
       for (let i = 0; i < n; i++) {
         const a = a0 + i / n * TAU;
         spawnEnemy('speeder', clamp(player.x + Math.cos(a) * 2150, 30, WORLD_W - 30),
@@ -1537,13 +1524,13 @@ function director(dt) {
       // Flattened + hard-capped HP growth (was compounding boss# x lap x
       // level x DPS x time x tier, so HP ballooned every boss). Now each
       // factor is small and capped; total growth stays readable.
-      hpMul: def.hpMul
+      hpMul: def.hpMul * 2 // boss HP x2
         * (1 + Math.min(0.65, (run.bossCount - 1) * 0.06))          // +6%/boss, cap +65%
         * (1 + Math.min(0.30, lap * 0.15))                          // lap bonus, cap +30%
         * (1 + Math.min(0.20, player.level * 0.004))                // hero level, cap +20%
         * Math.min(1.45, 1 + Math.max(0, stats.dmg * stats.fireRate * stats.projectiles - 80) / 2200), // build DPS, cap x1.45
-      dmgMul: def.dmgMul * 1.08 * (1 + (run.bossCount - 1) * 0.18) * (1 + lap * 0.25) * (1 + player.level * 0.007),
-      dmgCap: Math.min(140, 58 + (run.bossCount - 1) * 9), // contact damage ceiling per boss number
+      dmgMul: def.dmgMul * 2 * 1.08 * (1 + (run.bossCount - 1) * 0.18) * (1 + lap * 0.25) * (1 + player.level * 0.007),
+      dmgCap: Math.min(280, 116 + (run.bossCount - 1) * 18), // contact damage ceiling per boss number
     });
     subtoast(def.title + ' — ' + ({beam:'dodge the sweeping beam',charger:'bait the royal charge',spiral:'thread the spiral',slam:'leave every red circle',mirror:'destroy the mirrors',summoner:'close the portals by killing adds',gravity:'fight the pull, avoid thorn lines',eclipse:'stay in the light',blink:'it teleports — watch the afterimage',zigzag:'it never moves straight',orbit:'it strafes in circles',phase:'it phases through your fire'}[def.kind] || 'survive'));
     run.boss.bossNum = run.bossCount; run.bossPhase = 1; run.bossDamageTaken = 0; bossSay('spawn');
@@ -1555,12 +1542,12 @@ function director(dt) {
     shake = Math.max(shake, 11);
   }
   // Sudden waves: warned ambush events
-  if (!player.dead && run.t > 40 && !run.arena && !tierDef(run.t).showcase) {
+  if (!player.dead && run.t > 40 && !run.arena) {
     if (run.pendingWave) {
       run.pendingWave.t -= dt;
       if (run.pendingWave.t <= 0) {
         const kind = run.pendingWave.kind; run.pendingWave = null; run.waveCount++;
-        const n = 16 + Math.min(18, run.tier * 3), a0 = rr(0, TAU);
+        const n = 10 + Math.min(10, run.tier * 2), a0 = rr(0, TAU);
         if (kind === 'ring') for (let i = 0; i < n; i++) { const a = a0 + i / n * TAU;
           spawnEnemy(i % 4 === 0 ? 'dasher' : 'speeder',
             clamp(player.x + Math.cos(a) * 1180, 30, WORLD_W - 30),
@@ -2732,7 +2719,7 @@ function hurtPlayer(raw, source, force, detail) {
   // Fair damage: cap one hit and cap a rolling 0.5s window, so a dense
   // swarm / overlapping telegraphs can never delete the bar in one frame.
   let dmg = Math.max(1, raw - stats.armor);
-  dmg = Math.min(dmg, source === 'boss' ? Math.max(30, Math.round(stats.maxHp * 0.17)) : source === 'contact' ? Math.max(16, Math.round(stats.maxHp * 0.09)) : Math.max(26, Math.round(stats.maxHp * 0.13)));
+  dmg = Math.min(dmg, source === 'boss' ? Math.max(60, Math.round(stats.maxHp * 0.34)) : source === 'contact' ? Math.max(16, Math.round(stats.maxHp * 0.09)) : Math.max(26, Math.round(stats.maxHp * 0.13)));
   const windowCap = Math.max(28, Math.round(stats.maxHp * 0.16));
   if (run.dmgWindow >= windowCap) return;
   dmg = Math.min(dmg, windowCap - run.dmgWindow);
@@ -3319,45 +3306,45 @@ function update(dt) {
       const frac = e.hp / e.maxHp;
       const enraged = frac < 0.35, phase2 = frac < 0.65;
       const kind = e.kind || 'beam';
-      const bdmg = Math.min(32, Math.round(e.dmg * 0.42));
+      const bdmg = Math.min(64, Math.round(e.dmg * 0.42));
       const bInt = Math.min(1.15, 0.62 + 0.08 * (e.bossNum || 1)); // first boss gentler, late bosses full intensity
       if (e.shootCd <= 0 && !player.dead) {
         if (kind === 'spiral' || kind === 'eclipse') {
-          e.shootCd = (enraged ? 0.10 : phase2 ? 0.14 : 0.19) * 1.12 / bInt;
+          e.shootCd = (enraged ? 0.10 : phase2 ? 0.14 : 0.19) * 0.56 / bInt;
           e.spiralA += enraged ? 0.62 : 0.48;
           const arms = kind === 'eclipse' ? (enraged ? 7 : 5) : (enraged ? 6 : 4);
           for (let i = 0; i < arms; i++) { const a = e.spiralA + i / arms * TAU;
             pushEBullet({ x: e.x, y: e.y, vx: Math.cos(a) * 234 * bInt, vy: Math.sin(a) * 234 * bInt, life: 4.2, dmg: bdmg, spiral: i }); }
         } else if (kind === 'blink' || kind === 'phase') {
-          e.shootCd = (enraged ? 0.65 : 0.95) * 1.12 / bInt;
+          e.shootCd = (enraged ? 0.65 : 0.95) * 0.56 / bInt;
           const n = enraged ? 28 : 20, a0 = Math.atan2(dy, dx);
           for (let i = 0; i < n; i++) { const a = a0 + (i / n - 0.5) * 3.4 + Math.sin(e.phaseT * 3 + i) * 0.08;
             pushEBullet({ x: e.x, y: e.y, vx: Math.cos(a) * 292 * bInt, vy: Math.sin(a) * 292 * bInt, life: 3.6, dmg: bdmg, spiral: kind === 'phase' ? i : undefined }); }
         } else if (kind === 'zigzag') {
-          e.shootCd = (enraged ? 0.55 : 0.8) * 1.12 / bInt;
+          e.shootCd = (enraged ? 0.55 : 0.8) * 0.56 / bInt;
           for (const off of [-0.5, -0.25, 0, 0.25, 0.5]) { const a = Math.atan2(dy, dx) + off;
             pushEBullet({ x: e.x, y: e.y, vx: Math.cos(a) * 335 * bInt, vy: Math.sin(a) * 335 * bInt, life: 3.4, dmg: bdmg, spiral: 1 }); }
         } else if (kind === 'orbit') {
-          e.shootCd = (enraged ? 0.8 : 1.1) * 1.12 / bInt;
+          e.shootCd = (enraged ? 0.8 : 1.1) * 0.56 / bInt;
           const n = enraged ? 38 : 28, a0 = e.phaseT * 1.7;
           for (let i = 0; i < n; i++) { if (i % 5 === 0) continue; const a = a0 + i / n * TAU;
             pushEBullet({ x: e.x, y: e.y, vx: Math.cos(a) * 242 * bInt, vy: Math.sin(a) * 242 * bInt, life: 4.0, dmg: bdmg }); }
         } else if (kind === 'mirror') {
-          e.shootCd = (enraged ? 0.75 : 1.05) * 1.12 / bInt;
+          e.shootCd = (enraged ? 0.75 : 1.05) * 0.56 / bInt;
           const n = enraged ? 34 : 24, a0 = Math.atan2(dy, dx);
           for (let i = 0; i < n; i++) { const a = a0 + (i / n - 0.5) * 2.4;
             pushEBullet({ x: e.x, y: e.y, vx: Math.cos(a) * 265 * bInt, vy: Math.sin(a) * 265 * bInt, life: 3.4, dmg: bdmg }); }
         } else if (kind === 'summoner' || kind === 'gravity') {
-          e.shootCd = (enraged ? 0.95 : 1.3) * 1.12 / bInt;
+          e.shootCd = (enraged ? 0.95 : 1.3) * 0.56 / bInt;
           const n = enraged ? 26 : 18, a0 = rr(0, TAU);
           for (let i = 0; i < n; i++) { const a = a0 + i / n * TAU;
             pushEBullet({ x: e.x, y: e.y, vx: Math.cos(a) * 168 * bInt, vy: Math.sin(a) * 168 * bInt, life: 3.8, dmg: bdmg, homing: kind === 'gravity' ? 0.95 : 0.25 }); }
         } else if (kind === 'slam') {
-          e.shootCd = (enraged ? 1.05 : 1.45) * 1.12 / bInt;
+          e.shootCd = (enraged ? 1.05 : 1.45) * 0.56 / bInt;
           for (let i = 0; i < (enraged ? 10 : 7); i++) { const a = rr(0, TAU);
             pushEBullet({ x: e.x, y: e.y, vx: Math.cos(a) * rr(135, 220) * bInt, vy: Math.sin(a) * rr(135, 220) * bInt, life: 3.2, dmg: bdmg + 6 }); }
         } else { // beam / charger: aimed bursts with gaps
-          e.shootCd = (enraged ? 0.8 : 1.15) * 1.12 / bInt;
+          e.shootCd = (enraged ? 0.8 : 1.15) * 0.56 / bInt;
           const n = enraged ? 32 : 23, a0 = rr(0, TAU), gap = Math.atan2(dy, dx);
           for (let i = 0; i < n; i++) { const a = a0 + i / n * TAU;
             let da = a - gap; while (da > Math.PI) da -= TAU; while (da < -Math.PI) da += TAU;
@@ -3414,16 +3401,16 @@ function update(dt) {
         telegraphs.push({ kind: 'summon', x: e.x, y: e.y, r: 74, t: 0.75, max: 0.75, color: '#8b5cf6' });
       } else if (e.type === 'boss') {
         const frac = e.hp / e.maxHp, enraged = frac < 0.35;
-        e.atkCd = (frac < 0.18 ? rr(1.0, 1.4) : enraged ? rr(1.3, 1.8) : rr(1.8, 2.5)) / (1 + Math.min(0.7, run.t / 900));
+        e.atkCd = (frac < 0.18 ? rr(0.5, 0.7) : enraged ? rr(0.65, 0.9) : rr(0.9, 1.25)) / (1 + Math.min(0.7, run.t / 900)); // boss attacks x2 as often
         const kind = e.kind || 'beam', roll = rand();
         const lineAtk = (ang, len, w, warn) => { e.chargeT = warn; e.chargeX = Math.cos(ang); e.chargeY = Math.sin(ang);
           telegraphs.push({ kind: 'chargepath', x: e.x, y: e.y, angle: ang, len, w, t: warn, max: warn, color: '#fb7185' }); };
-        const slamAt = (x, y, r, warn) => telegraphs.push({ kind: 'slam', x, y, r, t: warn, max: warn, dmg: Math.min(48, Math.round(e.dmg * 0.68)), color: '#e11d48' });
+        const slamAt = (x, y, r, warn) => telegraphs.push({ kind: 'slam', x, y, r, t: warn, max: warn, dmg: Math.min(96, Math.round(e.dmg * 0.68)), color: '#e11d48' });
         if (kind === 'beam') {
           if (roll < 0.55) { e.laserWarnT = 0.9; e.laserA = Math.atan2(dy, dx); AudioSys.horn(); subtoast('BEAM — move out of the line!'); }
           else if (roll < 0.8) { // cross of damaging rectangles
             const a0 = Math.atan2(dy, dx);
-            for (const off of [0, Math.PI / 2]) telegraphs.push({ kind: 'beamzone', x: e.x, y: e.y, angle: a0 + off, len: 820, w: 74, t: 0.85, max: 0.85, dmg: Math.min(46, Math.round(e.dmg * 0.62)), color: '#e11d48', both: true });
+            for (const off of [0, Math.PI / 2]) telegraphs.push({ kind: 'beamzone', x: e.x, y: e.y, angle: a0 + off, len: 820, w: 74, t: 0.85, max: 0.85, dmg: Math.min(92, Math.round(e.dmg * 0.62)), color: '#e11d48', both: true });
             AudioSys.horn();
           } else slamAt(player.x, player.y, 175, 0.9);
         } else if (kind === 'charger') {
@@ -3432,7 +3419,7 @@ function update(dt) {
         } else if (kind === 'spiral') {
           if (roll < 0.5) { const n = enraged ? 36 : 26, a0 = rr(0, TAU);
             for (let i = 0; i < n; i++) { const a = a0 + i / n * TAU;
-              pushEBullet({ x: e.x, y: e.y, vx: Math.cos(a) * 205, vy: Math.sin(a) * 205, life: 4.4, dmg: Math.min(32, Math.round(e.dmg * 0.42)), spiral: i }); }
+              pushEBullet({ x: e.x, y: e.y, vx: Math.cos(a) * 205, vy: Math.sin(a) * 205, life: 4.4, dmg: Math.min(64, Math.round(e.dmg * 0.42)), spiral: i }); }
           } else if (roll < 0.8) slamAt(player.x, player.y, 185, 0.9);
           else lineAtk(Math.atan2(dy, dx), 720, 86, 0.6);
         } else if (kind === 'slam') {
@@ -3442,7 +3429,7 @@ function update(dt) {
         } else if (kind === 'mirror') {
           if (roll < 0.45) { e.laserWarnT = 0.9; e.laserA = Math.atan2(dy, dx); AudioSys.horn(); }
           else if (roll < 0.75) { for (const off of [-0.5, 0, 0.5])
-            telegraphs.push({ kind: 'beamzone', x: e.x, y: e.y, angle: Math.atan2(dy, dx) + off, len: 760, w: 64, t: 0.8, max: 0.8, dmg: Math.min(44, Math.round(e.dmg * 0.60)), color: '#e11d48' }); }
+            telegraphs.push({ kind: 'beamzone', x: e.x, y: e.y, angle: Math.atan2(dy, dx) + off, len: 760, w: 64, t: 0.8, max: 0.8, dmg: Math.min(88, Math.round(e.dmg * 0.60)), color: '#e11d48' }); }
           else slamAt(player.x, player.y, 180, 0.9);
         } else if (kind === 'summoner') {
           if (roll < 0.55) telegraphs.push({ kind: 'summon', x: e.x, y: e.y, r: 130, t: 0.8, max: 0.8, boss: true, color: '#8b5cf6' });
@@ -3450,7 +3437,7 @@ function update(dt) {
           else lineAtk(Math.atan2(dy, dx), 740, 92, 0.6);
         } else if (kind === 'gravity') {
           if (roll < 0.5) { for (const off of [-0.65, 0, 0.65])
-            telegraphs.push({ kind: 'beamzone', x: e.x, y: e.y, angle: Math.atan2(dy, dx) + off, len: 800, w: 58, t: 0.85, max: 0.85, dmg: Math.min(44, Math.round(e.dmg * 0.60)), color: '#059669' }); }
+            telegraphs.push({ kind: 'beamzone', x: e.x, y: e.y, angle: Math.atan2(dy, dx) + off, len: 800, w: 58, t: 0.85, max: 0.85, dmg: Math.min(88, Math.round(e.dmg * 0.60)), color: '#059669' }); }
           else if (roll < 0.8) telegraphs.push({ kind: 'summon', x: e.x, y: e.y, r: 110, t: 0.8, max: 0.8, boss: true, color: '#059669' });
           else slamAt(player.x, player.y, 200, 0.95);
         } else if (kind === 'blink') {
@@ -3466,15 +3453,15 @@ function update(dt) {
           else telegraphs.push({ kind: 'summon', x: e.x, y: e.y, r: 110, t: 0.8, max: 0.8, boss: true, color: '#84cc16' });
         } else if (kind === 'orbit') {
           if (roll < 0.5) { for (const off of [-0.9, -0.45, 0, 0.45, 0.9])
-            telegraphs.push({ kind: 'beamzone', x: e.x, y: e.y, angle: Math.atan2(dy, dx) + off, len: 900, w: 54, t: 0.85, max: 0.85, dmg: Math.min(44, Math.round(e.dmg * 0.60)), color: '#f472b6' }); }
+            telegraphs.push({ kind: 'beamzone', x: e.x, y: e.y, angle: Math.atan2(dy, dx) + off, len: 900, w: 54, t: 0.85, max: 0.85, dmg: Math.min(88, Math.round(e.dmg * 0.60)), color: '#f472b6' }); }
           else if (roll < 0.8) { const n = enraged ? 36 : 26, a0 = rr(0, TAU);
             for (let i = 0; i < n; i++) { const a = a0 + i / n * TAU;
-              pushEBullet({ x: e.x, y: e.y, vx: Math.cos(a) * 225, vy: Math.sin(a) * 225, life: 4.2, dmg: Math.min(32, Math.round(e.dmg * 0.42)), spiral: i }); } }
+              pushEBullet({ x: e.x, y: e.y, vx: Math.cos(a) * 225, vy: Math.sin(a) * 225, life: 4.2, dmg: Math.min(64, Math.round(e.dmg * 0.42)), spiral: i }); } }
           else slamAt(player.x, player.y, 205, 0.9);
         } else if (kind === 'phase') {
           if (roll < 0.4) { e.phaseShiftT = 1.4; slamAt(player.x, player.y, 210, 0.9); slamAt(e.x, e.y, 240, 1.05); }
           else if (roll < 0.72) { for (const off of [0, Math.PI / 2, Math.PI / 4, -Math.PI / 4])
-            telegraphs.push({ kind: 'beamzone', x: e.x, y: e.y, angle: Math.atan2(dy, dx) + off, len: 880, w: 58, t: 0.85, max: 0.85, dmg: Math.min(46, Math.round(e.dmg * 0.62)), color: '#e0e7ff', both: true }); }
+            telegraphs.push({ kind: 'beamzone', x: e.x, y: e.y, angle: Math.atan2(dy, dx) + off, len: 880, w: 58, t: 0.85, max: 0.85, dmg: Math.min(92, Math.round(e.dmg * 0.62)), color: '#e0e7ff', both: true }); }
           else lineAtk(Math.atan2(dy, dx), 880, 96, 0.55);
         } else { // eclipse: everything, enrage worse
           if (roll < 0.35) { e.laserWarnT = 0.85; e.laserA = Math.atan2(dy, dx); AudioSys.horn(); subtoast('ECLIPSE BEAM — move!'); }
@@ -3501,7 +3488,7 @@ function update(dt) {
         const along = dx * lx + dy * ly, perp = Math.abs(dx * -ly + dy * lx);
         if (along > 30 && along < 820 && perp < 34 + player.r * 0.4) {
           e.beamCd = 0.45;
-          hurtPlayer(Math.min(40, Math.round(e.dmg * 0.5)), 'laser', true, (e.name || 'the boss') + ' beam'); // real beam damage, ticked, dodgeable
+          hurtPlayer(Math.min(80, Math.round(e.dmg * 0.5)), 'laser', true, (e.name || 'the boss') + ' beam'); // real beam damage, ticked, dodgeable
           addParticles(player.x, player.y, '#fb7185', 16, 260, 0.4, 4);
         }
       }
@@ -3541,7 +3528,7 @@ function update(dt) {
           telegraphs.push({ kind: 'chargepath', x: e.x, y: e.y, angle: Math.atan2(dy, dx), len: 820, w: e.r * 1.9, t: 0.75, max: 0.75, color: '#fb7185' }); }
         else if (bk === 'spiral') dash((wantX * 0.55 + px2 * side) * 500, (wantY * 0.55 + py2 * side) * 500, 0.38); // spiral dash arc
         else if (bk === 'slam') { dash((wantX + px2 * side * 0.85) * 620, (wantY + py2 * side * 0.85) * 620, 0.38); // leap past hero, not onto him // leap at hero, slam on landing zone
-          telegraphs.push({ kind: 'slam', x: clamp(e.x + wantX * 330, 60, WORLD_W - 60), y: clamp(e.y + wantY * 330, 60, WORLD_H - 60), r: 200, t: 0.85, max: 0.85, dmg: Math.min(48, Math.round(e.dmg * 0.68)), color: '#e11d48' }); }
+          telegraphs.push({ kind: 'slam', x: clamp(e.x + wantX * 330, 60, WORLD_W - 60), y: clamp(e.y + wantY * 330, 60, WORLD_H - 60), r: 200, t: 0.85, max: 0.85, dmg: Math.min(96, Math.round(e.dmg * 0.68)), color: '#e11d48' }); }
         else if (bk === 'mirror') teleport(rr(430, 550), 1.2);
         else if (bk === 'summoner') { teleport(rr(480, 620), 0.7);
           telegraphs.push({ kind: 'summon', x: e.x, y: e.y, r: 120, t: 0.8, max: 0.8, boss: true, color: '#8b5cf6' }); }
@@ -3595,15 +3582,19 @@ function update(dt) {
       if (d < 235 && e.cyclePhase !== 'attack') { wantX = -rx; wantY = -ry; } // hard back-off outside attack window
     }
     if (hasMutator('gravity') && !player.dead) { player.vx += Math.sin(run.t * 0.7) * 55 * dt; player.vy += Math.cos(run.t * 0.55) * 55 * dt; }
-    // Light separation only (pre-structure crowd): horde stays dense/chaotic.
-    gridNear(e.x, e.y, e.r + 60, o => {
+    // Anti-overlap separation: chaotic horde, but bodies don't stack into
+    // one unreadable blob. No formations — just personal space.
+    gridNear(e.x, e.y, e.r + 95, o => {
       if (o === e || o.dead) return;
-      const sx = e.x - o.x, sy = e.y - o.y, sd2 = sx * sx + sy * sy, min = (e.r + o.r) * 0.92;
-      if (sd2 > 0.01 && sd2 < min * min) {
-        const sd = Math.sqrt(sd2), push = (min - sd) * 0.5;
-        const wgt = (o.type === 'boss' || o.type === 'elite') ? 0.85 : 0.5;
+      let sx = e.x - o.x, sy = e.y - o.y;
+      let sd2 = sx * sx + sy * sy;
+      const min = (e.r + o.r) * 1.62 + 8;
+      if (sd2 < min * min) {
+        if (sd2 < 0.01) { const a = (e.id * 2.399963) % TAU; sx = Math.cos(a); sy = Math.sin(a); sd2 = 1; }
+        const sd = Math.sqrt(sd2), push = (min - sd) * 0.62;
+        const wgt = o.type === 'boss' ? 1 : o.type === 'elite' ? 0.8 : 0.55;
         e.x += sx / sd * push * wgt; e.y += sy / sd * push * wgt;
-        e.vx += sx / sd * 260 * enemyDt; e.vy += sy / sd * 260 * enemyDt;
+        e.vx += sx / sd * 560 * enemyDt; e.vy += sy / sd * 560 * enemyDt;
       }
     });
     if (e.encircleT > 0 && e.type !== 'boss') { // orbit the hero, cut off escape
@@ -4458,136 +4449,6 @@ function pxRing(x, y, r, color, size) {
 const torchLights = [];
 
 
-// ---- Showcase sectors: animated shiny scenery (aurora / gilded) ----
-function drawShowcaseSky(def, cx, cy) {
-  if (!def.showcase) return;
-  const t = globalT, aurora = def.showcase === 'aurora';
-  ctx.save(); ctx.globalAlpha = 0.62;
-  if (aurora) {
-    // Animated aurora ribbons (parallax sine bands, additive glow)
-    ctx.globalCompositeOperation = 'lighter';
-    const cols = ['rgba(45,255,200,', 'rgba(96,200,255,', 'rgba(190,120,255,', 'rgba(255,140,220,'];
-    for (let band = 0; band < 4; band++) {
-      const baseY = 40 + band * 46, amp = 26 + band * 9;
-      for (let layer = 0; layer < 3; layer++) {
-        ctx.beginPath();
-        for (let x = 0; x <= W; x += 32) {
-          const y = baseY + Math.sin(x * 0.004 + t * (0.7 + band * 0.16) + band * 1.7) * amp
-                  + Math.sin(x * 0.011 - t * 1.3 + layer) * 9 - cx * 0.004 % 20;
-          x === 0 ? ctx.moveTo(x, y + layer * 16) : ctx.lineTo(x, y + layer * 16);
-        }
-        ctx.strokeStyle = cols[band] + (0.20 - layer * 0.055) + ')';
-        ctx.lineWidth = 30 - layer * 8; ctx.lineCap = 'round';
-        ctx.shadowColor = cols[band] + '0.9)'; ctx.shadowBlur = 26;
-        ctx.stroke();
-      }
-    }
-    // Halo sun: pulsing ring + rays
-    const hx = W * 0.5 - (cx * 0.03 % 120), hy = 118, hr = 54 + Math.sin(t * 1.6) * 5;
-    ctx.shadowBlur = 40; ctx.shadowColor = 'rgba(190,240,255,0.95)';
-    ctx.strokeStyle = 'rgba(255,255,255,0.9)'; ctx.lineWidth = 7;
-    ctx.beginPath(); ctx.arc(hx, hy, hr, 0, TAU); ctx.stroke();
-    ctx.strokeStyle = 'rgba(125,211,252,0.55)'; ctx.lineWidth = 16;
-    ctx.beginPath(); ctx.arc(hx, hy, hr + 14, 0, TAU); ctx.stroke();
-    for (let i = 0; i < 12; i++) { const a = t * 0.25 + i / 12 * TAU;
-      ctx.strokeStyle = 'rgba(255,255,255,' + (0.25 + 0.3 * Math.abs(Math.sin(t * 2 + i))) + ')';
-      ctx.lineWidth = 4; ctx.beginPath();
-      ctx.moveTo(hx + Math.cos(a) * (hr + 26), hy + Math.sin(a) * (hr + 26));
-      ctx.lineTo(hx + Math.cos(a) * (hr + 52 + Math.sin(t * 3 + i) * 8), hy + Math.sin(a) * (hr + 52));
-      ctx.stroke(); }
-    // Falling sparkle snow
-    for (let i = 0; i < 46; i++) {
-      const fx = (hash2(i, 31) * W + Math.sin(t * 0.9 + i) * 26 - cx * 0.05) % W;
-      const fy = (hash2(i, 47) * H + t * (26 + hash2(i, 7) * 44)) % H;
-      const tw = 0.35 + 0.65 * Math.abs(Math.sin(t * 3 + i * 1.7));
-      ctx.globalAlpha = tw; ctx.fillStyle = i % 4 ? '#ffffff' : '#a5f3fc';
-      const r = 1.6 + hash2(i, 9) * 2.6;
-      ctx.fillRect((fx + W) % W, fy, r, r);
-      if (i % 9 === 0) { ctx.fillRect((fx + W) % W - 5, fy + r / 2, 12, 1.4); ctx.fillRect((fx + W) % W + r / 2, fy - 5, 1.4, 12); }
-    }
-  } else {
-    // Gilded: god rays + huge low sun + floating gold dust
-    ctx.globalCompositeOperation = 'lighter';
-    const sx2 = W * 0.72 - (cx * 0.03 % 140), sy2 = 150;
-    const sg = ctx.createRadialGradient(sx2, sy2, 0, sx2, sy2, 330);
-    sg.addColorStop(0, 'rgba(255,240,190,0.95)'); sg.addColorStop(0.25, 'rgba(255,205,90,0.55)');
-    sg.addColorStop(1, 'rgba(255,180,60,0)');
-    ctx.fillStyle = sg; ctx.fillRect(0, 0, W, H);
-    ctx.fillStyle = '#fff7d6'; ctx.shadowColor = 'rgba(255,210,90,1)'; ctx.shadowBlur = 55;
-    ctx.beginPath(); ctx.arc(sx2, sy2, 58 + Math.sin(t * 1.4) * 4, 0, TAU); ctx.fill();
-    for (let i = 0; i < 9; i++) {
-      const a = 0.5 + i * 0.24 + Math.sin(t * 0.5 + i) * 0.045;
-      const grad = ctx.createLinearGradient(sx2, sy2, sx2 + Math.cos(a) * 900, sy2 + Math.sin(a) * 900);
-      grad.addColorStop(0, 'rgba(255,220,130,' + (0.20 + 0.10 * Math.sin(t * 1.8 + i * 2)) + ')');
-      grad.addColorStop(1, 'rgba(255,220,130,0)');
-      ctx.fillStyle = grad; ctx.beginPath(); ctx.moveTo(sx2, sy2);
-      ctx.lineTo(sx2 + Math.cos(a - 0.055) * 950, sy2 + Math.sin(a - 0.055) * 950);
-      ctx.lineTo(sx2 + Math.cos(a + 0.055) * 950, sy2 + Math.sin(a + 0.055) * 950);
-      ctx.closePath(); ctx.fill();
-    }
-    for (let i = 0; i < 58; i++) {
-      const fx = (hash2(i, 61) * W + t * (12 + hash2(i, 3) * 26) - cx * 0.06) % W;
-      const fy = (hash2(i, 71) * H - t * (9 + hash2(i, 13) * 20) + Math.sin(t * 1.6 + i) * 14) % H;
-      const tw = 0.3 + 0.7 * Math.abs(Math.sin(t * 2.6 + i * 2.3));
-      ctx.globalAlpha = tw; ctx.fillStyle = i % 5 ? '#ffd166' : '#ffffff';
-      const r = 1.8 + hash2(i, 17) * 3;
-      ctx.beginPath(); ctx.arc((fx + W) % W, (fy + H) % H, r, 0, TAU); ctx.fill();
-      if (i % 11 === 0) { ctx.fillRect((fx + W) % W - 6, (fy + H) % H, 13, 1.5); ctx.fillRect((fx + W) % W, (fy + H) % H - 6, 1.5, 13); }
-    }
-  }
-  ctx.restore(); ctx.globalAlpha = 1;
-}
-function drawShowcaseGround(def, viewL, viewR, viewT, viewB) {
-  if (!def.showcase) return;
-  const t = globalT, aurora = def.showcase === 'aurora';
-  ctx.save(); ctx.globalCompositeOperation = 'lighter';
-  // Shimmering light pools drifting over the ground
-  for (let i = 0; i < 14; i++) {
-    const gx = viewL + hash2(i, aurora ? 101 : 202) * (viewR - viewL) + Math.sin(t * 0.4 + i * 2.1) * 130;
-    const gy = viewT + hash2(i, aurora ? 303 : 404) * (viewB - viewT) + Math.cos(t * 0.33 + i * 1.6) * 90;
-    const gr = 190 + hash2(i, 55) * 260 + Math.sin(t * 1.2 + i) * 26;
-    const g = ctx.createRadialGradient(gx, gy, 0, gx, gy, gr);
-    const col = aurora ? (i % 3 ? '125,240,255' : '196,160,255') : (i % 3 ? '255,205,90' : '255,170,80');
-    g.addColorStop(0, 'rgba(' + col + ',' + (0.13 + 0.06 * Math.sin(t * 1.7 + i * 2.4)) + ')');
-    g.addColorStop(1, 'rgba(' + col + ',0)');
-    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(gx, gy, gr, 0, TAU); ctx.fill();
-  }
-  ctx.restore();
-  // Glowing crystal / temple-rune props, dense + pulsing (deterministic)
-  const TILE2 = 256;
-  const x0 = Math.floor(viewL / TILE2), x1 = Math.floor(viewR / TILE2);
-  const y0 = Math.floor(viewT / TILE2), y1 = Math.floor(viewB / TILE2);
-  for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) {
-    const h = hash2(tx * 7 + (aurora ? 3 : 19), ty * 11 + 5);
-    if (h > 0.20) continue;
-    const wx = tx * TILE2 + 40 + hash2(tx, ty) * 176, wy = ty * TILE2 + 40 + hash2(ty, tx) * 176;
-    const pulse = 0.75 + 0.25 * Math.sin(t * 2.4 + h * 40);
-    const col = aurora ? (h < 0.14 ? '#f0abfc' : '#67e8f9') : (h < 0.14 ? '#fb923c' : '#ffd166');
-    ctx.save(); ctx.translate(wx, wy + Math.sin(t * 1.8 + h * 30) * 5);
-    ctx.shadowColor = col; ctx.shadowBlur = 34 * pulse;
-    if (aurora) { // crystal cluster
-      for (const [ox, hh, ww] of [[-26, 58, 20], [0, 92, 26], [27, 66, 21]]) {
-        ctx.fillStyle = col; ctx.globalAlpha = 0.88;
-        ctx.beginPath(); ctx.moveTo(ox - ww / 2, 26); ctx.lineTo(ox, 26 - hh); ctx.lineTo(ox + ww / 2, 26); ctx.closePath(); ctx.fill();
-        ctx.fillStyle = 'rgba(255,255,255,0.85)'; ctx.globalAlpha = 0.9;
-        ctx.beginPath(); ctx.moveTo(ox - 3, 22); ctx.lineTo(ox, 30 - hh); ctx.lineTo(ox + 5, 22); ctx.closePath(); ctx.fill();
-      }
-    } else { // golden rune pillar
-      ctx.fillStyle = '#8a6d3b'; ctx.globalAlpha = 0.95; ctx.fillRect(-17, -74, 34, 104);
-      ctx.fillStyle = col; ctx.fillRect(-23, -88, 46, 15); ctx.fillRect(-23, 22, 46, 13);
-      ctx.globalAlpha = 0.65 + 0.35 * pulse; ctx.fillStyle = '#fff3c4';
-      ctx.font = 'bold 21px monospace'; ctx.textAlign = 'center';
-      ctx.fillText('✦', 0, -38); ctx.fillText('◈', 0, -4); ctx.fillText('✧', 0, 18);
-    }
-    ctx.globalAlpha = 1; ctx.shadowBlur = 0;
-    // orbiting sparkles
-    for (let k = 0; k < 3; k++) { const a = t * 1.9 + k / 3 * TAU + h * 20;
-      ctx.fillStyle = '#ffffff'; ctx.globalAlpha = 0.5 + 0.5 * Math.sin(t * 4 + k * 2);
-      ctx.fillRect(Math.cos(a) * 46 - 2, -22 + Math.sin(a) * 26 - 2, 4.5, 4.5); }
-    ctx.restore(); ctx.globalAlpha = 1;
-  }
-}
-
 function render() {
   ctx.imageSmoothingEnabled = false; 
   const sx = canvas.width / W, sy = canvas.height / H;
@@ -4606,7 +4467,7 @@ function render() {
   }
   ctx.globalAlpha = 1;
   // Smooth moon with glow
-  const moonGrad = ctx.createRadialGradient(W * 0.86 - 10, 54, 4, W * 0.86, 72, 42);
+  if (!def.feature) { const moonGrad = ctx.createRadialGradient(W * 0.86 - 10, 54, 4, W * 0.86, 72, 42);
   moonGrad.addColorStop(0, '#fffbe8'); moonGrad.addColorStop(0.75, '#e8e2cc'); moonGrad.addColorStop(1, '#b8ae8e');
   ctx.save(); ctx.shadowColor = 'rgba(240,230,190,0.8)'; ctx.shadowBlur = 46;
   ctx.fillStyle = moonGrad;
@@ -4615,6 +4476,17 @@ function render() {
   for (const [mx2, my2, mr] of [[-12, -8, 6], [13, 10, 7], [4, -18, 4], [-4, 16, 5]]) {
     ctx.beginPath(); ctx.arc(W * 0.86 + mx2, 72 + my2, mr, 0, TAU); ctx.fill();
   }
+  }
+  // Showcase sectors 2/6: gentle unique sky, no moon/sun disc, not shiny.
+  if (def.feature === 'aurora') { ctx.save(); ctx.globalCompositeOperation='lighter';
+    for (let band=0; band<3; band++) { ctx.beginPath();
+      for (let x=0;x<=W;x+=32){ const y=34+band*30+Math.sin(x*0.005+globalT*(0.5+band*0.12)+band*1.8)*16; x===0?ctx.moveTo(x,y):ctx.lineTo(x,y); }
+      ctx.strokeStyle=['rgba(94,234,212,0.16)','rgba(125,211,252,0.13)','rgba(196,181,253,0.11)'][band]; ctx.lineWidth=18-band*4; ctx.lineCap='round'; ctx.stroke(); }
+    ctx.restore(); }
+  if (def.feature === 'ruin') { ctx.save();
+    for (let i=0;i<26;i++){ const fx=(hash2(i,61)*W+globalT*10)%W, fy=(hash2(i,71)*H*0.55+Math.sin(globalT+i)*8+H)%H;
+      ctx.globalAlpha=0.16+0.14*Math.abs(Math.sin(globalT*1.4+i)); ctx.fillStyle='#e7c873'; ctx.fillRect(fx,fy,2.5,2.5); }
+    ctx.restore(); ctx.globalAlpha=1; }
   for (const [col, par, yOff, seed] of [['#1a1440', 0.05, 150, 3], ['#120e2e', 0.11, 196, 9]]) {
     const strip = mountainStrip(col, seed);
     const off = -(((cx * par) % 1280) + 1280) % 1280;
@@ -4640,7 +4512,6 @@ function render() {
   }
   if (def.light) { // brighter sector: lift the ground, enemies keep dark outline + saturated role colour
     ctx.fillStyle = def.tint; ctx.fillRect(viewL, viewT, viewR - viewL, viewB - viewT); }
-  drawShowcaseGround(def, viewL, viewR, viewT, viewB);
   // Props: torches, bones, crystals, ruins, stumps (deterministic per tile)
   torchLights.length = 0;
   const propKinds = ground === 'grass' ? ['torch', 'stump', 'bones', 'ruin']
@@ -4663,6 +4534,27 @@ function render() {
       ctx.fillStyle = fl ? '#ffe9a8' : '#ff9f2e';
       ctx.fillRect(px(wx - 3), px(wy - size * 0.52 - fl * 3), 6, 8);
       if (torchLights.length < 10) torchLights.push({ x: wx, y: wy - 14 });
+    }
+  }
+  if (def.feature) { // sparse, calm showcase props — normal monsters/count unchanged
+    for (let ty = ty0; ty <= ty1; ty++) for (let tx = tx0; tx <= tx1; tx++) {
+      const h = hash2(tx * 13 + (def.feature === 'aurora' ? 7 : 29), ty * 17 + 3);
+      if (h > 0.055) continue;
+      const wx = tx * TILE + 30 + hash2(tx, ty) * 68, wy = ty * TILE + 30 + hash2(ty, tx) * 68;
+      const pulse = 0.8 + 0.2 * Math.sin(globalT * 1.6 + h * 40);
+      ctx.save(); ctx.translate(wx, wy);
+      ctx.fillStyle = 'rgba(0,0,0,0.30)'; ctx.fillRect(-24, 24, 48, 7);
+      if (def.feature === 'aurora') { // small ice-crystal cluster, soft glow
+        ctx.shadowColor = 'rgba(125,211,252,0.55)'; ctx.shadowBlur = 12 * pulse;
+        for (const [ox, hh, ww, col] of [[-16,38,15,'#5b8fb8'],[0,58,19,'#7fb6d9'],[17,44,16,'#6aa3c4']]) {
+          ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(ox-ww/2,26); ctx.lineTo(ox,26-hh); ctx.lineTo(ox+ww/2,26); ctx.closePath(); ctx.fill(); }
+      } else { // broken golden pillar with a calm rune
+        ctx.fillStyle = '#6b5636'; ctx.fillRect(-13, -52, 26, 78);
+        ctx.fillStyle = '#8a6d3b'; ctx.fillRect(-18, -62, 36, 11); ctx.fillRect(-18, 18, 36, 10);
+        ctx.shadowColor = 'rgba(231,200,115,0.5)'; ctx.shadowBlur = 10 * pulse;
+        ctx.fillStyle = '#e7c873'; ctx.font = 'bold 17px monospace'; ctx.textAlign = 'center'; ctx.fillText('✦', 0, -14);
+      }
+      ctx.restore();
     }
   }
   // World border: pixel stone fence
@@ -4971,7 +4863,6 @@ function render() {
     drawMenuAmbience(cx, cy, def);
   }
   ctx.restore();
-  drawShowcaseSky(def, cx, cy); // aurora / god-rays wash over the world
 
   // Dynamic lighting: posterised glow around hero + torches
   if (inGame && !player.dead) {
@@ -5202,7 +5093,7 @@ function drawEnemy(e) {
   // Wide silhouettes get a size boost so height/readability survives aspect.
   const sizeF = { speeder:1.9, dasher:1.7, worm:1.6, beetle:1.35, mini:1.5,
     goblin:1.25, sniper:1.3, splitter:1.2, burrower:1.2 }[e.type] || 1;
-  const size = e.type === 'boss' ? e.r * 7.6 : e.r * 4.7 * sizeF;
+  const size = e.type === 'boss' ? e.r * 7.6 : e.r * 4.05 * sizeF;
   const ph = globalT * (moving ? 9 : 2.6) + e.wob;
   // Per-type animation profile: flyers hover, slimes squash, heavies lumber.
   const flyer = e.type === 'speeder' || e.type === 'wraith' || e.type === 'mini';
@@ -5226,44 +5117,6 @@ function drawEnemy(e) {
   };
   drawLively(enemyPxSprite(e, frame, false));
   if (e.type !== 'boss') drawEnemyGear(e, size, ph);
-  if (e.cute) { // cute but lethal: sparkly eyes, blush, bow/halo, pastel aura
-    const blink = Math.sin(globalT * 1.7 + e.wob * 3) > 0.96 ? 0.15 : 1;
-    ctx.save(); ctx.translate(px(e.x), px(e.y + bob)); ctx.rotate(tilt);
-    ctx.shadowColor = e.cute === 'aurora' ? '#67e8f9' : '#ffd166'; ctx.shadowBlur = 26;
-    ctx.strokeStyle = e.cute === 'aurora' ? 'rgba(165,243,252,0.75)' : 'rgba(255,209,102,0.8)';
-    ctx.lineWidth = 3.5;
-    ctx.beginPath(); ctx.ellipse(0, 0, size * 0.44, size * 0.47, 0, 0, TAU); ctx.stroke();
-    ctx.shadowBlur = 0;
-    const ey = -size * 0.10, ex = size * 0.155, er = Math.max(7, size * 0.085);
-    for (const sx of [-1, 1]) {
-      ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.ellipse(sx * ex, ey, er, er * 1.25 * blink, 0, 0, TAU); ctx.fill();
-      ctx.fillStyle = '#241432'; ctx.beginPath(); ctx.ellipse(sx * ex, ey + er * 0.12, er * 0.58, er * 0.78 * blink, 0, 0, TAU); ctx.fill();
-      ctx.fillStyle = '#ffffff';
-      ctx.beginPath(); ctx.arc(sx * ex - er * 0.22, ey - er * 0.28, er * 0.30, 0, TAU); ctx.fill();
-      ctx.beginPath(); ctx.arc(sx * ex + er * 0.26, ey + er * 0.34, er * 0.17, 0, TAU); ctx.fill();
-      // blush
-      ctx.fillStyle = 'rgba(255,120,170,0.75)';
-      ctx.beginPath(); ctx.ellipse(sx * size * 0.27, ey + size * 0.10, size * 0.075, size * 0.045, 0, 0, TAU); ctx.fill();
-    }
-    // tiny fang smile
-    ctx.strokeStyle = '#241432'; ctx.lineWidth = Math.max(2.5, size * 0.022); ctx.lineCap = 'round';
-    ctx.beginPath(); ctx.arc(0, ey + size * 0.085, size * 0.075, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
-    ctx.fillStyle = '#ffffff';
-    ctx.beginPath(); ctx.moveTo(-size * 0.045, ey + size * 0.135); ctx.lineTo(-size * 0.015, ey + size * 0.135);
-    ctx.lineTo(-size * 0.03, ey + size * 0.185); ctx.closePath(); ctx.fill();
-    if (e.cute === 'aurora') { // halo
-      ctx.strokeStyle = '#fff7d6'; ctx.lineWidth = 5; ctx.shadowColor = '#ffe9a8'; ctx.shadowBlur = 16;
-      ctx.beginPath(); ctx.ellipse(0, -size * 0.52 + Math.sin(globalT * 3 + e.wob) * 4, size * 0.20, size * 0.065, 0, 0, TAU); ctx.stroke();
-    } else { // bow
-      ctx.fillStyle = '#ff6b9d'; ctx.shadowColor = '#ff6b9d'; ctx.shadowBlur = 12;
-      const bx = size * 0.24, by = -size * 0.42;
-      for (const sx of [-1, 1]) { ctx.beginPath(); ctx.moveTo(bx, by);
-        ctx.lineTo(bx + sx * size * 0.16, by - size * 0.09); ctx.lineTo(bx + sx * size * 0.16, by + size * 0.09);
-        ctx.closePath(); ctx.fill(); }
-      ctx.fillStyle = '#ffd166'; ctx.beginPath(); ctx.arc(bx, by, size * 0.045, 0, TAU); ctx.fill();
-    }
-    ctx.restore();
-  }
   if (e.type === 'boss') drawBossGear(e, size, ph);
   if (e.flash > 0) { ctx.globalAlpha = 0.5; drawLively(spr); }
   ctx.globalAlpha = 1;
