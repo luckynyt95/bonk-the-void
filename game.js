@@ -828,14 +828,23 @@ const GlobalBoard = {
     const j = await res.json();
     const f = j && j.fields;
     if (!f) return null;
-    return { score: Number((f.score && (f.score.integerValue ?? f.score.doubleValue)) || 0),
-             name: (f.name && f.name.stringValue) || '' };
+    const num = k => f[k] ? Number(f[k].integerValue ?? f[k].doubleValue ?? 0) : 0;
+    const str = k => (f[k] && f[k].stringValue) || '';
+    return { score: num('score'), name: str('name'), playerId: str('playerId'),
+             hero: str('hero'), heroName: str('heroName'), time: num('time'),
+             kills: num('kills'), level: num('level'), tier: num('tier'),
+             bosses: num('bosses'), date: str('date') };
   },
   async upsertBest(entry, collection) {
     // ONE entry per name (or CrazyGames account): doc ID = entry key.
     // Only overwrite when the new score beats that entry's stored best.
     const docId = this.docIdFor(entry);
+    meta.lbBest = meta.lbBest || {};
+    const known = meta.lbBest[collection + ':' + docId];
+    if (known !== undefined && known >= entry.score)
+      return { ok: true, kept: true, best: known }; // confirmed best: no write, no read
     const own = await this.fetchOwn(collection, docId);
+    if (own) { meta.lbBest[collection + ':' + docId] = own.score; saveMeta(); }
     if (own && own.score >= entry.score)
       return { ok: true, kept: true, best: own.score }; // this name's best stands
     const fields = this.fieldsFor(entry);
@@ -845,7 +854,8 @@ const GlobalBoard = {
       method: 'PATCH', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ fields }),
     });
-    if (res && res.ok) return { ok: true, kept: false, best: entry.score };
+    if (res && res.ok) { meta.lbBest[collection + ':' + docId] = entry.score; saveMeta();
+      return { ok: true, kept: false, best: entry.score }; }
     let msg = 'HTTP ' + (res ? res.status : '?');
     try { const j = await res.json(); if (j && j.error && j.error.message) msg += ' ' + j.error.message; } catch (e) {}
     throw new Error(msg);
@@ -925,6 +935,24 @@ const GlobalBoard = {
       if (!prev || r.score > prev.score) byPlayer.set(key, r);
     }
     return [...byPlayer.values()].sort((a, b) => b.score - a.score);
+  },
+  // Rank via Firestore count aggregation (score > best): one aggregation
+  // query, billed per index entries matched — never a collection scan.
+  async countAbove(score, collection) {
+    const res = await fetch(this.base() + ':runAggregationQuery?key=' +
+      encodeURIComponent(FIREBASE_CONFIG.apiKey), {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ structuredAggregationQuery: {
+        structuredQuery: { from: [{ collectionId: collection || 'scores' }],
+          where: { fieldFilter: { field: { fieldPath: 'score' },
+            op: 'GREATER_THAN', value: { integerValue: String(Math.floor(score)) } } } },
+        aggregations: [{ count: {}, alias: 'above' }],
+      } }),
+    });
+    if (!res || !res.ok) throw new Error('count query failed ' + (res ? res.status : ''));
+    const j = await res.json();
+    const f = j && j[0] && j[0].result && j[0].result.aggregateFields;
+    return f && f.above ? Number(f.above.integerValue ?? f.above.doubleValue ?? 0) : 0;
   },
   async query(dailyOnly) {
     // Daily board lives in its own collection (daily_YYYY-MM-DD), one doc
@@ -4317,6 +4345,7 @@ function menuLbRowsHtml(rows, emptyMsg) {
   ).join('');
 }
 function renderMenuLeaderboard() {
+  if (GlobalBoard.queue().length) GlobalBoard.processQueue().catch(() => {});
   const seq = ++menuLbSeq;
   const title = $('menu-lb-title'), note = $('menu-lb-note'), box = $('menu-lb-rows');
   title.textContent = 'VOIDHERO LEADERBOARD';
@@ -4550,28 +4579,31 @@ function finalizeRun() {
   }
 }
 function updateSubmitStatus(entry) {
-  const el = $('end-rank'), retry = $('btn-retry-submit');
-  if (retry) retry.classList.add('hidden');
+  // Submission is automatic at death (finalizeRun) — no submit button.
+  // A write happens only when the run beats this name's stored best.
+  const el = $('end-rank');
   el.textContent = 'Submitting score…';
-  const done = res => {
+  const done = async res => {
     if (!res || !res.ok) {
-      el.textContent = 'Submit failed: ' + ((res && res.error) || 'unknown error') +
-        ' — score saved, will retry automatically.';
-      if (retry) retry.classList.remove('hidden');
+      el.textContent = 'Score saved — will submit automatically when back online.';
       return;
     }
-    GlobalBoard.fetchTop(true).then(data => {
-      if (!data) { el.textContent = 'Score submitted. Global rank unavailable (offline).'; return; }
+    try {
       const key = entryKey(entry);
-      const mine = data.all.find(e => entryKey(e) === key ||
-        (!String(e.playerId || '').startsWith('cg_') && nameKey(e.name) === key));
-      const best = Math.max(entry.score, (res && res.best) || 0, mine ? mine.score : 0);
-      const above = data.all.filter(e => e.score > best).length;
+      let best = Math.max(entry.score, (res && res.best) || 0);
+      // Legacy same-name doc may hold a higher best than the name-keyed doc.
+      const data = await GlobalBoard.fetchTop(false);
+      if (data) {
+        const mine = data.all.find(e => entryKey(e) === key ||
+          (!String(e.playerId || '').startsWith('cg_') && nameKey(e.name) === key));
+        if (mine) best = Math.max(best, mine.score);
+      }
+      const above = await GlobalBoard.countAbove(best, 'scores');
       el.innerHTML = (res && res.kept
         ? 'Best score kept (' + best.toLocaleString() + ') — Global Rank <b>#'
         : 'New best submitted — Global Rank <b>#') + (above + 1) + '</b>';
       renderMenuLeaderboard();
-    }).catch(() => { el.textContent = 'Score submitted. Global rank unavailable (offline).'; });
+    } catch (e) { el.textContent = 'Score submitted. Global rank unavailable (offline).'; }
   };
   if (lastSubmitResult && lastEntryId === entry.id) lastSubmitResult.then(done);
   else GlobalBoard.submit(entry).then(done);
@@ -4866,7 +4898,7 @@ function renderLeaderboard() {
   const offline = () => {
     wrap.innerHTML = '<div class="lb-empty">Connection required for global ranking.<br>' + escapeHtml(GlobalBoard.lastError || 'Network error') + '<br><button id="btn-lb-retry2" class="small-btn" style="margin-top:8px">RETRY</button></div>'; const rb2 = $('btn-lb-retry2'); if (rb2) rb2.addEventListener('click', renderLeaderboard);
   };
-  GlobalBoard.fetchTop(true).then(data => {
+  GlobalBoard.fetchTop(false).then(async data => {
     if (!data) { offline(); return; }
     if (lbTab === 'daily') {
       renderLbTable(data.daily, 'No global daily scores yet today.<br>Finish a run and claim today\'s #1.');
@@ -4875,11 +4907,20 @@ function renderLeaderboard() {
       const rows = data.all.filter(e => e.hero === hero);
       renderLbTable(rows, 'No global ' + heroOf(hero).name + ' scores yet.<br>Finish a run with this hero and claim #1.');
     } else {
-      renderLbTable(data.all, 'No global scores yet — finish a run and claim #1 worldwide.');
+      let ownRow = null;
+      const idn = identity();
+      if (!data.all.some(e => isMyRow(e, idn))) {
+        try { // outside top 100: one doc read + one count query, no scan
+          const own = await GlobalBoard.fetchOwn('scores', idn.key);
+          if (own && own.score > 0)
+            ownRow = Object.assign({}, own, { rank: (await GlobalBoard.countAbove(own.score, 'scores')) + 1 });
+        } catch (e) {}
+      }
+      renderLbTable(data.all, 'No global scores yet — finish a run and claim #1 worldwide.', ownRow);
     }
   }).catch(offline);
 }
-function renderLbTable(rows, emptyMsg) {
+function renderLbTable(rows, emptyMsg, ownRow) {
   const wrap = $('lb-table-wrap');
   if (!rows.length) {
     wrap.innerHTML = '<div class="lb-empty">' + emptyMsg + '</div>';
@@ -4908,6 +4949,7 @@ function renderLbTable(rows, emptyMsg) {
              '<th>KILLS</th><th>LV</th><th>HERO</th><th>DATE</th></tr></thead><tbody>';
   shown.forEach((e, i) => { html += rowHtml(e, i, false); });
   if (myIdx >= shown.length) html += rowHtml(rows[myIdx], myIdx, true); // pinned own row
+  else if (myIdx < 0 && ownRow) html += rowHtml(ownRow, ownRow.rank - 1, true);
   wrap.innerHTML = html + '</tbody></table>';
 }
 function openLeaderboard(from) {
@@ -4958,14 +5000,6 @@ on('btn-lb-back', () => {
   else { refreshMenuMeta(); showOnly('menu'); }
 });
 on('btn-save-name', () => savePlayerName(false));
-on('btn-retry-submit', () => {
-  const entry = meta.leaderboard.find(e => e.id === lastEntryId) ||
-    (run && meta.leaderboard.find(e => e.id === run.lbEntryId));
-  if (!entry) return;
-  lastEntryId = entry.id;
-  lastSubmitResult = GlobalBoard.submit(entry);
-  updateSubmitStatus(entry);
-});
 const heroFilterEl = $('lb-hero-filter');
 if (heroFilterEl) heroFilterEl.addEventListener('change', () => { if (lbTab === 'hero') renderLeaderboard(); });
 const menuNameEl = $('menu-name');

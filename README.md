@@ -107,10 +107,12 @@ the single-file `VOIDHERO-play.html` playtest build, or serve the folder:
 
 - **Global only** — no local board. The menu's left panel always shows
   the worldwide top scores.
-- Every finished run submits (death, quit to menu, restart — runs under
-  5s are ignored). Scores are **queued in localStorage first**, so an
-  offline run is never lost: the queue retries on next launch and the
-  end screen shows the exact submit status with a retry button.
+- Every finished run **auto-submits at death** (quit to menu / restart
+  too — runs under 5s are ignored); there is no submit button, and a
+  write happens only when the run beats that name's stored best. Scores
+  are **queued in localStorage first**, so an offline run is never lost:
+  the queue retries automatically on launch/menu and the end screen
+  shows the exact submit status and rank.
 - **Identity is just your name, no password:** one leaderboard entry per
   name. Set your name on the menu profile card (editable) — a different
   name is a separate entry, and changing name never renames an old entry.
@@ -148,7 +150,11 @@ The game is not submitted to or approved by any portal yet.
 One entry per name (CrazyGames account on that portal): the document ID
 in `scores` is `n_<NAME>` (or `cg_<userId>`), stored in the `playerId`
 field, and the client only PATCHes when a run beats that entry's stored
-best (it fetches its own doc first). Legacy UUID-keyed docs are left
+best (it fetches its own doc first; a locally confirmed best skips the
+network entirely). The board query is `orderBy score desc, limit 100`
+(cached 60s), and own rank comes from a Firestore count aggregation
+(`count where score > best`) — no collection scans at any player count.
+Legacy UUID-keyed docs are left
 untouched and merge into the same row by name when displayed. The daily
 board is a separate collection `daily_YYYY-MM-DD`, also one doc per name. The hero board filters the
 best entries client-side. Publish these rules in Firebase Console →
