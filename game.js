@@ -551,22 +551,45 @@ const AudioSys = {
     src.connect(f); f.connect(g); g.connect(dest || this.sfxGain);
     src.start(t, Math.random() * 0.5); src.stop(t + dur + 0.02);
   },
+  // Reward pitch ladders: consecutive pickups/kills climb the sector scale,
+  // reset after a short silence — a haul reads as one ascending phrase.
+  ladder: { gem: 0, kill: 0, coin: 0, gemAt: 0, killAt: 0, coinAt: 0 },
+  ladderStep(kind) {
+    const now = performance.now(), L = this.ladder;
+    if (now - L[kind + 'At'] > 900) L[kind] = 0;
+    L[kind + 'At'] = now;
+    return Math.min(14, L[kind]++);
+  },
+  duck(amount, hold) { // music dips under big reward moments, then returns
+    if (!this.ctx || !this.musicGain) return;
+    const g = this.musicGain.gain, now = this.ctx.currentTime;
+    g.cancelScheduledValues(now); g.setValueAtTime(g.value, now);
+    g.linearRampToValueAtTime(amount, now + 0.06);
+    g.linearRampToValueAtTime(0.95, now + (hold || 0.9));
+  },
+  sectorNote(step, oct) {
+    const def = run ? tierDef(run.t) : TIERS[0];
+    const semis = def.scale[Math.abs(step) % def.scale.length] + 12 * Math.floor(Math.abs(step) / def.scale.length) + (oct || 0);
+    return (this.curRoot || def.root) * Math.pow(2, semis / 12);
+  },
   // --- soothing SFX ---
   shoot() { // soft low pluck, never harsh
     const n = performance.now(); if (n - this.lastShoot < 95) return; this.lastShoot = n;
     this.tone(880 + Math.random() * 160, 0.07, 'square', 0.008, 440);
   },
-  gem(step) { // pentatonic pitch climbs with Resonance
-    const n = performance.now(); if (n - this.lastGem < 45) return; this.lastGem = n;
-    const def = run ? tierDef(run.t) : TIERS[0];
-    const semis = def.scale[Math.abs(step || 0) % def.scale.length] + 24;
-    this.tone(def.root * Math.pow(2, semis / 12), 0.16, 'sine', 0.02);
+  gem(step) { // pitch ladder up the sector scale, capped, resets on silence
+    const n = performance.now(); if (n - this.lastGem < 38) return; this.lastGem = n;
+    const rung = this.ladderStep('gem');
+    const f = this.sectorNote(rung, 24);
+    this.tone(f, 0.14, 'sine', 0.022 + Math.min(0.02, rung * 0.0015));
+    this.tone(f * 2, 0.07, 'triangle', 0.008); // sparkle harmonic
   },
-  killNote(step) {
-    const n = performance.now(); if (n - this.lastKillNote < 60) return; this.lastKillNote = n;
-    const def = run ? tierDef(run.t) : TIERS[0];
-    const semis = def.scale[Math.abs(step || 0) % def.scale.length] + 12;
-    this.tone(def.root * 2 * Math.pow(2, semis / 12), 0.22, 'triangle', 0.045);
+  killNote(step) { // kill pop + ascending scale note, voice-limited
+    const n = performance.now(); if (n - this.lastKillNote < 55) return; this.lastKillNote = n;
+    const rung = this.ladderStep('kill');
+    this.tone(320 + rung * 18, 0.07, 'sine', 0.05, 90); // pop
+    this.noise(0.04, 0.018, 2600, 'bandpass');
+    this.tone(this.sectorNote(rung, 24), 0.2, 'triangle', 0.04);
   },
   squeak(size) { // crystalline shatter chirp, low volume
     const n = performance.now(); if (n - this.lastSqueak < 90) return; this.lastSqueak = n;
@@ -575,12 +598,26 @@ const AudioSys = {
   },
   bonk() { this.tone(150, 0.14, 'sine', 0.09, 70); },
   hurt() { this.tone(150, 0.18, 'triangle', 0.12, 70); this.noise(0.1, 0.05, 700); },
-  levelup() { [523, 659, 784, 1046].forEach((f, i) => this.tone(f, 0.24, 'triangle', 0.09, null, null, i * 0.085)); },
+  levelup() { // fanfare in the sector key: root-5th-octave + sparkle, music ducks
+    this.duck(0.3, 1.1);
+    [0, 7, 12, 16, 19, 24].forEach((semi, i) => {
+      const f = (this.curRoot || (run ? tierDef(run.t).root : 73.42)) * 4 * Math.pow(2, semi / 12);
+      this.tone(f, 0.34, 'triangle', 0.085, null, null, i * 0.075);
+      this.tone(f * 2, 0.18, 'sine', 0.02, null, null, i * 0.075 + 0.02);
+    });
+    this.tone(65, 0.5, 'sine', 0.16, 40); // warm low thump under the fanfare
+  },
   nova() { this.tone(95, 0.38, 'sine', 0.16, 42); this.noise(0.22, 0.04, 600); },
   zap() { this.tone(1350, 0.09, 'sine', 0.025, 420); },
   boss() { [98, 98, 147, 196].forEach((f, i) => this.tone(f, 0.36, 'triangle', 0.13, null, null, i * 0.24)); },
-  coin() { this.tone(1320, 0.1, 'sine', 0.035, 1760); },
-  powerup() { [659, 880, 1318].forEach((f, i) => this.tone(f, 0.18, 'triangle', 0.08, null, null, i * 0.07)); },
+  coin() { const rung = this.ladderStep('coin');
+    const f = 1180 * Math.pow(2, Math.min(12, rung) / 12);
+    this.tone(f, 0.09, 'square', 0.016); this.tone(f * 1.5, 0.12, 'sine', 0.026, null, null, 0.045); },
+  powerup() { this.duck(0.45, 0.8); // reward cascade in sector key
+    [0, 4, 7, 12, 16].forEach((semi, i) => {
+      const f = (this.curRoot || (run ? tierDef(run.t).root : 73.42)) * 4 * Math.pow(2, semi / 12);
+      this.tone(f, 0.22, 'triangle', 0.075, null, null, i * 0.06);
+    }); },
   burst() {
     this.tone(70, 0.7, 'sine', 0.24, 36); this.noise(0.5, 0.07, 1400);
     [523, 659, 784, 1046, 1318].forEach((f, i) => this.tone(f, 0.4, 'triangle', 0.09, null, null, i * 0.06));
