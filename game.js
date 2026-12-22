@@ -459,7 +459,7 @@ const STEM_OF = {}; UPGRADES.forEach(u => { STEM_OF[u.id] = u.stem; });
 
 // ---------------- Power-up drops ----------------
 const POWERUPS = {
-  vacuum:   { icon: '◎', name: 'MAGNET VACUUM!', color: '#22d3ee', w: 1, cost: 0, desc:'Every XP gem flies to you' },
+  vacuum:   { icon: '🧲', name: 'MAGNET!', color: '#22d3ee', w: 1.5, cost: 0, desc:'Every XP gem on the field flies to you' },
   chest:    { icon: '▣', name: 'TREASURE CHEST!', color: '#ffd166', w: 0.07, cost: 0, desc:'Coins, healing and instant level-up' },
   bomb:     { icon: '●', name: 'VOID BOMB!', color: '#ff6b81', w: 0.9, cost: 0, desc:'Massive blast around you' },
   heart:    { icon: '♥', name: 'FULL HEART!', color: '#ff6b81', w: 0.95, cost: 0, desc:'Restore 55% HP' },
@@ -551,6 +551,21 @@ const AudioSys = {
     src.connect(f); f.connect(g); g.connect(dest || this.sfxGain);
     src.start(t, Math.random() * 0.5); src.stop(t + dur + 0.02);
   },
+  noiseSweep(dur, vol, fromHz, toHz, type, delay) { // whoosh / vacuum / dash air
+    if (!this.ctx || this.muted) return;
+    const t = this.ctx.currentTime + (delay || 0);
+    if (!this.noiseBuf) this.noise(0.01, 0.0001, 800); // build shared buffer
+    const src = this.ctx.createBufferSource(); src.buffer = this.noiseBuf; src.loop = true;
+    const f = this.ctx.createBiquadFilter(); f.type = type || 'bandpass'; f.Q.value = 1.1;
+    f.frequency.setValueAtTime(fromHz, t);
+    f.frequency.exponentialRampToValueAtTime(Math.max(40, toHz), t + dur);
+    const g = this.ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol || 0.06, t + dur * 0.3);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    src.connect(f); f.connect(g); g.connect(this.sfxGain);
+    src.start(t, Math.random() * 0.5); src.stop(t + dur + 0.02);
+  },
   // Reward pitch ladders: consecutive pickups/kills climb the sector scale,
   // reset after a short silence — a haul reads as one ascending phrase.
   ladder: { gem: 0, kill: 0, coin: 0, gemAt: 0, killAt: 0, coinAt: 0 },
@@ -572,61 +587,105 @@ const AudioSys = {
     const semis = def.scale[Math.abs(step) % def.scale.length] + 12 * Math.floor(Math.abs(step) / def.scale.length) + (oct || 0);
     return (this.curRoot || def.root) * Math.pow(2, semis / 12);
   },
-  // --- soothing SFX ---
-  shoot() { // soft low pluck, never harsh
-    const n = performance.now(); if (n - this.lastShoot < 95) return; this.lastShoot = n;
-    this.tone(880 + Math.random() * 160, 0.07, 'square', 0.008, 440);
+  // --- SFX: arcade reward-audio style (original synth, no samples) ---
+  // Reference principles, not copied sounds: short chiptune square blips,
+  // pitch ladders that climb as you collect, crunchy noise pops, metallic
+  // coin pings, brass-ish saw stings for big moments. Every event has its
+  // own timbre so ears learn the game without looking.
+  shoot() { // crisp square zap, tiny pitch jitter, voice-limited
+    const n = performance.now(); if (n - this.lastShoot < 70) return; this.lastShoot = n;
+    const f = 1250 + Math.random() * 350;
+    this.tone(f, 0.055, 'square', 0.011, f * 0.45);
+    this.noise(0.025, 0.006, 5200, 'highpass');
   },
-  gem(step) { // pitch ladder up the sector scale, capped, resets on silence
-    const n = performance.now(); if (n - this.lastGem < 38) return; this.lastGem = n;
+  gem(step) { // VS-style pickup blip: square note climbing the ladder fast
+    const n = performance.now(); if (n - this.lastGem < 30) return; this.lastGem = n;
     const rung = this.ladderStep('gem');
     const f = this.sectorNote(rung, 24);
-    this.tone(f, 0.14, 'sine', 0.022 + Math.min(0.02, rung * 0.0015));
-    this.tone(f * 2, 0.07, 'triangle', 0.008); // sparkle harmonic
+    this.tone(f, 0.09, 'square', 0.020 + Math.min(0.018, rung * 0.0016), f * 1.5);
+    this.tone(f * 2, 0.05, 'triangle', 0.010);
   },
-  killNote(step) { // kill pop + ascending scale note, voice-limited
-    const n = performance.now(); if (n - this.lastKillNote < 55) return; this.lastKillNote = n;
+  killNote(step) { // crunchy pop: noise crunch + descending square chirp
+    const n = performance.now(); if (n - this.lastKillNote < 45) return; this.lastKillNote = n;
     const rung = this.ladderStep('kill');
-    this.tone(320 + rung * 18, 0.07, 'sine', 0.05, 90); // pop
-    this.noise(0.04, 0.018, 2600, 'bandpass');
-    this.tone(this.sectorNote(rung, 24), 0.2, 'triangle', 0.04);
+    this.noise(0.07, 0.045, 1500, 'lowpass');
+    this.tone(620 + rung * 26, 0.10, 'square', 0.030, 140);
+    this.tone(this.sectorNote(rung, 24), 0.13, 'triangle', 0.032);
   },
-  squeak(size) { // crystalline shatter chirp, low volume
-    const n = performance.now(); if (n - this.lastSqueak < 90) return; this.lastSqueak = n;
-    const base = clamp(1150 - size * 13, 320, 1050);
-    this.tone(base, 0.11, 'sine', 0.028, base * 1.9);
+  squeak(size) { // enemy death squeak, bigger enemy = lower
+    const n = performance.now(); if (n - this.lastSqueak < 70) return; this.lastSqueak = n;
+    const base = clamp(1350 - size * 15, 340, 1200);
+    this.tone(base, 0.10, 'square', 0.020, base * 0.4);
+    this.noise(0.05, 0.020, 2400, 'bandpass');
   },
-  bonk() { this.tone(150, 0.14, 'sine', 0.09, 70); },
-  hurt() { this.tone(150, 0.18, 'triangle', 0.12, 70); this.noise(0.1, 0.05, 700); },
-  levelup() { // fanfare in the sector key: root-5th-octave + sparkle, music ducks
-    this.duck(0.3, 1.1);
-    [0, 7, 12, 16, 19, 24].forEach((semi, i) => {
+  bonk() { this.tone(170, 0.16, 'sine', 0.14, 62); this.noise(0.08, 0.05, 900, 'lowpass');
+    this.tone(520, 0.07, 'square', 0.025, 260, null, null, 0.02); },
+  hurt() { // harsh saw buzz + thud — unmistakably "you got hit"
+    this.tone(220, 0.20, 'sawtooth', 0.075, 82);
+    this.tone(165, 0.20, 'square', 0.05, 66);
+    this.noise(0.12, 0.06, 800, 'lowpass'); },
+  levelup() { // arcade jingle: rising square arpeggio + brass stab, music ducks
+    this.duck(0.28, 1.15);
+    [0, 4, 7, 12, 16, 19, 24].forEach((semi, i) => {
       const f = (this.curRoot || (run ? tierDef(run.t).root : 73.42)) * 4 * Math.pow(2, semi / 12);
-      this.tone(f, 0.34, 'triangle', 0.085, null, null, i * 0.075);
-      this.tone(f * 2, 0.18, 'sine', 0.02, null, null, i * 0.075 + 0.02);
+      this.tone(f, 0.30, 'square', 0.055, null, null, i * 0.065);
+      this.tone(f / 2, 0.30, 'sawtooth', 0.028, null, null, i * 0.065);
     });
-    this.tone(65, 0.5, 'sine', 0.16, 40); // warm low thump under the fanfare
+    this.tone(58, 0.55, 'sine', 0.20, 34); // timpani thump
+    this.noiseSweep(0.5, 0.035, 900, 5200, 'bandpass');
   },
-  nova() { this.tone(95, 0.38, 'sine', 0.16, 42); this.noise(0.22, 0.04, 600); },
-  zap() { this.tone(1350, 0.09, 'sine', 0.025, 420); },
-  boss() { [98, 98, 147, 196].forEach((f, i) => this.tone(f, 0.36, 'triangle', 0.13, null, null, i * 0.24)); },
-  coin() { const rung = this.ladderStep('coin');
-    const f = 1180 * Math.pow(2, Math.min(12, rung) / 12);
-    this.tone(f, 0.09, 'square', 0.016); this.tone(f * 1.5, 0.12, 'sine', 0.026, null, null, 0.045); },
-  powerup() { this.duck(0.45, 0.8); // reward cascade in sector key
-    [0, 4, 7, 12, 16].forEach((semi, i) => {
+  nova() { this.tone(88, 0.42, 'sine', 0.22, 36); this.noiseSweep(0.4, 0.09, 3200, 320, 'lowpass');
+    this.tone(440, 0.22, 'square', 0.03, 110); },
+  zap() { // electric crackle: fast saw drop + high noise
+    this.tone(1900, 0.10, 'sawtooth', 0.032, 380);
+    this.noise(0.08, 0.035, 6400, 'highpass'); },
+  boss() { // dark brass sting: minor second growl, twice
+    [98, 104, 98, 147].forEach((f, i) => {
+      this.tone(f, 0.42, 'sawtooth', 0.075, f * 0.97, null, null, i * 0.26);
+      this.tone(f * 2, 0.42, 'square', 0.030, f * 1.94, null, null, i * 0.26);
+    });
+    this.noiseSweep(1.1, 0.04, 240, 1400, 'bandpass');
+  },
+  coin() { // metallic two-note ping, ladder climbs
+    const rung = this.ladderStep('coin');
+    const f = 1320 * Math.pow(2, Math.min(12, rung) / 12);
+    this.tone(f, 0.07, 'square', 0.020);
+    this.tone(f * 1.5, 0.16, 'square', 0.020, null, null, 0.05);
+    this.tone(f * 3, 0.08, 'sine', 0.010, null, null, 0.05); },
+  powerup() { // chest-style fanfare: quick major arpeggio + sparkle rain
+    this.duck(0.42, 0.85);
+    [0, 4, 7, 12, 16, 19, 24].forEach((semi, i) => {
       const f = (this.curRoot || (run ? tierDef(run.t).root : 73.42)) * 4 * Math.pow(2, semi / 12);
-      this.tone(f, 0.22, 'triangle', 0.075, null, null, i * 0.06);
-    }); },
-  burst() {
-    this.tone(70, 0.7, 'sine', 0.24, 36); this.noise(0.5, 0.07, 1400);
-    [523, 659, 784, 1046, 1318].forEach((f, i) => this.tone(f, 0.4, 'triangle', 0.09, null, null, i * 0.06));
+      this.tone(f, 0.24, 'triangle', 0.070, null, null, i * 0.055);
+      this.tone(f * 2, 0.12, 'square', 0.018, null, null, i * 0.055 + 0.03);
+    });
+    this.noise(0.35, 0.025, 7800, 'highpass', null, 0.1);
   },
-  freezeSnd() { this.tone(1560, 0.5, 'sine', 0.06, 780); },
-  horn() { [196, 147].forEach((f, i) => this.tone(f, 0.55, 'sawtooth', 0.07, f * 0.94, null, i * 0.28)); this.noise(0.7, 0.03, 900); },
-  dash() { this.noise(0.18, 0.05, 2400, 'bandpass'); this.tone(520, 0.16, 'sine', 0.035, 1040); },
-  drop() { this.tone(58, 0.8, 'sine', 0.30, 30); this.noise(0.6, 0.08, 3000);
-    [440, 660, 880, 1320].forEach((f, i) => this.tone(f, 0.3, 'triangle', 0.07, null, null, i * 0.05)); },
+  magnet() { // vacuum whoosh up + gem ladder reset sparkle
+    this.noiseSweep(0.9, 0.11, 420, 4600, 'bandpass');
+    this.tone(320, 0.8, 'sine', 0.07, 1280);
+    [0, 7, 12, 19].forEach((semi, i) =>
+      this.tone(660 * Math.pow(2, semi / 12), 0.16, 'square', 0.030, null, null, 0.12 + i * 0.09));
+  },
+  burst() {
+    this.tone(64, 0.8, 'sine', 0.30, 30); this.noiseSweep(0.7, 0.10, 5000, 400, 'lowpass');
+    [523, 659, 784, 1046, 1318, 1568].forEach((f, i) => {
+      this.tone(f, 0.42, 'square', 0.050, null, null, i * 0.055);
+      this.tone(f / 2, 0.42, 'sawtooth', 0.026, null, null, i * 0.055);
+    });
+  },
+  freezeSnd() { // crystalline ice: high sine gliss + glass pings
+    this.tone(2100, 0.55, 'sine', 0.055, 840);
+    [1760, 2210, 2630].forEach((f, i) => this.tone(f, 0.28, 'triangle', 0.035, f * 0.94, null, null, i * 0.09));
+    this.noise(0.4, 0.02, 9000, 'highpass'); },
+  horn() { [196, 147, 196].forEach((f, i) => {
+      this.tone(f, 0.5, 'sawtooth', 0.065, f * 0.96, null, null, i * 0.24);
+      this.tone(f * 1.5, 0.5, 'square', 0.026, f * 1.44, null, null, i * 0.24); });
+    this.noise(0.8, 0.03, 900, 'bandpass'); },
+  dash() { this.noiseSweep(0.22, 0.085, 700, 3800, 'bandpass');
+    this.tone(480, 0.18, 'square', 0.026, 1150); },
+  drop() { this.tone(52, 0.9, 'sine', 0.36, 28); this.noiseSweep(0.7, 0.10, 4200, 300, 'lowpass');
+    [440, 660, 880, 1320, 1760].forEach((f, i) => this.tone(f, 0.32, 'square', 0.045, null, null, i * 0.05)); },
   // --- generative music sequencer ---
   stems() {
     const s = { hats: false, arp: false, pad: false, shaker: false, warm: false, pluck: false };
@@ -1311,7 +1370,8 @@ function spawnEnemy(type, x, y, opts) {
   const d = ENEMY_TYPES[type];
   const hpScale = (1 + run.t / 80 + Math.max(0, run.t - 240) / 34) * Math.pow(1.22, run.tier - 1) * (run.overdrive ? 1.5 : 1);
   const bigScale = type === 'boss'
-    ? (1 + run.t / 700) * Math.pow(1.04, run.tier - 1) * (run.overdrive ? 1.5 : 1) * (opts.hpMul || 1)
+    // Flattened/capped: boss HP grows gently, never compounds away.
+    ? (1 + Math.min(0.30, run.t / 3000)) * (run.overdrive ? 1.25 : 1) * (opts.hpMul || 1)
     : type === 'elite'
     ? (1 + run.t / 150) * Math.pow(1.25, run.tier - 1) * (run.overdrive ? 1.5 : 1) * (opts.hpMul || 1) : hpScale;
   const e = {
@@ -1389,11 +1449,12 @@ function director(dt) {
   }
   run.spawnCd -= dt;
   const bossActive = run.boss && !run.boss.dead;
-  const interval = bossActive ? 0.72 : Math.max(0.09, 1.45 - run.t * 0.0038);
-  if (run.spawnCd <= 0 && enemies.length < 220) {
+  const interval = Math.max(0.09, 1.45 - run.t * 0.0038);
+  // Sealed boss arena: the horde is kept OUT — no director spawns during
+  // the duel (boss-summoned adds are the only company allowed in).
+  if (run.spawnCd <= 0 && enemies.length < 220 && !run.arena) {
     run.spawnCd = interval;
-    const batch = bossActive ? 2
-      : 2 + Math.floor(run.t / 55) + (rand() < (run.t % 34) / 34 ? 1 : 0);
+    const batch = 2 + Math.floor(run.t / 55) + (rand() < (run.t % 34) / 34 ? 1 : 0);
     for (let i = 0; i < batch; i++) { const p = spawnPos(); spawnEnemy(pickType(), p.x, p.y); }
     if (run.t > 65 && rand() < 0.055 && !bossActive) {
       const n = 12, a0 = rr(0, TAU);
@@ -1425,26 +1486,36 @@ function director(dt) {
     const def = BOSSES[(run.bossCount - 1) % BOSSES.length];
     const lap = Math.floor((run.bossCount - 1) / BOSSES.length);
     const p = spawnPos();
-    // Vampire-Survivors style: boss storms INTO the horde. No sealed arena,
-    // horde keeps spawning; you fight boss + crowd together.
-    run.arena = null;
+    // Our way: the ring SEALS. Arena centred between hero and boss spawn,
+    // horde cleared out and kept out; hero vs boss duel with the
+    // stalk -> approach -> attack -> retreat cycle inside the ring.
     const ba = Math.atan2(p.y - player.y, p.x - player.x);
-    const bossPos = { x: clamp(player.x + Math.cos(ba) * 780, 80, WORLD_W - 80),
-                      y: clamp(player.y + Math.sin(ba) * 780, 80, WORLD_H - 80) };
+    const arenaR = 1020;
+    const arenaC = { x: clamp(player.x + Math.cos(ba) * 270, arenaR * 0.72, WORLD_W - arenaR * 0.72),
+                     y: clamp(player.y + Math.sin(ba) * 270, arenaR * 0.72, WORLD_H - arenaR * 0.72) };
+    run.arena = { x: arenaC.x, y: arenaC.y, r: arenaR + 160, targetR: arenaR };
+    const bossPos = { x: clamp(arenaC.x + Math.cos(ba) * 540, 80, WORLD_W - 80),
+                      y: clamp(arenaC.y + Math.sin(ba) * 540, 80, WORLD_H - 80) };
+    // Clear the horde out of the duel (banished, no rewards) — boss only.
+    for (const e of enemies) if (!e.dead && e.type !== 'boss') {
+      addParticles(e.x, e.y, e.color, 6, 220, 0.45, 3.5); e.dead = true; }
+    ebullets = [];
+    rings.push({ x: arenaC.x, y: arenaC.y, r: 20, maxR: arenaR, life: 1.0, color: '#ffd166' });
     rings.push({ x: bossPos.x, y: bossPos.y, r: 20, maxR: 720, life: 0.9, color: '#ff2d40' });
     rings.push({ x: bossPos.x, y: bossPos.y, r: 10, maxR: 420, life: 0.7, color: '#ffd166' });
     addParticles(bossPos.x, bossPos.y, def.color, 90, 520, 0.9, 5);
-    // Entrance adds: sector roster pours in around the boss.
-    const roster = tierDef(run.t).roster || ['chaser'];
-    for (let i = 0; i < 10; i++) { const a = i / 10 * TAU;
-      spawnEnemy(roster[i % roster.length], clamp(bossPos.x + Math.cos(a) * 330, 40, WORLD_W - 40),
-        clamp(bossPos.y + Math.sin(a) * 330, 40, WORLD_H - 40)); }
+    subtoast('THE RING SEALS — duel the boss');
     run.boss = spawnEnemy('boss', bossPos.x, bossPos.y, {
       name: def.name + (lap ? ' ' + ['II', 'III', 'IV', 'V'][Math.min(lap - 1, 3)] : ''), icon: def.icon, color: def.color,
       kind: def.kind, title: def.title, r: def.r, speedMul: def.speedMul,
-      hpMul: def.hpMul * 1.18 * (1 + (run.bossCount - 1) * 0.32) * (1 + lap * 0.7)
-        * (1 + player.level * 0.012) // anti-melt: scales gently with hero level
-        * Math.min(4, 1 + Math.max(0, stats.dmg * stats.fireRate * stats.projectiles - 80) / 900), // and build DPS (capped)
+      // Flattened + hard-capped HP growth (was compounding boss# x lap x
+      // level x DPS x time x tier, so HP ballooned every boss). Now each
+      // factor is small and capped; total growth stays readable.
+      hpMul: def.hpMul
+        * (1 + Math.min(0.65, (run.bossCount - 1) * 0.06))          // +6%/boss, cap +65%
+        * (1 + Math.min(0.30, lap * 0.15))                          // lap bonus, cap +30%
+        * (1 + Math.min(0.20, player.level * 0.004))                // hero level, cap +20%
+        * Math.min(1.45, 1 + Math.max(0, stats.dmg * stats.fireRate * stats.projectiles - 80) / 2200), // build DPS, cap x1.45
       dmgMul: def.dmgMul * 1.08 * (1 + (run.bossCount - 1) * 0.18) * (1 + lap * 0.25) * (1 + player.level * 0.007),
       dmgCap: Math.min(140, 58 + (run.bossCount - 1) * 9), // contact damage ceiling per boss number
     });
@@ -1689,7 +1760,7 @@ function applyPowerup(p) {
   rings.push({ x: p.x, y: p.y, r: 8, maxR: 130, life: 0.45, color: def.color });
   addParticles(p.x, p.y, def.color, 30, 260, 0.6, 4);
   switch (p.type) {
-    case 'vacuum': run.vacuumT = 4.5; break; // every gem on the field flies to you
+    case 'vacuum': run.vacuumT = 6; AudioSys.magnet(); rings.push({ x: player.x, y: player.y, r: 14, maxR: 980, life: 0.8, color: '#22d3ee' }); break; // MAGNET: every gem flies to you
     case 'timestop': run.freezeT = 5; AudioSys.freezeSnd(); break;
     case 'doubledmg': run.doubleT = 12; break;
     case 'invincible': run.shieldT = Math.max(run.shieldT, 8); run.ghostT = Math.max(run.ghostT, 3); break;
@@ -2279,6 +2350,7 @@ function update(dt) {
   // velocity is cancelled, so tangential sliding along the ring always works.
   if (run.arena) {
     const ar = run.arena;
+    ar.targetR = Math.max(820, ar.targetR - dt * 2.2); // ring slowly tightens
     ar.r += (ar.targetR - ar.r) * Math.min(1, dt * 0.55);
     const softIn = (o, pad, strength) => {
       const dx = o.x - ar.x, dy = o.y - ar.y, d = Math.hypot(dx, dy);
@@ -2883,6 +2955,8 @@ function update(dt) {
           const ba = Math.atan2(dy, dx) + rr(-spread, spread);
           e.x = clamp(player.x - Math.cos(ba) * dist, 50, WORLD_W - 50);
           e.y = clamp(player.y - Math.sin(ba) * dist, 50, WORLD_H - 50);
+          if (run.arena) { const adx = e.x - run.arena.x, ady = e.y - run.arena.y, ad = Math.hypot(adx, ady), maxD = run.arena.r - e.r - 30;
+            if (ad > maxD && ad > 0.01) { e.x = run.arena.x + adx / ad * maxD; e.y = run.arena.y + ady / ad * maxD; } }
           e.vx = Math.cos(ba) * 200; e.vy = Math.sin(ba) * 200; e.dashT = 0.22;
           rings.push({ x: e.x, y: e.y, r: 10, maxR: 210, life: 0.45, color: e.color }); AudioSys.dash(); };
         if (bk === 'beam') dash(px2 * side * 520, py2 * side * 520); // sidestep feint
@@ -4474,7 +4548,7 @@ function updateHud(force) {
   if (run.haloT > 0) timers.push('HALO ' + run.haloT.toFixed(0));
   if (run.shieldT > 0) timers.push('INVINCIBLE ' + Math.ceil(run.shieldT));
   if (run.freezeT > 0) timers.push('TIME STOP ' + run.freezeT.toFixed(1));
-  if (run.vacuumT > 0) timers.push('VACUUM ' + run.vacuumT.toFixed(1));
+  if (run.vacuumT > 0) timers.push('🧲 MAGNET ' + run.vacuumT.toFixed(1));
   if (run.cloneT > 0) timers.push('CLONE ' + Math.ceil(run.cloneT));
   if (run.doubleT > 0) timers.push('TRIPLE DMG ' + Math.ceil(run.doubleT));
   if (run.overclockT > 0) timers.push('OVERCLOCK ' + Math.ceil(run.overclockT));

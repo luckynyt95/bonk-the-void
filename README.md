@@ -81,7 +81,7 @@ the single-file `BONK-THE-VOID-play.html` playtest build, or serve the folder:
   every landed hit; the end screen names what felled you.
 
 - **Endless:** elites every 75s, sudden warned waves, and a **boss arena**
-  every 2:30 — the ring seals, the horde is cleared, and you duel the boss
+  first at 1:30, then every 2:00 — the ring seals, the horde is cleared, and you duel the boss
   alone. Each boss is a distinct fight: VEXALITH (sweeping beam + cross
   zones), THE HOLLOW KING (royal charges), NYXARA (spiral queen),
   OBSIDIAN MAW (slam titan), SERAPH OF RUIN (mirror clones), KAIZAROTH
@@ -93,7 +93,7 @@ the single-file `BONK-THE-VOID-play.html` playtest build, or serve the folder:
   AEGIS, HELIOS, WRAITH, BUZZKILL, PYRE, GLACIA, TEMPEST, UMBRA, ORACLE,
   ECLIPSE. Most are long-term unlocks: 5,000-100,000 coins or hard
   achievements (survival, boss kills, kill/sector milestones).
-- **24 strong power-ups**: Magnet Vacuum, Treasure Chest, Void Bomb, Full Heart and
+- **24 strong power-ups**: Magnet, Treasure Chest, Void Bomb, Full Heart and
   Overclock drop free; 9 more are permanent coin unlocks (5,000-9,000), plus **10 extremely
   powerful RARES** (Voidfall Crown, Chrono Bloom, Gravity Requiem, Phoenix Ledger,
   Mirror Legion, Solar Anthem, Thunder Cathedral, Gem Tempest, Dawnward Aegis,
