@@ -524,3 +524,17 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 .c-desc{padding:0;color:#c9c3ea}
 .c-shine{display:none}
 @media(max-width:860px){.card{min-height:0}}
+
+/* Spells gallery (home screen) */
+.spells-panel{max-width:920px;width:min(95vw,920px)}
+.spells-note{font-size:12.5px;font-weight:bold;color:#b9b3d9;line-height:1.6;margin-bottom:12px}
+#spell-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:9px;
+  max-height:58vh;overflow-y:auto;padding-right:6px;margin-bottom:16px;text-align:left;
+  scrollbar-color:#a78bfa #17122b}
+.spell-card{display:flex;gap:12px;align-items:flex-start;background:#1d1740;
+  border:3px solid #45455c;border-left:6px solid var(--sc,#a78bfa);padding:10px 12px}
+.spell-icon{font-size:30px;line-height:1.1;min-width:38px;text-align:center}
+.spell-body{display:flex;flex-direction:column;gap:3px}
+.spell-body b{font-size:13.5px;letter-spacing:.5px;color:#f3efff}
+.spell-body span{font-size:12px;color:#b9b3d9;line-height:1.45}
+.spell-body em{font-style:normal;font-size:11px;font-weight:bold;color:var(--sc,#a78bfa)}
