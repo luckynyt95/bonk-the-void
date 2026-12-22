@@ -500,6 +500,16 @@ const SPELLS = {
   spiralnova:{ icon:'🌀', name:'SPIRAL NOVA', color:'#22d3ee', cd:6.2, evo:'GALAXY SPIRAL', desc:'Spiralling bullet arms sweep the arena' },
   crossfire: { icon:'✚', name:'CROSSFIRE', color:'#fb7185', cd:4.6, evo:'OMEGA CROSSFIRE', desc:'Four-way piercing bullet cross' },
   bullethalo:{ icon:'◎', name:'BULLET HALO', color:'#a78bfa', cd:11, evo:'VOID HALO', desc:'Orbiting bullets guard you' },
+  voidanchor:{ icon:'⚓', name:'VOID ANCHOR', color:'#818cf8', cd:9, evo:'EVENT ANCHOR', desc:'Anchor drags the horde into a crushing point, then implodes' },
+  prismwall: { icon:'▦', name:'PRISM WALL', color:'#67e8f9', cd:10, evo:'DIAMOND WALL', desc:'Wall blocks enemy fire and shoves enemies back' },
+  sentry:    { icon:'✿', name:'SENTRY BLOOM', color:'#4ade80', cd:12, evo:'SENTRY GARDEN', desc:'Plants stationary sentries that shoot for you' },
+  doommark:  { icon:'☠', name:'DOOM MARK', color:'#ff2d40', cd:8, evo:'FINAL VERDICT', desc:'Marks the strongest enemies for a delayed execution' },
+  phaseswap: { icon:'⇄', name:'PHASE SWAP', color:'#22d3ee', cd:9, evo:'ROYAL GAMBIT', desc:'Swap places with a strong enemy, shockwave at both ends' },
+  siphon:    { icon:'♨', name:'SOUL SIPHON', color:'#f472b6', cd:10, evo:'VAMPIRE BLOOM', desc:'Tethers drain enemies and heal you' },
+  runemines: { icon:'✸', name:'RUNE MINES', color:'#fbbf24', cd:9, evo:'RUNE FIELD', desc:'Scatters armed mines that blast and stun' },
+  echodisc:  { icon:'◉', name:'ECHO DISC', color:'#e879f9', cd:6, evo:'TRIPLE ECHO', desc:'Disc flies out through the horde, then returns through it' },
+  stasis:    { icon:'◍', name:'STASIS BUBBLE', color:'#a5f3fc', cd:11, evo:'TIME PRISON', desc:'Bubble nearly stops enemies and enemy fire inside' },
+  gemnova:   { icon:'◆', name:'GEM NOVA', color:'#2dd4bf', cd:8, evo:'STAR VAULT', desc:'Detonates nearby XP gems into a nova, keeps half the XP' },
 };
 const MAX_SPELLS = 5;
 const powerUnlocked = id => !POWERUPS[id] || !POWERUPS[id].cost || !!(meta.powerUnlocks && meta.powerUnlocks[id]);
@@ -1304,7 +1314,7 @@ function startRun(daily) {
     waveCd: 52, pendingWave: null, waveCount: 0, mutator2: null, arena: null,
     overclockT: 0, tauntCd: 14, bossPhase: 0, submitted: false, rewards:{}, bonusCoins:0,
     meteorT:0, meteorCd:0, stormT:0, stormCd:0, ghostT:0, critT:0,
-    spells:{}, spellDropCd: 26, haloT:0, haloLvl:0, haloAngle:0, dmgWindowT:0, dmgWindow:0, deathCause:null, lastHitSource:null, lastHitAt:-99,
+    spells:{}, spellFx:[], enemyZones:[], heroSlowT:0, heroSlowF:1, latchT:0, spellDropCd: 26, haloT:0, haloLvl:0, haloAngle:0, dmgWindowT:0, dmgWindow:0, deathCause:null, lastHitSource:null, lastHitAt:-99,
   };
   pendingLevels = 0; shake = 0; hitFlash = 0; pulseT = 0.35;
   cam.x = player.x; cam.y = player.y;
@@ -1315,10 +1325,10 @@ function startRun(daily) {
   $('boss-bar').classList.add('hidden');
   $('objective').textContent = daily ? '📅 DAILY SEED — same run for everyone today'
     : run.challenge !== null && run.challenge !== undefined ? '⚔ CHALLENGE SEED ' + run.seed + ' — beat your friend!'
-    : 'SURVIVE';
+    : 'BONK THE VOID';
   state = 'playing';
   CG.gameplayStart();
-  toast(daily ? '📅 DAILY SEED' : 'SURVIVE', '#ffd166');
+  toast(daily ? '📅 DAILY SEED' : 'BONK THE VOID', '#ffd166');
   updateHud(true);
 }
 
@@ -1385,6 +1395,7 @@ function spawnEnemy(type, x, y, opts) {
     name: opts.name || null, icon: opts.icon || null, shield: (d.shield||0) * bigScale, maxShield:(d.shield||0)*bigScale, dashCd: rr(1.5,3), dashT:0, summonCd: rr(3,5),
     flash: 0, touchCd: 0, shootCd: rr(1.2, 2.6), orbitCd: 0, wob: rr(0, TAU), atkCd: rr(2.5, 5), chargeT: 0, chargeX: 0, chargeY: 0, laserT: 0, laserWarnT: 0, laserA: 0, stunT: 0,
     phaseT: 0, dead: false, spiralA: rr(0, TAU), beamCd: 0, mirrorCd: 4, zoneCd: 3, enrageAnnounced: false,
+    abCd: rr(2.8, 6.5), abWarn: 0, abBoostT: 0, encircleT: 0,
   };
   // Showcase sectors: far fewer enemies, but each one is cute AND lethal.
   const sDef = tierDef(run.t);
@@ -1634,6 +1645,42 @@ function grantSpell(id, silent) {
   if (!silent) toast(def.icon + ' ' + def.evo + ' UNLEASHED +80', def.color);
   return false;
 }
+
+// ---- New-spell helpers ----
+function spellCluster(range) {
+  let best = null, bestScore = -1;
+  for (const e of enemies) {
+    if (e.dead || dist2(player.x, player.y, e.x, e.y) > range * range) continue;
+    let n = 0;
+    for (const o of enemies) if (!o.dead && dist2(e.x, e.y, o.x, o.y) < 280 * 280) n++;
+    if (n > bestScore) { bestScore = n; best = e; }
+  }
+  return best;
+}
+function spellStrongest(range, exclude) {
+  let best = null, bs = -1;
+  for (const e of enemies) {
+    if (e.dead || e.type === 'boss' || (exclude && exclude.has(e.id))) continue;
+    if (dist2(player.x, player.y, e.x, e.y) > range * range) continue;
+    const sc = e.hp + e.maxHp * 0.25;
+    if (sc > bs) { bs = sc; best = e; }
+  }
+  return best;
+}
+function spellArea(x, y, r, dmg, kb, color) {
+  rings.push({ x, y, r: 10, maxR: r, life: 0.5, color });
+  addParticles(x, y, color, 34, 380, 0.55, 4.4);
+  for (const e of [...enemies]) {
+    if (e.dead || dist2(e.x, e.y, x, y) > (r + e.r) ** 2) continue;
+    const a = Math.atan2(e.y - y, e.x - x);
+    damageEnemy(e, dmg, Math.cos(a) * kb, Math.sin(a) * kb);
+  }
+}
+function segDist(px_, py_, x1, y1, x2, y2) {
+  const dx = x2 - x1, dy = y2 - y1, l2 = dx * dx + dy * dy || 1;
+  const t = clamp(((px_ - x1) * dx + (py_ - y1) * dy) / l2, 0, 1);
+  return Math.hypot(px_ - (x1 + dx * t), py_ - (y1 + dy * t));
+}
 function castSpell(id, lvl) {
   const def = SPELLS[id], evo = lvl >= 5, mul = 1 + (lvl - 1) * 0.55;
   const base = effDmg();
@@ -1722,14 +1769,313 @@ function castSpell(id, lvl) {
       bullets.push({ x: player.x, y: player.y, vx: Math.cos(a) * 980, vy: Math.sin(a) * 980, life: 1.15,
         pierce: 2 + lvl, hit: [], dmg: base * 1.8 * mul, mega: false, hue: 0.95, spell:'cross' }); }
     AudioSys.zap();
+  } else if (id === 'voidanchor') {
+    const c = spellCluster(1050);
+    const n = evo ? 2 : 1;
+    for (let i = 0; i < n; i++) {
+      const ax = c ? c.x + (i ? rr(-340, 340) : 0) : player.x + rr(-300, 300);
+      const ay = c ? c.y + (i ? rr(-240, 240) : 0) : player.y + rr(-220, 220);
+      run.spellFx.push({ kind:'anchor', x:clamp(ax,60,WORLD_W-60), y:clamp(ay,60,WORLD_H-60),
+        r:300 + lvl * 42 + (evo ? 90 : 0), t:3 + lvl * 0.45, dur:3 + lvl * 0.45, lvl, evo, color:def.color });
+    }
+    AudioSys.burst();
+  } else if (id === 'prismwall') {
+    const t = nearestEnemy(player.x, player.y, 1200);
+    const a = t ? Math.atan2(t.y - player.y, t.x - player.x) : player.angle;
+    const mk = (dir) => {
+      const cx = player.x + Math.cos(a) * 185 * dir, cy = player.y + Math.sin(a) * 185 * dir;
+      const pa = a + Math.PI / 2, half = 190 + lvl * 34 + (evo ? 70 : 0);
+      run.spellFx.push({ kind:'wall', x:cx, y:cy, x1:cx - Math.cos(pa) * half, y1:cy - Math.sin(pa) * half,
+        x2:cx + Math.cos(pa) * half, y2:cy + Math.sin(pa) * half, angle:a,
+        t:3.4 + lvl * 0.55, dur:3.4 + lvl * 0.55, lvl, evo, color:def.color });
+    };
+    mk(1); if (evo) mk(-1);
+    AudioSys.freezeSnd();
+  } else if (id === 'sentry') {
+    const n = 1 + Math.floor(lvl / 2) + (evo ? 1 : 0);
+    for (let i = 0; i < n; i++) {
+      const a = i / n * TAU + rr(0, 0.6), d = n === 1 ? 0 : 150;
+      run.spellFx.push({ kind:'sentry', x:clamp(player.x + Math.cos(a) * d, 50, WORLD_W - 50),
+        y:clamp(player.y + Math.sin(a) * d, 50, WORLD_H - 50),
+        t:7 + lvl * 1.1, dur:7 + lvl * 1.1, shootCd:0.25 + i * 0.14, lvl, evo, color:def.color });
+    }
+    AudioSys.powerup();
+  } else if (id === 'doommark') {
+    const n = 1 + Math.floor(lvl / 2) + (evo ? 2 : 0), used = new Set();
+    for (let i = 0; i < n; i++) {
+      const t = spellStrongest(1150, used) || nearestEnemy(player.x, player.y, 1150);
+      if (!t || used.has(t.id)) break;
+      used.add(t.id);
+      run.spellFx.push({ kind:'mark', target:t, x:t.x, y:t.y, t:1.55, dur:1.55, lvl, evo, color:def.color });
+    }
+    AudioSys.horn();
+  } else if (id === 'phaseswap') {
+    const t = spellStrongest(920, null);
+    const ox = player.x, oy = player.y;
+    if (t) {
+      player.x = clamp(t.x, 40, WORLD_W - 40); player.y = clamp(t.y, 40, WORLD_H - 40);
+      t.x = ox; t.y = oy; t.vx = 0; t.vy = 0;
+      t.stunT = Math.max(t.stunT || 0, evo ? 1.6 : 0.9);
+      if (evo) run.spellFx.push({ kind:'mark', target:t, x:t.x, y:t.y, t:1.2, dur:1.2, lvl, evo, color:def.color });
+    } else {
+      player.x = clamp(player.x + Math.cos(player.angle) * 380, 40, WORLD_W - 40);
+      player.y = clamp(player.y + Math.sin(player.angle) * 380, 40, WORLD_H - 40);
+    }
+    player.vx = 0; player.vy = 0;
+    player.hurtCd = Math.max(player.hurtCd, 0.8);
+    cam.x = player.x; cam.y = player.y;
+    spellArea(ox, oy, 210 + lvl * 26, base * 3.2 * mul, 520, def.color);
+    spellArea(player.x, player.y, 210 + lvl * 26, base * 3.2 * mul, 520, def.color);
+    zaps.push({ x1:ox, y1:oy, x2:player.x, y2:player.y, life:0.3 });
+    AudioSys.dash(); shake = Math.max(shake, 7);
+  } else if (id === 'siphon') {
+    const n = 2 + lvl + (evo ? 3 : 0);
+    const targets = [...enemies].filter(e => !e.dead && dist2(player.x, player.y, e.x, e.y) < 780 * 780)
+      .sort((a, b) => dist2(player.x, player.y, a.x, a.y) - dist2(player.x, player.y, b.x, b.y)).slice(0, n);
+    if (targets.length) run.spellFx.push({ kind:'siphon', targets, t:3.6 + lvl * 0.5, dur:3.6 + lvl * 0.5,
+      tick:0, lvl, evo, color:def.color });
+    AudioSys.powerup();
+  } else if (id === 'runemines') {
+    const n = 4 + lvl + (evo ? 6 : 0);
+    for (let i = 0; i < n; i++) {
+      const a = i / n * TAU + rr(-0.25, 0.25), d = rr(190, 460);
+      run.spellFx.push({ kind:'mine', x:clamp(player.x + Math.cos(a) * d, 50, WORLD_W - 50),
+        y:clamp(player.y + Math.sin(a) * d, 50, WORLD_H - 50),
+        t:11, dur:11, arm:0.45, lvl, evo, color:def.color });
+    }
+    AudioSys.coin();
+  } else if (id === 'echodisc') {
+    const t = nearestEnemy(player.x, player.y, 1300);
+    const a0 = t ? Math.atan2(t.y - player.y, t.x - player.x) : player.angle;
+    const n = evo ? 3 : lvl >= 3 ? 2 : 1;
+    for (let i = 0; i < n; i++) {
+      const a = a0 + (i - (n - 1) / 2) * 0.42;
+      run.spellFx.push({ kind:'disc', x:player.x, y:player.y, vx:Math.cos(a) * 920, vy:Math.sin(a) * 920,
+        phase:'out', t:0, dur:2.6, hit:new Set(), lvl, evo, color:def.color });
+    }
+    AudioSys.dash();
+  } else if (id === 'stasis') {
+    const c = spellCluster(1000);
+    run.spellFx.push({ kind:'stasis', x:c ? c.x : player.x, y:c ? c.y : player.y,
+      r:250 + lvl * 38 + (evo ? 110 : 0), t:3 + lvl * 0.5, dur:3 + lvl * 0.5, lvl, evo, color:def.color });
+    AudioSys.freezeSnd();
+  } else if (id === 'gemnova') {
+    const R = 520 + lvl * 70 + (evo ? 220 : 0);
+    let total = 0, count = 0;
+    for (const g of gems) if (!g.got && dist2(g.x, g.y, player.x, player.y) < R * R) {
+      total += g.v; count++; g.got = true;
+      addParticles(g.x, g.y, '#2dd4bf', 2, 160, 0.35, 3);
+    }
+    const dmg = base * (2.6 + Math.min(9, Math.sqrt(total) * 0.55)) * mul;
+    spellArea(player.x, player.y, 300 + lvl * 42 + (evo ? 120 : 0), dmg, 620, def.color);
+    if (total > 0) { gainXp(total * (evo ? 0.75 : 0.5) * stats.xpMul); subtoast('GEM NOVA — ' + count + ' gems detonated'); }
+    AudioSys.nova(); shake = Math.max(shake, 8);
   } else if (id === 'bullethalo') {
     run.haloT = 3.2 + lvl * 0.55 + (evo ? 1.4 : 0); run.haloLvl = lvl;
     toast('BULLET HALO ACTIVE', def.color); AudioSys.powerup();
   }
   addParticles(player.x, player.y, def.color, evo ? 42 : 20, 300, 0.55, 4);
 }
+
+function updateSpellFx(dt) {
+  if (!run.spellFx) run.spellFx = [];
+  const base = effDmg();
+  for (const fx of run.spellFx) {
+    const mul = 1 + (fx.lvl - 1) * 0.55;
+    fx.t -= dt;
+    if (fx.kind === 'anchor') {
+      for (const e of [...enemies]) {
+        if (e.dead) continue;
+        const dx = fx.x - e.x, dy = fx.y - e.y, d = Math.hypot(dx, dy) || 1;
+        if (d > fx.r + e.r) continue;
+        const pull = (e.type === 'boss' ? 260 : 1500) * (1 - d / (fx.r * 1.25));
+        e.vx += dx / d * pull * dt; e.vy += dy / d * pull * dt;
+        if (d < fx.r * 0.55) damageEnemy(e, base * 1.9 * mul * dt, 0, 0);
+      }
+      if (Math.random() < 0.8) addParticles(fx.x + rr(-fx.r, fx.r) * 0.7, fx.y + rr(-fx.r, fx.r) * 0.7, fx.color, 2, 70, 0.4, 3.4);
+      if (fx.t <= 0) { spellArea(fx.x, fx.y, fx.r * 0.8, base * 6.5 * mul, 760, fx.color); AudioSys.nova(); shake = Math.max(shake, 8); }
+    } else if (fx.kind === 'wall') {
+      for (const b of ebullets) {
+        if (b.life > 0 && segDist(b.x, b.y, fx.x1, fx.y1, fx.x2, fx.y2) < 26) {
+          if (fx.evo) bullets.push({ x:b.x, y:b.y, vx:-b.vx * 2.4, vy:-b.vy * 2.4, life:1.2,
+            pierce:1, hit:[], dmg:base * 2.2 * mul, mega:false, hue:0.52, spell:'prism' });
+          b.life = 0; addParticles(b.x, b.y, fx.color, 6, 190, 0.3, 3.2);
+        }
+      }
+      for (const e of [...enemies]) {
+        if (e.dead || e.type === 'boss') continue;
+        if (segDist(e.x, e.y, fx.x1, fx.y1, fx.x2, fx.y2) < e.r + 22 && (e.wallCd || 0) <= run.t) {
+          e.wallCd = run.t + 0.55;
+          const a = Math.atan2(e.y - player.y, e.x - player.x);
+          damageEnemy(e, base * 1.5 * mul, Math.cos(a) * 680, Math.sin(a) * 680);
+        }
+      }
+    } else if (fx.kind === 'sentry') {
+      fx.shootCd -= dt;
+      const t = nearestEnemy(fx.x, fx.y, 900);
+      fx.aim = t ? Math.atan2(t.y - fx.y, t.x - fx.x) : (fx.aim || 0);
+      if (t && fx.shootCd <= 0) {
+        fx.shootCd = fx.evo ? 0.34 : 0.48;
+        bullets.push({ x:fx.x, y:fx.y - 18, vx:Math.cos(fx.aim) * 1020, vy:Math.sin(fx.aim) * 1020,
+          life:1.25, pierce:fx.evo ? 1 : 0, hit:[], dmg:base * 1.35 * mul, mega:false, hue:0.36, spell:'sentry' });
+        addParticles(fx.x + Math.cos(fx.aim) * 26, fx.y - 18 + Math.sin(fx.aim) * 26, fx.color, 4, 130, 0.2, 3);
+      }
+    } else if (fx.kind === 'mark') {
+      const t = fx.target;
+      if (t && !t.dead) { fx.x = t.x; fx.y = t.y; }
+      if (fx.t <= 0) {
+        if (t && !t.dead) {
+          damageEnemy(t, base * 9 * mul + t.maxHp * (fx.evo ? 0.10 : 0.05), 0, 0);
+          spellArea(fx.x, fx.y, fx.evo ? 230 : 150, base * 3 * mul, 420, fx.color);
+        } else spellArea(fx.x, fx.y, fx.evo ? 260 : 180, base * 4.5 * mul, 520, fx.color);
+        AudioSys.nova(); shake = Math.max(shake, 7);
+      }
+    } else if (fx.kind === 'siphon') {
+      fx.tick -= dt;
+      let healed = 0;
+      fx.targets = fx.targets.filter(t => t && !t.dead && dist2(player.x, player.y, t.x, t.y) < 980 * 980);
+      for (const t of [...fx.targets]) {
+        const dps = base * 1.65 * mul;
+        damageEnemy(t, dps * dt, 0, 0);
+        healed += dps * dt * (fx.evo ? 0.16 : 0.10);
+        if (fx.tick <= 0) zaps.push({ x1:player.x, y1:player.y, x2:t.x, y2:t.y, life:0.16 });
+      }
+      if (fx.tick <= 0) fx.tick = 0.18;
+      if (healed > 0) player.hp = Math.min(stats.maxHp, player.hp + healed);
+      if (!fx.targets.length) fx.t = Math.min(fx.t, 0);
+    } else if (fx.kind === 'mine') {
+      fx.arm -= dt;
+      if (fx.arm <= 0) {
+        const boom = enemies.some(e => !e.dead && e.type !== 'boss' && dist2(e.x, e.y, fx.x, fx.y) < (78 + e.r) ** 2);
+        if (boom) {
+          fx.t = 0;
+          spellArea(fx.x, fx.y, 185 + fx.lvl * 18, base * 4.6 * mul, 700, fx.color);
+          for (const e of enemies) if (!e.dead && dist2(e.x, e.y, fx.x, fx.y) < 220 * 220)
+            e.stunT = Math.max(e.stunT || 0, e.type === 'boss' ? 0.3 : 0.9);
+          AudioSys.nova(); shake = Math.max(shake, 6);
+        }
+      }
+    } else if (fx.kind === 'disc') {
+      fx.t += dt * 2; // fx.t counts up for discs (dur is the cap)
+      if (fx.phase === 'out') {
+        fx.vx *= Math.max(0, 1 - dt * 2.6); fx.vy *= Math.max(0, 1 - dt * 2.6);
+        if (fx.t > 1.05) { fx.phase = 'back'; fx.hit.clear(); }
+      } else {
+        const dx = player.x - fx.x, dy = player.y - fx.y, d = Math.hypot(dx, dy) || 1;
+        fx.vx += dx / d * 3400 * dt; fx.vy += dy / d * 3400 * dt;
+        const sp = Math.hypot(fx.vx, fx.vy);
+        if (sp > 1180) { fx.vx *= 1180 / sp; fx.vy *= 1180 / sp; }
+        if (d < 46) fx.t = fx.dur + 1;
+      }
+      fx.x += fx.vx * dt; fx.y += fx.vy * dt;
+      for (const e of [...enemies]) {
+        if (e.dead || fx.hit.has(e.id)) continue;
+        if (dist2(e.x, e.y, fx.x, fx.y) < (e.r + 52) ** 2) {
+          fx.hit.add(e.id);
+          const a = Math.atan2(fx.vy, fx.vx);
+          damageEnemy(e, base * 2.6 * mul, Math.cos(a) * 380, Math.sin(a) * 380);
+        }
+      }
+      if (Math.random() < 0.9) addParticles(fx.x, fx.y, fx.color, 2, 90, 0.3, 3.6);
+    } else if (fx.kind === 'stasis') {
+      for (const e of [...enemies]) {
+        if (e.dead || dist2(e.x, e.y, fx.x, fx.y) > (fx.r + e.r) ** 2) continue;
+        e.stunT = Math.max(e.stunT || 0, e.type === 'boss' ? 0.10 : 0.30);
+        e.vx *= Math.max(0, 1 - dt * 5); e.vy *= Math.max(0, 1 - dt * 5);
+        damageEnemy(e, base * 0.85 * mul * dt, 0, 0);
+      }
+      for (const b of ebullets) if (b.life > 0 && dist2(b.x, b.y, fx.x, fx.y) < fx.r * fx.r) {
+        if (fx.evo) { b.life = 0; addParticles(b.x, b.y, fx.color, 4, 120, 0.3, 3); }
+        else { b.vx *= Math.max(0, 1 - dt * 4); b.vy *= Math.max(0, 1 - dt * 4); }
+      }
+    }
+  }
+  compact(run.spellFx, fx => fx.kind === 'disc' ? fx.t <= fx.dur : fx.t > 0);
+  if (run.spellFx.length > 90) run.spellFx.splice(0, run.spellFx.length - 90);
+}
+function drawSpellFx() {
+  if (!run.spellFx) return;
+  for (const fx of run.spellFx) {
+    ctx.save();
+    if (fx.kind === 'anchor' || fx.kind === 'stasis') {
+      const frac = clamp(fx.t / fx.dur, 0, 1);
+      ctx.globalAlpha = 0.16 + 0.10 * Math.sin(globalT * 5);
+      ctx.fillStyle = fx.color; ctx.beginPath(); ctx.arc(fx.x, fx.y, fx.r, 0, TAU); ctx.fill();
+      ctx.globalAlpha = 0.9; ctx.strokeStyle = fx.color; ctx.lineWidth = 4;
+      ctx.shadowColor = fx.color; ctx.shadowBlur = 16;
+      ctx.beginPath(); ctx.arc(fx.x, fx.y, fx.r * (0.35 + 0.65 * frac), 0, TAU); ctx.stroke();
+      ctx.beginPath(); ctx.arc(fx.x, fx.y, fx.r, 0, TAU); ctx.stroke();
+      ctx.shadowBlur = 0; ctx.fillStyle = '#ffffff';
+      const s = fx.kind === 'anchor' ? 26 : 16;
+      ctx.fillRect(px(fx.x - s / 2), px(fx.y - s / 2), s, s);
+      ctx.fillStyle = fx.color; ctx.fillRect(px(fx.x - s / 4), px(fx.y - s / 4), s / 2, s / 2);
+    } else if (fx.kind === 'wall') {
+      ctx.globalAlpha = clamp(fx.t, 0, 1) * 0.92;
+      ctx.strokeStyle = fx.color; ctx.lineWidth = 16; ctx.lineCap = 'round';
+      ctx.shadowColor = fx.color; ctx.shadowBlur = 22;
+      ctx.beginPath(); ctx.moveTo(fx.x1, fx.y1); ctx.lineTo(fx.x2, fx.y2); ctx.stroke();
+      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.moveTo(fx.x1, fx.y1); ctx.lineTo(fx.x2, fx.y2); ctx.stroke();
+      ctx.shadowBlur = 0;
+      for (let i = 0; i <= 6; i++) {
+        const x = fx.x1 + (fx.x2 - fx.x1) * i / 6, y = fx.y1 + (fx.y2 - fx.y1) * i / 6;
+        ctx.fillStyle = i % 2 ? '#ffffff' : fx.color;
+        ctx.fillRect(px(x - 7), px(y - 7), 14, 14);
+      }
+    } else if (fx.kind === 'sentry') {
+      ctx.fillStyle = 'rgba(0,0,0,0.45)';
+      ctx.beginPath(); ctx.ellipse(fx.x, fx.y + 26, 34, 10, 0, 0, TAU); ctx.fill();
+      ctx.fillStyle = '#14532d'; ctx.fillRect(px(fx.x - 8), px(fx.y - 6), 16, 34);
+      ctx.fillStyle = fx.color; ctx.shadowColor = fx.color; ctx.shadowBlur = 14;
+      ctx.beginPath(); ctx.arc(fx.x, fx.y - 22 + Math.sin(globalT * 4 + fx.x) * 3, 24, 0, TAU); ctx.fill();
+      ctx.shadowBlur = 0; ctx.fillStyle = '#ffffff';
+      ctx.beginPath(); ctx.arc(fx.x, fx.y - 22 + Math.sin(globalT * 4 + fx.x) * 3, 10, 0, TAU); ctx.fill();
+      const a = fx.aim || 0;
+      ctx.strokeStyle = '#14101f'; ctx.lineWidth = 9; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(fx.x, fx.y - 22); ctx.lineTo(fx.x + Math.cos(a) * 42, fx.y - 22 + Math.sin(a) * 42); ctx.stroke();
+    } else if (fx.kind === 'mark') {
+      const pulse = 1 + Math.sin(globalT * 14) * 0.14;
+      ctx.strokeStyle = fx.color; ctx.lineWidth = 5; ctx.shadowColor = fx.color; ctx.shadowBlur = 16;
+      ctx.beginPath(); ctx.arc(fx.x, fx.y, 58 * pulse, 0, TAU); ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(fx.x - 74 * pulse, fx.y); ctx.lineTo(fx.x - 34, fx.y);
+      ctx.moveTo(fx.x + 34, fx.y); ctx.lineTo(fx.x + 74 * pulse, fx.y);
+      ctx.moveTo(fx.x, fx.y - 74 * pulse); ctx.lineTo(fx.x, fx.y - 34);
+      ctx.moveTo(fx.x, fx.y + 34); ctx.lineTo(fx.x, fx.y + 74 * pulse);
+      ctx.stroke(); ctx.shadowBlur = 0;
+      ctx.font = 'bold 26px monospace'; ctx.textAlign = 'center'; ctx.fillStyle = fx.color;
+      ctx.fillText(Math.max(0, fx.t).toFixed(1), px(fx.x), px(fx.y - 84));
+    } else if (fx.kind === 'siphon') {
+      ctx.strokeStyle = fx.color; ctx.lineWidth = 4; ctx.shadowColor = fx.color; ctx.shadowBlur = 12;
+      for (const t of fx.targets || []) {
+        if (!t || t.dead) continue;
+        ctx.beginPath(); ctx.moveTo(player.x, player.y);
+        ctx.quadraticCurveTo((player.x + t.x) / 2, (player.y + t.y) / 2 - 60, t.x, t.y); ctx.stroke();
+      }
+      ctx.shadowBlur = 0;
+    } else if (fx.kind === 'mine') {
+      const armed = fx.arm <= 0, blink = armed && Math.floor(globalT * 6) % 2 === 0;
+      ctx.fillStyle = '#14101f'; ctx.beginPath(); ctx.arc(fx.x, fx.y, 24, 0, TAU); ctx.fill();
+      ctx.strokeStyle = fx.color; ctx.lineWidth = 4; ctx.stroke();
+      ctx.fillStyle = blink ? '#ff2d40' : fx.color;
+      ctx.shadowColor = ctx.fillStyle; ctx.shadowBlur = blink ? 18 : 6;
+      ctx.beginPath(); ctx.arc(fx.x, fx.y, 10, 0, TAU); ctx.fill(); ctx.shadowBlur = 0;
+      if (armed) { ctx.globalAlpha = 0.35; ctx.strokeStyle = fx.color; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(fx.x, fx.y, 78, 0, TAU); ctx.stroke(); ctx.globalAlpha = 1; }
+    } else if (fx.kind === 'disc') {
+      ctx.translate(px(fx.x), px(fx.y)); ctx.rotate(globalT * 18);
+      ctx.fillStyle = fx.color; ctx.shadowColor = fx.color; ctx.shadowBlur = 20;
+      ctx.fillRect(-42, -10, 84, 20); ctx.fillRect(-10, -42, 20, 84);
+      ctx.shadowBlur = 0; ctx.fillStyle = '#ffffff'; ctx.fillRect(-13, -13, 26, 26);
+      ctx.fillStyle = '#14101f'; ctx.fillRect(-6, -6, 12, 12);
+    }
+    ctx.restore(); ctx.globalAlpha = 1;
+  }
+}
+
 function updateSpells(dt) {
   if (!run.spells || player.dead) return;
+  updateSpellFx(dt);
   for (const id of Object.keys(run.spells)) {
     const sp = run.spells[id];
     sp.cd -= dt;
@@ -1767,6 +2113,202 @@ function updateSpells(dt) {
   }
   compact(spellPickups, p => !p.got && p.life > 0);
 }
+
+// ---------------- Enemy abilities: pressure, fairly telegraphed ----------------
+// Every ability warns for 0.55s (enemy crouches, "!" + shrinking ring) before
+// it fires. Max 5 concurrent warnings. Dash escapes slow/pull/latch.
+// Challenging pressure — encircle / slow / pull / block / drain — no
+// suffocation meter, no unavoidable damage.
+const AB_RANGE = { mini:300, goblin:620, sniper:1150, shooter:820, summoner:860,
+  healer:820, phalanx:760, warden:760, tank:680, elite:900 };
+const AB_CD = { mini:4.2, chaser:6.5, speeder:5.5, dasher:6, goblin:8, elite:8.5 };
+function spawnEncircle(n, type, radius) {
+  const a0 = rr(0, TAU);
+  for (let i = 0; i < n; i++) {
+    const a = a0 + i / n * TAU;
+    spawnEnemy(type, clamp(player.x + Math.cos(a) * radius, 40, WORLD_W - 40),
+                     clamp(player.y + Math.sin(a) * radius, 40, WORLD_H - 40));
+  }
+}
+function enemyZone(kind, x, y, r, t, color) {
+  run.enemyZones.push({ kind, x, y, r, t, dur:t, color });
+  if (run.enemyZones.length > 26) run.enemyZones.splice(0, run.enemyZones.length - 26);
+}
+function fireEnemyAbility(e) {
+  const dx = player.x - e.x, dy = player.y - e.y, d = Math.hypot(dx, dy) || 1;
+  const ux = dx / d, uy = dy / d;
+  e.abCd = (AB_CD[e.type] || 7) * rr(0.85, 1.25);
+  switch (e.type) {
+    case 'chaser': { // PACK SURGE: nearby pack encircles + surges
+      let n = 0;
+      for (const o of enemies) if (!o.dead && o.type !== 'boss' && dist2(o.x, o.y, e.x, e.y) < 360 * 360) {
+        o.abBoostT = 2.4; o.encircleT = 2.4; n++;
+      }
+      rings.push({ x:e.x, y:e.y, r:10, maxR:360, life:0.5, color:e.color });
+      if (n >= 4) subtoast('PACK SURGE — they are circling you');
+      break; }
+    case 'speeder': // SWOOP: telegraphed dive through the hero
+      telegraphs.push({ kind:'chargepath', x:e.x, y:e.y, angle:Math.atan2(dy, dx), len:640, w:44, t:0.4, max:0.4, color:e.color });
+      e.chargeT = 0.4; e.chargeX = ux; e.chargeY = uy;
+      break;
+    case 'dasher': { // FEINT: blink sideways, then charge from the new angle
+      addParticles(e.x, e.y, e.color, 24, 280, 0.4, 4);
+      const side = e.id % 2 ? 1 : -1;
+      e.x = clamp(e.x - uy * side * 230, 40, WORLD_W - 40);
+      e.y = clamp(e.y + ux * side * 230, 40, WORLD_H - 40);
+      const a = Math.atan2(player.y - e.y, player.x - e.x);
+      telegraphs.push({ kind:'chargepath', x:e.x, y:e.y, angle:a, len:620, w:e.r * 1.6, t:0.45, max:0.45, color:e.color });
+      e.chargeT = 0.45; e.chargeX = Math.cos(a); e.chargeY = Math.sin(a);
+      break; }
+    case 'tank': // QUAKE: slam + lingering slow crater
+      telegraphs.push({ kind:'slam', x:e.x, y:e.y, r:275, t:0.8, max:0.8, dmg:Math.round(e.dmg * 0.9), color:e.color });
+      enemyZone('slow', e.x, e.y, 275, 3.6, '#f4842c');
+      shake = Math.max(shake, 6);
+      break;
+    case 'warden': // AEGIS PULSE: bullet-blocking dome + ally shields + shove
+      enemyZone('block', e.x, e.y, 215, 2.6, '#14b8a6');
+      for (const o of enemies) if (!o.dead && o !== e && dist2(o.x, o.y, e.x, e.y) < 420 * 420) {
+        o.shield = Math.max(o.shield || 0, o.maxHp * 0.14); o.maxShield = Math.max(o.maxShield || 0, o.shield);
+      }
+      if (d < 330 && player.dashT <= 0) { player.vx -= ux * 560; player.vy -= uy * 560; }
+      rings.push({ x:e.x, y:e.y, r:14, maxR:330, life:0.55, color:'#14b8a6' });
+      break;
+    case 'splitter': // SPIT: launch minis to encircle the hero
+      spawnEncircle(3, 'mini', 300);
+      addParticles(e.x, e.y, e.color, 30, 320, 0.45, 4.4);
+      break;
+    case 'mini': // LATCH: slows hero + drains Resonance (dash shakes it off)
+      if (d < 330) { run.latchT = 1.5; run.resonance = Math.max(0, run.resonance - 9);
+        subtoast('LATCHED — dash to shake it off'); }
+      else e.abBoostT = 1.6;
+      break;
+    case 'shooter': // SUPPRESSION: slow zones on the hero's ground + fan
+      enemyZone('slow', player.x, player.y, 190, 2.8, '#22d3ee');
+      enemyZone('slow', player.x + player.vx * 0.55, player.y + player.vy * 0.55, 170, 2.8, '#22d3ee');
+      for (const off of [-0.35, -0.17, 0, 0.17, 0.35]) {
+        const a = Math.atan2(dy, dx) + off;
+        pushEBullet({ x:e.x, y:e.y, vx:Math.cos(a) * 300, vy:Math.sin(a) * 300, life:3.2,
+          dmg:Math.round(15 * (1 + run.t / 420)) });
+      }
+      break;
+    case 'summoner': // PORTAL PULL: drags hero, minis close the ring
+      enemyZone('pull', player.x + ux * 130, player.y + uy * 130, 330, 2.6, '#7c3aed');
+      if (!run.arena) spawnEncircle(2, 'mini', 360);
+      break;
+    case 'goblin': { // COIN SNATCH: steals run coins, flees faster
+      const steal = Math.min(35, Math.max(0, run.coins));
+      if (steal > 0) { addCoins(-steal, 'kills'); subtoast('GOBLIN SNATCHED ' + steal + ' COINS — catch it!'); }
+      e.abBoostT = 3;
+      break; }
+    case 'elite': // COMMAND: roar buffs the horde, ring closes in
+      for (const o of enemies) if (!o.dead && o !== e && o.type !== 'boss' && dist2(o.x, o.y, e.x, e.y) < 620 * 620) {
+        o.abBoostT = 3; o.encircleT = 3;
+        o.shield = Math.max(o.shield || 0, o.maxHp * 0.10); o.maxShield = Math.max(o.maxShield || 0, o.shield);
+      }
+      if (!run.arena) spawnEncircle(4, 'mini', 420);
+      rings.push({ x:e.x, y:e.y, r:16, maxR:620, life:0.7, color:'#d4af37' });
+      subtoast((e.name || 'ELITE') + ' COMMANDS THE HORDE');
+      AudioSys.horn(); shake = Math.max(shake, 8);
+      break;
+    case 'worm': // SLIME TRAIL: blocking, slowing segment left behind
+      enemyZone('slow', e.x, e.y, 200, 4.2, '#65a30d');
+      enemyZone('block', e.x, e.y, 120, 4.2, '#65a30d');
+      break;
+    case 'wraith': { // DREAD: blink behind hero, drain aura
+      addParticles(e.x, e.y, e.color, 28, 300, 0.45, 4);
+      e.x = clamp(player.x - ux * 235, 40, WORLD_W - 40);
+      e.y = clamp(player.y - uy * 235, 40, WORLD_H - 40);
+      e.vx = 0; e.vy = 0;
+      enemyZone('drain', e.x, e.y, 300, 2.8, '#a5f3fc');
+      break; }
+    case 'beetle': // ROLL: barrels at the hero, fuse starts on arrival
+      e.chargeT = 0.35; e.chargeX = ux; e.chargeY = uy;
+      telegraphs.push({ kind:'chargepath', x:e.x, y:e.y, angle:Math.atan2(dy, dx), len:520, w:e.r * 1.7, t:0.35, max:0.35, color:e.color });
+      break;
+    case 'phalanx': // SHIELD WALL: blocks fire, shoves hero, guards allies
+      enemyZone('block', e.x + ux * 70, e.y + uy * 70, 185, 3.0, '#38bdf8');
+      for (const o of enemies) if (!o.dead && o !== e && dist2(o.x, o.y, e.x, e.y) < 380 * 380) {
+        o.shield = Math.max(o.shield || 0, o.maxHp * 0.12); o.maxShield = Math.max(o.maxShield || 0, o.shield);
+      }
+      if (d < 300 && player.dashT <= 0) { player.vx -= ux * 520; player.vy -= uy * 520; }
+      break;
+    case 'sniper': // MARKED GROUND: delayed slam where you stand
+      telegraphs.push({ kind:'slam', x:player.x, y:player.y, r:165, t:0.95, max:0.95,
+        dmg:Math.round(28 * (1 + run.t / 430)), color:'#e879f9' });
+      break;
+    case 'burrower': // ERUPTION RING: pull crater + slow ring
+      enemyZone('pull', e.x, e.y, 320, 2.4, '#b45309');
+      enemyZone('slow', e.x, e.y, 320, 3.2, '#b45309');
+      telegraphs.push({ kind:'slam', x:e.x, y:e.y, r:230, t:0.7, max:0.7, dmg:Math.round(e.dmg * 0.85), color:e.color });
+      break;
+    case 'healer': // SANCTUARY: heal + cleanse + shield allies, small block dome
+      enemyZone('block', e.x, e.y, 150, 2.4, '#4ade80');
+      for (const o of enemies) if (!o.dead && dist2(o.x, o.y, e.x, e.y) < 480 * 480) {
+        o.hp = Math.min(o.maxHp, o.hp + o.maxHp * 0.09 + 22);
+        o.stunT = 0;
+        o.shield = Math.max(o.shield || 0, o.maxHp * 0.08); o.maxShield = Math.max(o.maxShield || 0, o.shield);
+        addParticles(o.x, o.y - 22, '#4ade80', 5, 100, 0.5, 3.6);
+      }
+      rings.push({ x:e.x, y:e.y, r:12, maxR:480, life:0.6, color:'#4ade80' });
+      break;
+  }
+}
+function updateEnemyAbilities(dt) {
+  if (!run.enemyZones) run.enemyZones = [];
+  // Zones: slow / pull / drain (dash escapes all of them)
+  for (const z of run.enemyZones) {
+    z.t -= dt;
+    if (player.dead || player.dashT > 0) continue;
+    const dx = z.x - player.x, dy = z.y - player.y, d = Math.hypot(dx, dy) || 1;
+    if (d > z.r) continue;
+    if (z.kind === 'slow') { run.heroSlowT = Math.max(run.heroSlowT, 0.25); run.heroSlowF = Math.min(run.heroSlowF, 0.55); }
+    else if (z.kind === 'pull') { const f = 1050 * (1 - d / (z.r * 1.3)); player.vx += dx / d * f * dt; player.vy += dy / d * f * dt; }
+    else if (z.kind === 'drain') {
+      run.resonance = Math.max(0, run.resonance - 7 * dt);
+      run.heroSlowT = Math.max(run.heroSlowT, 0.25); run.heroSlowF = Math.min(run.heroSlowF, 0.78);
+    }
+  }
+  compact(run.enemyZones, z => z.t > 0);
+  if (player.dead) return;
+  let warns = 0;
+  for (const e of enemies) if (!e.dead && e.abWarn > 0) warns++;
+  for (const e of [...enemies]) {
+    if (e.dead || e.type === 'boss' || e.under) continue;
+    e.abBoostT = Math.max(0, (e.abBoostT || 0) - dt);
+    e.encircleT = Math.max(0, (e.encircleT || 0) - dt);
+    if (e.abWarn > 0) {
+      e.abWarn -= dt;
+      if (e.abWarn <= 0 && !e.dead) fireEnemyAbility(e);
+      continue;
+    }
+    if (e.stunT > 0.35 || run.freezeT > 0) continue;
+    e.abCd = (e.abCd ?? rr(3, 6)) - dt;
+    if (e.abCd > 0) continue;
+    const range = AB_RANGE[e.type] || 740;
+    if (dist2(player.x, player.y, e.x, e.y) > range * range) { e.abCd = 0.7; continue; }
+    if (warns >= 5) { e.abCd = 0.9; continue; } // fairness cap
+    e.abWarn = 0.55; warns++;
+    if (e.type === 'elite' || e.type === 'tank') AudioSys.tone(196, 0.22, 'triangle', 0.06, 98);
+  }
+}
+function drawEnemyZones() {
+  if (!run.enemyZones) return;
+  for (const z of run.enemyZones) {
+    ctx.save();
+    ctx.globalAlpha = 0.13 + 0.07 * Math.sin(globalT * 6);
+    ctx.fillStyle = z.color;
+    ctx.beginPath(); ctx.arc(z.x, z.y, z.r, 0, TAU); ctx.fill();
+    ctx.globalAlpha = 0.75; ctx.strokeStyle = z.color; ctx.lineWidth = 3.5;
+    ctx.setLineDash([16, 12]); ctx.lineDashOffset = -globalT * 60;
+    ctx.beginPath(); ctx.arc(z.x, z.y, z.r, 0, TAU); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.font = 'bold 15px monospace'; ctx.textAlign = 'center'; ctx.fillStyle = z.color;
+    ctx.fillText(z.kind === 'block' ? 'BLOCK' : z.kind === 'pull' ? 'PULL' : z.kind === 'drain' ? 'DRAIN' : 'SLOW',
+      px(z.x), px(z.y - z.r - 8));
+    ctx.restore(); ctx.globalAlpha = 1;
+  }
+}
+
 function applyPowerup(p) {
   const def = POWERUPS[p.type];
   if (!def) return;
@@ -2143,7 +2685,7 @@ function killEnemy(e) {
   if (e.type === 'boss') {
     run.bossesBonked++; meta.bossesTotal=(meta.bossesTotal||0)+1; if ((run.bossDamageTaken || 0) <= 0) { meta.noDamageBoss = true; subtoast('NO-DAMAGE BOSS — LEGENDARY ARMOR UNLOCKED'); } evaluateLegendary(); if(!meta.unlocked.aegis){meta.unlocked.aegis=true; subtoast('AEGIS UNLOCKED');} saveMeta();
     $('boss-bar').classList.add('hidden');
-    $('objective').textContent = 'SURVIVE';
+    $('objective').textContent = 'BONK THE VOID';
     toast(e.name + ' DOWN', '#ff6b81');
     say({ x: e.x, y: e.y, r: e.r }, BOSS_LINES.death[Math.floor(rand() * BOSS_LINES.death.length)], 3);
     
@@ -2270,6 +2812,10 @@ function update(dt) {
   run.dronesT = Math.max(0, run.dronesT - dt);
   run.solarT = Math.max(0, run.solarT - dt);
   run.contactCd = Math.max(0, run.contactCd - dt);
+  run.heroSlowT = Math.max(0, (run.heroSlowT || 0) - dt);
+  if (run.heroSlowT <= 0) run.heroSlowF = 1;
+  run.latchT = Math.max(0, (run.latchT || 0) - dt);
+  if (player && player.dashT > 0) run.latchT = 0; // dash shakes latchers off
   run.dmgWindowT = (run.dmgWindowT || 0) + dt;
   if (run.dmgWindowT >= 0.5) { run.dmgWindowT = 0; run.dmgWindow = 0; }
   if (!isFinite(player.hp)) player.hp = stats.maxHp;
@@ -2333,7 +2879,8 @@ function update(dt) {
   if (ml > 1) { mx /= ml; my /= ml; }
   if (ml > 0.05) { player.moveX = mx; player.moveY = my; }
   const accel = ml > 0.05 ? 10.5 : 7; // snappy start, glidey stop
-  const moveSpeed = stats.speed * (run.cloakT > 0 ? 1.6 : 1) * (run.overclockT > 0 ? 1.45 : 1) * (run.ghostT > 0 ? 1.3 : 1);
+  const moveSpeed = stats.speed * (run.cloakT > 0 ? 1.6 : 1) * (run.overclockT > 0 ? 1.45 : 1) * (run.ghostT > 0 ? 1.3 : 1)
+    * (player.dashT > 0 ? 1 : run.latchT > 0 ? 0.55 : run.heroSlowT > 0 ? run.heroSlowF : 1);
   if (!isFinite(player.vx + player.vy)) { player.vx = 0; player.vy = 0; }
   if (player.dashT > 0) {
     // Fixed-direction burst: speed eases 1450 -> 950 over 0.35s, then
@@ -2606,6 +3153,7 @@ function update(dt) {
   }
 
   updateSpells(dt);
+  updateEnemyAbilities(dt);
   // --- Timed power-up / hero effects ---
   if (run.meteorT > 0 && !player.dead) {
     run.meteorCd -= dt;
@@ -2662,6 +3210,11 @@ function update(dt) {
     if (b.curve) { const ca = Math.cos(b.curve * dt), sa = Math.sin(b.curve * dt);
       const nvx = b.vx * ca - b.vy * sa; b.vy = b.vx * sa + b.vy * ca; b.vx = nvx; }
     b.x += b.vx * dt; b.y += b.vy * dt; b.life -= dt;
+    if (b.life > 0 && run.enemyZones) for (const z of run.enemyZones) {
+      if (z.kind === 'block' && dist2(b.x, b.y, z.x, z.y) < z.r * z.r) {
+        b.life = 0; addParticles(b.x, b.y, z.color, 5, 170, 0.3, 3.2); break;
+      }
+    }
     if (Math.random() < (b.mega ? 0.45 : 0.16))
       addParticles(b.x, b.y, b.mega ? '#c084fc' : '#ffd166', 1, 26, 0.26, b.mega ? 4.6 : 2.8);
     if (b.life <= 0) continue;
@@ -3053,11 +3606,18 @@ function update(dt) {
         e.vx += sx / sd * 260 * enemyDt; e.vy += sy / sd * 260 * enemyDt;
       }
     });
+    if (e.encircleT > 0 && e.type !== 'boss') { // orbit the hero, cut off escape
+      const px2 = -wantY, py2 = wantX, side = e.id % 2 ? 1 : -1;
+      const radial = d > 330 ? 0.85 : d < 210 ? -0.55 : 0.08;
+      wantX = wantX * radial + px2 * side; wantY = wantY * radial + py2 * side;
+      const wl2 = Math.hypot(wantX, wantY) || 1; wantX /= wl2; wantY /= wl2;
+    }
     const steer = stunned ? 0.25 : 3.4;
+    const abF = e.abWarn > 0 ? 0.30 : e.abBoostT > 0 ? 1.55 : 1; // telegraph crouch, then surge
     if (e.dashT > 0) { e.dashT -= enemyDt; }
     else {
-      e.vx += (wantX * e.speed - e.vx) * Math.min(1, enemyDt * steer);
-      e.vy += (wantY * e.speed - e.vy) * Math.min(1, enemyDt * steer);
+      e.vx += (wantX * e.speed * abF - e.vx) * Math.min(1, enemyDt * steer);
+      e.vy += (wantY * e.speed * abF - e.vy) * Math.min(1, enemyDt * steer);
     }
     const frostF = e.frostT > 0 ? 0.55 : 1; e.frostT = Math.max(0, (e.frostT || 0) - enemyDt);
     e.x = clamp(e.x + e.vx * enemyDt * frostF, 16, WORLD_W - 16);
@@ -3359,84 +3919,290 @@ function shade(hex, f) {
   return 'rgb(' + r + ',' + g + ',' + b + ')';
 }
 const ENEMY_MAPS = {
-  chaser: [ // skeleton
-    '....KKKKKKKK....','...KWWWWWWWWK...','..KWWWWWWWWWWK..','..KWKKWWWWKKWK..',
-    '..KWEKWWWWKEWK..','..KWWWWKKWWWWK..','...KWWKWWKWWK...','....KKKKKKKK....',
-    '.....KWWWWK.....','..KK.KWWWWK.KK..','..KWK.KKKK.KWK..','.....KWWWWK.....',
-    '....KKK..KKK....','...KWWK..KWWK...','...KKK....KKK...'],
-  speeder: [ // bat
-    'KK............KK','KWK..........KWK','KWWK..KKKK..KWWK','.KWWKKAAAAKWWK..',
-    '..KWWAAAAAAWWK..','...KAAEAAEAAK...','...KAAAAAAAAK...','....KAAKKAAK....',
-    '.....KAAAAK.....','......K..K......'],
-  dasher: [ // ghost wolf
-    '...KK......KK...','..KAAK....KAAK..','..KAAAKKKKAAAK..','.KAAAAAAAAAAAAK.',
-    '.KAAEEAAAAEEAAK.','.KAAAAAAAAAAAAK.','..KAAKKKKKKAAK..','..KAKWKWKWKAK...',
-    '...KAAAAAAAAK...','....KAAAAAAK....','...KKK....KKK...','..KAAK....KAAK..',
-    '..KKK......KKK..'],
-  tank: [ // ogre
-    '..KK..........KK','..KWK.KKKKKK.KWK','...KKKAAAAAAKKK.','....KAAAAAAAAK..',
-    '...KAAEEAAEEAAK.','...KAAAAAAAAAAK.','...KAAKKKKKKAAK.','....KAKWKWKAK...',
-    '..KKKAAAAAAKKK..','.KAAAKAAAAKAAAK.','.KAAK.KAAK.KAAK.','.KKK..KAAK..KKK.',
-    '......KAAK......','.....KKK.KKK....','....KAAK.KAAK...','....KKKK.KKKK...'],
-  warden: [ // stone golem
-    '....KKKKKKKK....','...KAAAAAAAAK...','...KAEKAAKEAK...','...KAAAAAAAAK...',
-    '..KKKAAAAAAKKK..','.KAAAKAAAAKAAAK.','.KAAK.KDDK.KAAK.','.KKK..KDDK..KKK.',
-    '......KAAK......','.....KAAAAK.....','....KKK..KKK....','...KAAK..KAAK...',
-    '...KKKK..KKKK...'],
-  splitter: [ // slime with minis inside
-    '......KKKK......','....KKAAAAKK....','...KAAAAAAAAK...','..KAAKAAAAKAAK..',
-    '..KAKKAAAAKKAK..','.KAAAAAAAAAAAAK.','.KAAEEAAAAEEAAK.','KAAAAAAAAAAAAAAK',
-    'KAAKAAKAAKAAKAAK','KKKKKKKKKKKKKKKK'],
+  chaser: [
+    '.....KKKKKKKK.....',
+    '...KKWWWWWWWWKK...',
+    '..KWWWWWWWWWWWWK..',
+    '..KWWKKWWWWKKWWK..',
+    '..KWKEKWWWWKEKWK..',
+    '..KWWWWKKKKWWWWK..',
+    '...KWWKWWWWKWWK...',
+    '....KKKKKKKKKK....',
+    '......KWWWWK......',
+    '.KKK.KWWWWWWK.KKK.',
+    'KWWK.KWKWWKWK.KWWK',
+    'KWWK.KWWWWWWK.KWWK',
+    '.KK..KWWWWWWK..KK.',
+    '.....KKKKKKKK.....',
+    '....KWWK..KWWK....',
+    '....KWWK..KWWK....',
+    '...KWWWK..KWWWK...',
+    '...KKKK....KKKK...'],
+  speeder: [
+    'KKK..................KKK.',
+    'KAAAK......KK......KAAAK.',
+    'KAAAAK....KAAK....KAAAAK.',
+    '.KAAAAK..KAAAAK..KAAAAK..',
+    '..KAAAAKKAAAAAAKKAAAAK...',
+    '...KAAAKAAEEAAKAAAK......',
+    '....KAAKAAAAAAAAKAAK.....',
+    '.....KKAAAKKKAAAKK.......',
+    '.......KAAAAAAK..........',
+    '........KAK.KAK..........',
+    '.........K...K...........'],
+  dasher: [
+    '........................',
+    '.KK.................KK..',
+    'KAAAK..............KAAAK',
+    'KAAAAK...KKKKKK...KAAAAK',
+    '.KAAAAKKAAAAAAAAKKAAAAK.',
+    '..KAAAAAAAAAAAAAAAAAAK..',
+    '...KAAEEAAAAAAAAEEAAK...',
+    '....KAAAAAAAAAAAAAAK....',
+    '.....KAAKKKKKKKKAAK.....',
+    '.....KAKWKWKWKWKAK......',
+    '......KAAAAAAAAAAK......',
+    '.....KAAK.KAAK.KAAK.....',
+    '....KAAK...KAAK..KAAK...',
+    '....KKK.....KKK...KKK...'],
+  tank: [
+    '.......KKKKKK.........',
+    '......KAAAAAAK........',
+    '.....KAAEAAEAAK.......',
+    '.....KAAKKKKAAK.......',
+    '....KAKWKWKWKAK.......',
+    '..KKKKAAAAAAAAKKKK....',
+    '.KAAAKAAAAAAAAKAAAK...',
+    'KAAAAKAAABBBBAAKAAAAK.',
+    'KAAAAKAAABBBBAAKAAAAK.',
+    'KAAAK.KAAAAAAAAK.KAAAK',
+    'KKKK..KAAADDAAAK..KKKK',
+    '......KAAAAAAAAK......',
+    '......KABBBBBBAK......',
+    '.....KAAK....KAAK.....',
+    '....KAAAK....KAAAK....',
+    '....KAAAK....KAAAK....',
+    '...KKKKK......KKKKK...'],
+  warden: [
+    '...KKKKKKKKKKKKKK.....',
+    '..KAAAAAAAAAAAAAAK....',
+    '..KAAKKEKAAKEKKAAK....',
+    '..KAAAAAAAAAAAAAAK....',
+    '..KKKKKKKKKKKKKKKK....',
+    '.KKKKKAAAAAAAAKKKKK...',
+    'KAAAAAKAAADDAAAKAAAAK.',
+    'KAAAAAKAAADDAAAKAAAAK.',
+    'KAAKAAKAAADDAAAKAAKAAK',
+    'KAAKAAKAAAAAAAAKAAKAAK',
+    'KKKKKKKAAABBBAAKKKKKK.',
+    '.......KAAAAAAK.......',
+    '......KAAK..KAAK......',
+    '.....KAAAK..KAAAK.....',
+    '.....KAAAK..KAAAK.....',
+    '....KKKKK....KKKKK....'],
+  splitter: [
+    '.......KKKKKKKK.......',
+    '.....KKAAAAAAAAKK.....',
+    '....KAAAACCCAAAAAK....',
+    '...KAAAAAAAAAAAAAAK...',
+    '..KAAKKKAAAAAAKKKAAK..',
+    '.KAAKAAKAAAAAAKAAKAAK.',
+    '.KAAKEKAAAAAAKEKAAK...',
+    'KAAAAKKAAAAAAKKAAAAAAK',
+    'KAAAAAAAAAAAAAAAAAAAAK',
+    'KAAKAAKAAKAAKAAKAAKAAK',
+    '.KKKKKKKKKKKKKKKKKKKK.',
+    '..K.K...K....K...K.K..'],
   mini: [
-    '....KKKK....','..KKAAAAKK..','.KAAAAAAAAK.','.KAEAAAAEAK.','KAAAAAAAAAAK','KKKKKKKKKKKK'],
-  shooter: [ // cultist
-    '......KKKK......','.....KAAAAK.....','....KAAAAAAK....','....KAKKKKAK....',
-    '....KAEE EEAK...'.replace(' ',''),'....KAKKKKAK....','...KKAAAAAAKK...',
-    '..KAAKAAAAKAAK..','..KAK.KDDK.KAK..','..KK..KDDK..KK..','......KAAK......',
-    '.....KAAAAK.....','....KAAAAAAK....','...KKKKKKKKKK...'],
-  summoner: [ // necromancer
-    '......KKKK......','.....KAAAAK.....','....KAAAAAAK....','....KSSSSSSK....',
-    '....KSEKSESK....','.....KSSSSK.....','..DDKAAAAAAK....','..D.KAAGGGAAK...',
-    '..D.KAAAAAAK....','..D.KABBBBAK....','..D.KAAAAAAK....','....KAAAAAAK....',
-    '...KAAAAAAAAK...','..KKKKKKKKKKKK..'],
+    '.KK..........KK.',
+    'KAAK..KKKK..KAAK',
+    '.KAAKKAAAAKKAAK.',
+    '..KAAAAAAAAAAK..',
+    '..KAAAKKKKAAAK..',
+    '..KAAKEEEKKAAK..',
+    '..KAAAKKKKAAAK..',
+    '...KAAAAAAAAK...',
+    '....KAAKKAAK....',
+    '...KAAK..KAAK...',
+    '...KKK....KKK...'],
+  shooter: [
+    '......KKKKKK......',
+    '....KKAAAAAAKK....',
+    '...KAAAAAAAAAAK...',
+    '...KAAKKKKKKAAK...',
+    '...KAAKEAAKEAAK...',
+    '....KAAAAAAAAK....',
+    '.....KAKKKKAK.....',
+    '..KKKKAAAAAAKKKK..',
+    '.KAAAKAAAAAAKAAAK.',
+    'KKKKK.KADDAK.KKKKK',
+    'KDDDK.KAAAAK.KDDDK',
+    '.KKK..KAAAAK..KKK.',
+    '......KAAAAK......',
+    '.....KAAAAAAK.....',
+    '....KAAAKKAAAK....',
+    '...KAAAK..KAAAK...',
+    '...KKKK....KKKK...'],
+  summoner: [
+    '.........KK.........',
+    '........KAAK....KK..',
+    '.......KAAAAK..KWWK.',
+    '......KAAAAAAK.KWEK.',
+    '.....KAAAAAAAAKKWWK.',
+    '....KKKKKKKKKKK.KK..',
+    '....KSSSSSSSSK..D...',
+    '....KSEKSSKESK..D...',
+    '.....KSSSSSSK...D...',
+    '..KKKKAAAAAAKKK.D...',
+    '.KAAAKAAAGGGAAK.D...',
+    '.KAAK.KAAAAAAK..D...',
+    '.KKK..KABBBBAK..D...',
+    '......KAAAAAAK..D...',
+    '.....KAAAAAAAAK.....',
+    '....KAAAAAAAAAAK....',
+    '...KAAAKAAAAKAAAK...',
+    '..KKKKKKKKKKKKKKKK..'],
   goblin: [
-    '.KK..........KK.','.KAAK.KKKK.KAAK.','..KKKAAAAAAKKK..','...KAAAAAAAAK...',
-    '...KAEAAAAEAK...','....KAAKKAAK....','..KKKAAAAAAKKK..','.KAAK.KGGK.KAAK.',
-    '.KKK..KGGK..KKK.','......KAAK......','.....KKK.KKK....','....KAAK.KAAK...',
-    '....KKKK.KKKK...'],
-  elite: [ // demon knight
-    '.KK..........KK.','.KAK.KKKKKK.KAK.','..KKKAAAAAAKKK..','...KAAAAAAAAK...',
-    '...KAEEAAEEAAK..','...KAAAAAAAAK...','....KAAKKAAK....','..KKKAAAAAAKKK..',
-    '.KAAAKADDAKAAAK.','.KAAK.KDDK.KAAK.','.KKK..KAAK..KKK.','......KAAK......',
-    '.....KKK.KKK....','....KAAK.KAAK...','....KKKK.KKKK...'],
-  worm: [ // segmented splitter worm
-    '....KKKK......KKKK....','..KKAAAAKK..KKAAAAKK..','.KAAAAAAAAKKAAAAAAAAK.',
-    '.KAEAAAAAAKAAAAAAAAK..','KAAAAAAAAAAAAAAAAAAK..','.KAAKAAKAAKAAKAAKAK...',
-    '..KKKKKKKKKKKKKKKK....'],
-  wraith: [ // mirror wraith, torn cloak
-    '.....KKKKKK.....','...KKAAAAAAKK...','..KAAAAAAAAAAK..','..KAEKAAAAKEAK..',
-    '..KAAAAAAAAAAK..','...KAAKKKKAAK...','..KAAAAAAAAAAK..','.KAAKAAAAAAKAAK.',
-    '.KAK.KAAAAK.KAK.','..K...KAAK...K..','......KAAK......','.....K.K.K......'],
-  beetle: [ // bomb beetle, fuse + shell
-    '.......KK.......','......KDDK......','.....KDDDDK.....','....KKKKKKKK....',
-    '..KKAAAAAAAAKK..','.KAAKAAAAAAKAAK.','KAAKAAEEAAKAAKAK','KAAAAAAAAAAAAAAK',
-    '.KAAKAAAAAAKAAK.','..KKKAAAAAAKKK..','.KAK.KAAAAK.KAK.','KKK...KKKK...KKK'],
-  phalanx: [ // shield phalanx, tower shield + spear
-    '....KKKKKK....DD','...KAAAAAAK...DD','...KAEAAEAK...DD','....KAAAAK....DD',
-    '..KKKKKKKKKK..DD','.KAAAAAAAAAAK.DD','.KADDAAAADDAK.DD','.KAAAAAAAAAAK.DD',
-    '.KAAKAAAAKAAK.DD','.KAAAAAAAAAAK.DD','..KAAKAAKAAK..DD','..KKK.KK.KKK..DD'],
-  sniper: [ // sniper cultist, long rifle + scope eye
-    '.....KKKK.......','....KAAAAK......','...KAAAAAAK.....','...KAKKKEAK.....',
-    '....KAAAAK..DDD.','...KKAAAAKKDDDDD','..KAAKAAAAK.....','..KAK.KAAK......',
-    '.....KAAAAK.....','....KAAAAAAK....','...KAAK..KAAK...','...KKK....KKK...'],
-  healer: [ // plague doctor healer, cross staff, keeps behind horde
-    '.....KKKKKK.....','....KAAAAAAK....','...KAAKWWKAAK...','...KAKWWWWKAK...',
-    '....KAAAAAAK..D.','..KKKAAAAAAKKKD.','.KAAAKADDAKAAAKD','.KAK.KAAAAK.KAKD',
-    '..K..KAAAAK..K.D','.....KAAKAAK....','....KAAK.KAAK...','...KKK....KKK...'],
-  burrower: [ // burrower, drill claws
-    'KK....KKKK....KK','KAAK.KAAAAAAK.KAAK','.KAAKAAAAAAAAKAAK.','..KAAEEAAAAEEAAK..',
-    '...KAAAAAAAAAAK...','....KAAKKKKAAK....','...KAKWKWKWKAK....','..KAAAAAAAAAAAAK..',
-    '.KAAK.KAAAAK.KAAK.','KKK....KKKK....KKK'],
+    'KKK..............KKK',
+    'KAAAK...KKKK...KAAAK',
+    '.KAAAKKAAAAAAKKAAAK.',
+    '..KKKAAAAAAAAAAKKK..',
+    '....KAAEAAAAEAAK....',
+    '....KAAAKKKKAAAK....',
+    '.....KAKWKWKAK......',
+    '..KKKKAAAAAAAAKKKK..',
+    '.KAAAKAAADDAAAKAAAK.',
+    '.KAAK.KAAAAAAK.KDDK.',
+    '.KKK..KAGGGGAK..KK..',
+    '......KAGGGGAK......',
+    '.....KAAKAAKAAK.....',
+    '....KAAAK..KAAAK....',
+    '....KKKK....KKKK....'],
+  elite: [
+    '.KKK............KKK.',
+    'KAAAK..KKKKKK..KAAAK',
+    '.KAAAKKAAAAAAKKAAAK.',
+    '..KKKAAAAAAAAAAKKK..',
+    '....KAAEEAAEEAAK....',
+    '....KAAAAAAAAAAK....',
+    '.....KAAKKKKAAK.....',
+    '..KKKKAAAAAAAAKKKK..',
+    '.KBBBKAAADDAAAKWWWK.',
+    'KBBBBKAAAAAAAAKWWWWK',
+    'KBBBK.KAAAAAAK.KWWK.',
+    'KBBK..KABBBBAK..K.K.',
+    '.KK...KAAAAAAK...W..',
+    '......KAAAAAAK......',
+    '.....KAAKAAKAAK.....',
+    '....KAAAK..KAAAK....',
+    '....KAAAK..KAAAK....',
+    '...KKKKK....KKKKK...'],
+  worm: [
+    '................................',
+    '..KKKKKK........................',
+    '.KAAAAAAK..KKKK....KKKK.........',
+    'KAAAAAAAAKKAAAAKKKKAAAAKKKKKK...',
+    'KAAKEEAAKAAAAAAAAAAAAAAAABBBBK..',
+    'KAAAKKKKAAKAAKAAKAAKAAKAAKAAAK..',
+    '.KAAAAAAAAKAAKAAKAAKAAKAAKAAK...',
+    '..KKKKKKKKKKKKKKKKKKKKKKKKKK....'],
+  wraith: [
+    '......KKKKKK......',
+    '....KKAAAAAAKK....',
+    '...KAAAAAAAAAAK...',
+    '...KAWWWWWWWWAK...',
+    '...KAWKWWWWKWAK...',
+    '...KAWWWWWWWWAK...',
+    '....KAAKKKKAAK....',
+    '..KKKAAAAAAAAKKK..',
+    '.KAAAKAAAAAAKAAAK.',
+    'KAAAK.KAAAAK.KAAAK',
+    'KAAK..KAAAAK..KAAK',
+    '.KK...KAAAAK...KK.',
+    '......KAAAAK......',
+    '.....KAAKAAK......',
+    '....KAAK.KAAK.....',
+    '...KAAK...KAAK....',
+    '..KKK......KKK....'],
+  beetle: [
+    '..........KK............',
+    '.........KDDK...........',
+    '........KDDDDK..........',
+    '.......KKKKKKKK.........',
+    '....KKKAAAAAAAAKKK......',
+    '..KKAAKAAAAAAAAKAAKK....',
+    '.KAAAKAAABBBBAAAKAAAK...',
+    'KAAAK.KAABBBBAAK.KAAAK..',
+    'KAAK..KAAABBBBAAK..KAAK.',
+    '.KK...KAAEEAAEEAK...KK..',
+    '......KAAAAAAAAAAK......',
+    '.....KAAKAAAAAAKAAK.....',
+    '....KAAK.KAAAAK.KAAK....',
+    '...KKK....KKKK....KKK...'],
+  phalanx: [
+    '....KDDDDDDK....DD..',
+    '...KAAAAAAAAK...DD..',
+    '...KAAEAAEAAK...DD..',
+    '....KAAAAAAK....DD..',
+    '..KKKKKKKKKKKK..DD..',
+    '.KAAAAAAAAAAAAK.DD..',
+    '.KAAADDDDDDDDAAKDD..',
+    '.KAAADKAAAAKDAAKDD..',
+    '.KAAADKAWWA KDAAKDD..'.replace(' ','K'),
+    '.KAAADDDDDDDDAAKDD..',
+    '.KAAAAAAAAAAAAAKDD..',
+    '.KAAKAAKAAKAAKAKDD..',
+    '..KKKKKKKKKKKKK.....',
+    '...KAAK....KAAK.....',
+    '...KKKK....KKKK.....'],
+  sniper: [
+    '.....KKKKKK...........',
+    '...KKAAAAAAKK.........',
+    '..KAAAAAAAAAAK........',
+    '..KAAKKKKEAAAK...DDD..',
+    '..KAAAAAAAAAAK.KDDD...',
+    '...KAKKKKKKAKKDDDDDDD.',
+    '..KKKAAAAAAKKDDDD.....',
+    '.KAAAKAAAAKAAK........',
+    '.KAAK.KAAAAK.KAAK.....',
+    '..KK..KAAAAK..KK......',
+    '......KAAAAK..........',
+    '....KKAAAAAAKK........',
+    '...KAAAKKKKAAAK.......',
+    '...KKKK....KKKK.......'],
+  healer: [
+    '...KKKKKKKKKKKK...D.',
+    '..KAAAAAAAAAAAAK..D.',
+    '..KKKKKKKKKKKKKKK.D.',
+    '....KAAAAAAAAK....D.',
+    '...KAAKWWWWKAAK...D.',
+    '...KAKWWWWWWKAK...D.',
+    '....KAAKWWKAAK....D.',
+    '.....KAAKKAAK...DDD.',
+    '......KAAAAK....D...',
+    '..KKKKAAAAAAKKK.D...',
+    '.KAAAKAAADDAAAK.D...',
+    '.KAAK.KAAAAAAK..D...',
+    '.KKK..KAAAAAAK..D...',
+    '......KAAAAAAK......',
+    '.....KAAKAAKAAK.....',
+    '....KAAAK..KAAAK....',
+    '....KKKK....KKKK....'],
+  burrower: [
+    '.........KKKK.........',
+    '........KAAAAK........',
+    '.......KAAAAAAK.......',
+    'KKK...KAAEAAEAAK...KKK',
+    'KAAAK.KAAAAAAAAK.KAAAK',
+    'KAAAAKAAAKKKKAAAKAAAAK',
+    '.KAAAKAKWKWKWKAKAAAK..',
+    '..KKK.KAAAAAAAAK.KKK..',
+    '.....KAAABBBBAAAK.....',
+    '....KAAAKAAAAKAAAK....',
+    '...KAAAK.KAAK.KAAAK...',
+    '..KKKK....KK....KKKK..',
+    '.KBBBBK.KBBBBK.KBBBBK.',
+    'KKKKKKKKKKKKKKKKKKKKKK'],
   boss: [ // great demon, 20 wide
     '.KKK..............KKK','.KAAK..KKKKKKKK..KAAK','..KKKKAAAAAAAAKKKK..',
     '....KAAAAAAAAAAAAK....','...KAAAAAAAAAAAAAAK...','...KAAEEEAAAAEEEAAK...',
@@ -3561,6 +4327,16 @@ const ICON_MAPS = {
   'spell:spiralnova':['...KKKKKK...','..KAAAAAAK..','.KAAKKKKAAK.','.KAK....KAK.','.KAK.KK.KAK.','.KAK....KAK.','.KAAKKKKAAK.','..KAAAAAAK..','...KKKKKK...'],
   'spell:crossfire':['.....KK.....','.....AA.....','.....AA.....','..KKKAAKKK..','KAAAAAAAAAAK','..KKKAAKKK..','.....AA.....','.....AA.....','.....KK.....'],
   'spell:bullethalo':['...KKKKKK...','..KAAKKAAK..','.KAK....KAK.','KAK..KK..KAK','KAK.KAAK.KAK','KAK..KK..KAK','.KAK....KAK.','..KAAKKAAK..','...KKKKKK...'],
+  'spell:voidanchor':['.....KK.....','....KAAK....','.....AA.....','..K..AA..K..','.KAK.AA.KAK.','.KAAKAAKAAK.','..KAAAAAAK..','...KAAAAK...','....KKKK....'],
+  'spell:prismwall':['KAAKAAKAAKAA','KAAKAAKAAKAA','KKKKKKKKKKKK','KAAKAAKAAKAA','KAAKAAKAAKAA','KKKKKKKKKKKK','KAAKAAKAAKAA'],
+  'spell:sentry':['....KKKK....','..KKAAAAKK..','.KAAWWWWAAK.','.KAWWKKWWAK.','..KKAAAAKK..','.....AA.....','....KAAK....','...KAAAAK...','..KKK..KKK..'],
+  'spell:doommark':['K....KK....K','.K..KAAK..K.','..K.KAAK.K..','...KAAAAK...','KKKAAKKAAKKK','...KAAAAK...','..K.KAAK.K..','.K..KAAK..K.','K....KK....K'],
+  'spell:phaseswap':['..KKK...KKK.','.KAAAK.KAAAK','KAAAAK.KAAAK','..KKK...KKK.','.KAAAK.KAAAK','KAAAK.KAAAAK','.KAAAK.KAAAK','..KKK...KKK.'],
+  'spell:siphon':['.KKK....KKK.','KAAAK..KAAAK','KAAAAKKAAAAK','.KAAAAAAAAK.','..KAAAAAAK..','...KAAAAK...','....KAAK....','...KAAAAK...','....KKKK....'],
+  'spell:runemines':['.....KK.....','....KAAK....','..K.KAAK.K..','.KAKAAAAKAK.','KAAAKKKKAAAK','.KAKAAAAKAK.','..K.KAAK.K..','....KAAK....','.....KK.....'],
+  'spell:echodisc':['...KKKKKK...','..KAAAAAAK..','.KAAKKKKAAK.','KAAK....KAAK','KAAK.KK.KAAK','KAAK....KAAK','.KAAKKKKAAK.','..KAAAAAAK..','...KKKKKK...'],
+  'spell:stasis':['....KKKK....','..KKAAAAKK..','.KAAKWWKAAK.','KAAKWWWWKAAK','KAAKWKKWKAAK','KAAKWWWWKAAK','.KAAKWWKAAK.','..KKAAAAKK..','....KKKK....'],
+  'spell:gemnova':['.....KK.....','....KAAK....','...KAWWAK...','..KAWWWWAK..','.KAAWWWWAAK.','KAAAAAAAAAAK','.KAAAAAAAAK.','..KAAAAAAK..','...KKKKKK...'],
   // Upgrade-card icons
   'up:dmg':['......KK....','.....KAAK...','....KAAAK...','...KAAAK....','..KAAAK.....','.KAAAK......','KAAAK.......','KKK.........'],
   'up:rate':['....KKKK....','...KAAAAK...','..KAAKKAAK..','.....KAAK...','....KAAK....','...KAAK.....','..KAAK......','.KAAK.......','KKK.........'],
@@ -4010,6 +4786,8 @@ function render() {
       ctx.beginPath(); ctx.moveTo(l.x, l.y); ctx.lineTo(l.x + lx * l.len, l.y + ly * l.len); ctx.stroke();
       ctx.restore(); ctx.globalAlpha = 1;
     }
+    drawEnemyZones();
+    drawSpellFx();
     for (const p of spellPickups) {
       const def = SPELLS[p.spell]; if (!def) continue;
       if (p.life < 4 && Math.floor(globalT * 6) % 2 === 0) continue;
@@ -4381,6 +5159,35 @@ function drawBossGear(e, size, ph) {
   else if(e.kind==='phase'){R(-6,-17,12,2,D);R(-3,-19,6,2,W);R(-14,-5+flap,5,11,W);R(9,-5-flap,5,11,W);R(-1,-9,2,7,Rd);}
   ctx.restore();
 }
+
+function drawEnemyGear(e, size, ph) {
+  // Animated signature appendages per type — silhouette motion, not recolors.
+  const u = size / 22;
+  ctx.save(); ctx.translate(px(e.x), px(e.y));
+  const R = (x,y,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(px(x*u),px(y*u),px(w*u),px(h*u));};
+  const C=e.color,D='#ffd166',K='#14101f',W='#ffffff',Rd='#ff2d40',G='#4ade80';
+  const flap=Math.sin(ph*2.6)*2.2, wag=Math.sin(ph*3.1)*1.6;
+  if(e.type==='chaser'){R(-13,-2+wag,4,2,W);R(9,-2-wag,4,2,W);R(-14,0+wag,3,2,W);R(11,0-wag,3,2,W);} // claw swipes
+  else if(e.type==='speeder'){R(-15,-8+flap,8,2.4,C);R(7,-8-flap,8,2.4,C);R(-16,-5+flap,6,2,K);R(10,-5-flap,6,2,K);} // wing flap
+  else if(e.type==='dasher'){R(-15,-4+wag,6,2.4,C);R(-17,-6+wag,4,2,W);if(e.dashT>0||e.chargeT>0){R(-18,2,10,1.6,W);R(-20,5,12,1.6,C);}} // tail + speed lines
+  else if(e.type==='tank'){R(-14,3+Math.abs(wag),5,5,K);R(9,3+Math.abs(Math.cos(ph*3.1))*2,5,5,K);R(-13,1+Math.abs(wag),3,2,D);R(10,1,3,2,D);} // fist pumps
+  else if(e.type==='warden'){const p=2+Math.sin(ph*2)*0.8;R(-p/2,-2,p,p,D);R(-11,-11,3,3,C);R(8,-11,3,3,C);} // rune pulse
+  else if(e.type==='splitter'){R(-6,-4+Math.sin(ph*3)*1.4,4,4,W);R(3,-2+Math.cos(ph*3)*1.4,4,4,W);R(-5,-3+Math.sin(ph*3)*1.4,2,2,K);R(4,-1+Math.cos(ph*3)*1.4,2,2,K);} // minis bounce inside
+  else if(e.type==='mini'){R(-10,-8+flap,5,2,W);R(5,-8-flap,5,2,W);} // tiny wing flutter
+  else if(e.type==='shooter'){R(-2,-14+Math.sin(ph*2)*1.2,4,4,D);R(-1,-13+Math.sin(ph*2)*1.2,2,2,W);} // crossbow orb glow
+  else if(e.type==='summoner'){for(let i=0;i<3;i++){const a=ph*1.4+i/3*TAU;R(Math.cos(a)*12-1,-6+Math.sin(a)*6,2.2,2.2,G);}} // orbiting runes
+  else if(e.type==='goblin'){R(8,4+Math.abs(wag),5,6,D);R(9,3+Math.abs(wag),3,2,W);if(Math.floor(ph*2)%3===0)R(13,1,2,2,D);} // coin sack bounce
+  else if(e.type==='elite'){R(-13,-6+wag*0.5,4,12,'#7f1d1d');R(11,-10,2,12,W);R(10,-12,4,3,D);} // cape + sword glint
+  else if(e.type==='worm'){for(let i=0;i<5;i++)R(-12+i*6,5+Math.sin(ph*2.4+i)*2,4,2.4,i%2?D:C);} // segment wave
+  else if(e.type==='wraith'){R(-12,4+flap,4,8,C);R(8,4-flap,4,8,C);R(-4,9+wag,8,2,W);} // cloak flutter
+  else if(e.type==='beetle'){if(Math.floor(ph*7)%2===0){R(-1,-16,2.4,2.4,D);R(-3,-18,1.6,1.6,Rd);R(2,-18,1.6,1.6,W);}} // fuse sparks
+  else if(e.type==='phalanx'){R(12,-14+wag*0.4,2,20,D);R(11,-17+wag*0.4,4,4,W);R(-8,-4,3,10,'rgba(255,255,255,0.55)');} // spear bob + shield shine
+  else if(e.type==='sniper'){if(Math.floor(ph*1.6)%3===0)R(13,-8,3,3,Rd);R(4,-6,10,1.4,'rgba(255,45,64,0.6)');} // scope glint + laser
+  else if(e.type==='healer'){const p=1+Math.sin(ph*2.4)*0.5;R(11,-12,2.4,7*p,G);R(8.8,-9.8,7*p,2.4,G);} // cross pulse
+  else if(e.type==='burrower'){R(-15,2+wag,6,3,W);R(9,2-wag,6,3,W);R(-16,5+wag,5,2,K);R(11,5-wag,5,2,K);} // digging claws
+  ctx.restore();
+}
+
 function drawEnemy(e) {
   if (e.under) { // burrower mound + dust trail
     ctx.fillStyle = 'rgba(146,64,14,0.85)';
@@ -4392,11 +5199,20 @@ function drawEnemy(e) {
   const moving = Math.hypot(e.vx, e.vy) > 24;
   const frame = moving ? Math.floor(globalT * 7 + e.wob) % 4 : 0;
   const spr = enemyPxSprite(e, frame, e.flash > 0);
-  const size = e.type === 'boss' ? e.r * 7.6 : e.r * 4.7; // v15 bosses large detailed
+  // Wide silhouettes get a size boost so height/readability survives aspect.
+  const sizeF = { speeder:1.9, dasher:1.7, worm:1.6, beetle:1.35, mini:1.5,
+    goblin:1.25, sniper:1.3, splitter:1.2, burrower:1.2 }[e.type] || 1;
+  const size = e.type === 'boss' ? e.r * 7.6 : e.r * 4.7 * sizeF;
   const ph = globalT * (moving ? 9 : 2.6) + e.wob;
-  const bob = moving ? -Math.abs(Math.sin(ph)) * size * 0.07 : Math.sin(ph) * size * 0.025;
-  const squash = moving ? Math.sin(ph * 2) * 0.09 : Math.sin(ph) * 0.035;
-  const tilt = clamp(e.vx * 0.00045, -0.14, 0.14) + Math.sin(ph) * 0.035;
+  // Per-type animation profile: flyers hover, slimes squash, heavies lumber.
+  const flyer = e.type === 'speeder' || e.type === 'wraith' || e.type === 'mini';
+  const heavy = e.type === 'tank' || e.type === 'warden' || e.type === 'phalanx' || e.type === 'elite' || e.type === 'boss';
+  const bobAmp = flyer ? 0.13 : heavy ? 0.03 : e.type === 'splitter' ? 0.10 : 0.07;
+  const bob = moving ? -Math.abs(Math.sin(ph * (flyer ? 1.5 : 1))) * size * bobAmp
+                     : Math.sin(ph) * size * (flyer ? 0.06 : 0.025);
+  const squashAmp = e.type === 'splitter' ? 0.20 : e.type === 'worm' ? 0.05 : heavy ? 0.04 : 0.09;
+  const squash = moving ? Math.sin(ph * 2) * squashAmp : Math.sin(ph) * 0.035;
+  const tilt = clamp(e.vx * 0.00045, -0.14, 0.14) + Math.sin(ph) * (e.type === 'beetle' ? 0.09 : 0.035);
   ctx.fillStyle = 'rgba(0,0,0,0.5)';
   ctx.beginPath(); ctx.ellipse(e.x, e.y + e.r * 1.55, e.r * (1.25 - squash), e.r * 0.34, 0, 0, TAU); ctx.fill();
   if (tierDef(run.t).light) { ctx.strokeStyle = 'rgba(20,16,31,0.55)'; ctx.lineWidth = 3;
@@ -4409,6 +5225,7 @@ function drawEnemy(e) {
     ctx.restore();
   };
   drawLively(enemyPxSprite(e, frame, false));
+  if (e.type !== 'boss') drawEnemyGear(e, size, ph);
   if (e.cute) { // cute but lethal: sparkly eyes, blush, bow/halo, pastel aura
     const blink = Math.sin(globalT * 1.7 + e.wob * 3) > 0.96 ? 0.15 : 1;
     ctx.save(); ctx.translate(px(e.x), px(e.y + bob)); ctx.rotate(tilt);
@@ -4452,6 +5269,16 @@ function drawEnemy(e) {
   ctx.globalAlpha = 1;
   if (frozen) { ctx.strokeStyle = 'rgba(165,243,252,0.8)'; ctx.lineWidth = 3;
     ctx.strokeRect(px(e.x - size / 2), px(e.y - size / 2), px(size), px(size)); }
+  if (e.abWarn > 0) { // fair telegraph: crouch + "!" + shrinking ring
+    const wf = clamp(e.abWarn / 0.55, 0, 1);
+    ctx.strokeStyle = '#ff2d40'; ctx.lineWidth = 4;
+    ctx.shadowColor = '#ff2d40'; ctx.shadowBlur = 14;
+    ctx.beginPath(); ctx.arc(e.x, e.y, e.r * 1.5 + wf * 46, 0, TAU); ctx.stroke();
+    ctx.shadowBlur = 0;
+    ctx.font = 'bold 30px monospace'; ctx.textAlign = 'center';
+    ctx.fillStyle = '#14101f'; ctx.fillText('!', px(e.x) + 2, px(e.y - e.r - 30) + 2);
+    ctx.fillStyle = '#ff2d40'; ctx.fillText('!', px(e.x), px(e.y - e.r - 30));
+  }
   if (e.name) {
     ctx.font = 'bold ' + (e.type === 'boss' ? 24 : 16) + 'px monospace';
     ctx.textAlign = 'center';
@@ -5715,7 +6542,7 @@ window.__VOIDBORN_TEST__ = { startRun, update, get run(){return run;}, get playe
   get stats(){return stats;}, get enemies(){return enemies;}, get gems(){return gems;}, get state(){return state;},
   setKeys(k){Object.assign(keys,k);}, chooseCard, get cards(){return currentCards;}, AudioSys,
   EVOLUTIONS, ACHIEVEMENTS, CHARACTERS, MUTATORS, POWERUPS, UPGRADES, FALLBACK_CARDS, drawCostumeItem, drawHeroPreview, GlobalBoard, render, spawnEnemy,
-  get bullets(){return bullets;}, get particles(){return particles;}, tryDash, useAbility,
+  get bullets(){return bullets;}, get spellFx(){return run.spellFx;}, updateSpellFx, updateEnemyAbilities, fireEnemyAbility, get enemyZones(){return run.enemyZones;}, drawEnemyGear, get particles(){return particles;}, tryDash, useAbility,
   applyPowerup, dropPowerup, openLevelUp, gainXp, get telegraphs(){return telegraphs;}, setState(v){state=v;},
   identity, ensureIdentity, finalizeRun, computeScore, heroSprite, enemyPxSprite,   BOSSES, hurtPlayer, SPELLS, grantSpell, castSpell, dropSpell, get ebullets(){return ebullets;}, get spellPickups(){return spellPickups;},
   ENEMY_TYPES, ENEMY_MAPS, TIERS, tierDef, pickType, HERO_MAP, ICON_MAPS, tileSprite, VIEW_SCALE, pixelIconUrl, COSTUMES, COSTUME_SLOTS, RARITIES, LEGENDARY_FEATS, legendaryProgress, evaluateLegendary, buyCostume, equipCostume, equippedCostume, renderCostumes, openCostumes, get meta(){return meta;}, get pendingLevels(){return pendingLevels;}, finishRun, powerUnlocked, evaluateAchievements, renderAchievements, achProgress, ACH_CATEGORIES, clonePos, downloadScoreCard, challengeLink, copyChallenge, ensureQuests, questDef, claimLoginStreak, addCoins, PIXEL_W, PIXEL_H };

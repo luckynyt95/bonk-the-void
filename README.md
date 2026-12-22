@@ -46,8 +46,15 @@ WebAudio (original chiptune-metal). Total game size well under 1 MB.
 
 ## Spells
 
-8 auto-cast spells (Fireball Barrage, Frost Nova, Lightning Storm,
-Arcane Missiles, Poison Cloud, Holy Lance, Meteor Call, Shadow Blades).
+22 auto-cast spells. The original 12 (Fireball Barrage, Frost Nova,
+Lightning Storm, Arcane Missiles, Poison Cloud, Holy Lance, Meteor Call,
+Shadow Blades, Radial Barrage, Spiral Nova, Crossfire, Bullet Halo) plus
+10 mechanically distinct spells: Void Anchor (drag + implode), Prism Wall
+(blocks enemy fire), Sentry Bloom (stationary turrets), Doom Mark (delayed
+execution), Phase Swap (swap places with a strong enemy), Soul Siphon
+(drain tethers that heal), Rune Mines (armed traps), Echo Disc (out-and-
+return disc), Stasis Bubble (near-stops a zone) and Gem Nova (detonates
+nearby XP gems, keeps half the XP).
 Spell orbs drop in the world (also from elites/bosses); level-up cards
 can learn/upgrade spells to level 5, where each evolves (Inferno
 Barrage, Godstorm, Extinction Event…). Max 5 spells per run; HUD shows
@@ -77,8 +84,22 @@ the single-file `BONK-THE-VOID-play.html` playtest build, or serve the folder:
 
 - **Ultra-wide camera:** ~4000x2250 world units visible, so the horde
   is seen approaching from far across the arena.
-- **12 spells** from pickups + level-up cards, incl. radial bullet
-  spells: Radial Barrage, Spiral Nova, Crossfire and Bullet Halo.
+- **22 spells** from pickups + level-up cards, incl. radial bullet
+  spells and 10 unique-mechanic spells (anchor, wall, sentries, doom
+  marks, phase swap, siphon, mines, echo disc, stasis, gem nova), each
+  level 1-5 with an evolution at level 5.
+- **Enemy design + abilities:** every enemy type has a distinct pixel
+  silhouette and animated signature appendages (bat wings, wolf tail,
+  golem rune, slime minis, cultist crossbow, necromancer runes, goblin
+  coin sack, knight cape/sword, worm segments, wraith cloak, beetle
+  fuse, phalanx spear/shield, sniper laser, plague-doctor cross,
+  burrower claws). Each type also has a unique pressure ability —
+  pack encircle/surge, swoops and feint charges, quake/slow craters,
+  bullet-blocking domes and shield walls, encircling spawns, latch +
+  Resonance drain, suppression/pull/drain zones, coin snatch, elite
+  commands, slime trails, dread blinks, marked ground and sanctuaries.
+  Every ability is fairly telegraphed (0.55s crouch, "!" and shrinking
+  ring, max 5 warnings at once) and dash escapes slow/pull/latch.
 - **Fair damage:** per-hit and rolling-window caps plus i-frames after
   every landed hit; the end screen names what felled you.
 

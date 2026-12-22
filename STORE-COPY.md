@@ -17,8 +17,13 @@ growing horde across 10 sectors that lap forever, harder every time.
 
 - 12 heroes to unlock, each with a unique power (Void Nova, Time
   Dilation, Event Collapse and more) — the best cost up to 100,000 coins
-- 12 spells found in pickups and level-up cards, upgradeable to level 5
-  evolutions: Radial Barrage, Spiral Nova, Crossfire, Bullet Halo, Fireball Barrage...
+- 22 spells found in pickups and level-up cards, upgradeable to level 5
+  evolutions — radial barrages, gravity anchors, prism walls, sentries,
+  doom marks, phase swaps, soul siphons, rune mines, echo discs, stasis
+  bubbles and gem novas
+- Every enemy type looks and fights differently: distinct pixel silhouettes,
+  animated appendages and a unique telegraphed pressure ability (encircle,
+  slow, pull, block, drain) — challenging, always fair
 - 24 strong power-ups including 10 extremely powerful rares, unlocked permanently in the shop
 - 100 achievements with progress and coin rewards
 - Downloadable score card + challenge-a-friend seeded links
