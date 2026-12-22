@@ -2914,7 +2914,7 @@ function updateFx(dt) {
 }
 // Level-need formula: exactly 3x the original (not 10x):
 //   need(L) = 3 * (8 + 6L + L^1.65)
-// Cumulative: LV10 ~1,467 · LV50 ~58,263 · LV100 ~314,361.
+// Cumulative: LV10 ~1,467 · LV50 ~58,266 · LV100 ~314,372.
 function xpNeedFor(level) { return Math.round((8 + level * 6 + Math.pow(level, 1.65)) * 3); }
 function gainXp(v) {
   if (!isFinite(v) || v <= 0 || !player || player.dead) return;
