@@ -247,6 +247,9 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 #lb-table-wrap tr.top1 td { background: #2b2110; color: #ffd166; }
 #lb-table-wrap tr.me td { background: #0e2b28; color: #7ef0d4; }
 #lb-table-wrap tr.pinned td { border-top: 4px solid #7ef0d4; }
+.lb-percentile { font-size: 15px; font-weight: bold; color: #ffd166; background: #2b2110;
+  border: 3px solid #d4af37; padding: 10px 12px; margin-bottom: 12px; letter-spacing: 0.5px; }
+.lb-percentile:empty { display: none; }
 .lb-empty { padding: 26px 10px; color: #b9b3d9; line-height: 1.7; font-size: 14px; }
 
 /* Small screens: leaderboard panel moves above the menu */

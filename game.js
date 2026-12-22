@@ -47,15 +47,15 @@ function hashStr(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h
 // root = bass root Hz, bpm = tempo, scale = semitone offsets (viby minor/penta)
 const TIERS = [
   { name: 'Obsidian Reach', theme: 'First horde — chasers, speeders, dashers', roster: ['chaser','speeder','dasher'], ground: 'grass', bg: '#05070f', bg2: '#0d1530', accent: '#2dd4bf', accent2: '#d4af37', nebula: ['#0f766e', '#5b21b6', '#1d4ed8', '#b45309'], bpm: 140, root: 73.42, scale: [0, 3, 5, 7, 10, 12, 15] , music:{lead:'square',bass:'triangle',pad:'triangle',hook:0,prog:0,hat:1,leadVol:1}},
-  { name: 'Dawn Halo', feature: 'aurora', theme: 'Aurora dawn — phalanx, wardens, snipers', roster: ['phalanx','warden','sniper'], tint: 'rgba(125,180,220,0.10)', ground: 'ice', bg: '#24384a', bg2: '#355166', accent: '#7dd3fc', accent2: '#d4af37', nebula: ['#0369a1', '#6d28d9', '#0f766e', '#92400e'], bpm: 144, root: 77.78, scale: [0, 3, 5, 7, 10, 12, 15] , music:{lead:'triangle',bass:'triangle',pad:'sine',hook:2,prog:1,hat:0.5,leadVol:1.4}},
-  { name: 'Violet Deep', theme: 'Mirror dark — wraiths, summoners, splitters', roster: ['wraith','summoner','splitter'], ground: 'void', bg: '#0a0618', bg2: '#1e1145', accent: '#a78bfa', accent2: '#d4af37', nebula: ['#6d28d9', '#0f766e', '#312e81', '#b45309'], bpm: 148, root: 82.41, scale: [0, 2, 5, 7, 9, 12, 14] , music:{lead:'sawtooth',bass:'sine',pad:'triangle',hook:1,prog:2,hat:0.8,leadVol:0.55}},
-  { name: 'Crimson Eclipse', theme: 'Fast red horde — dashers, beetles, splitters', roster: ['dasher','beetle','splitter'], ground: 'lava', bg: '#140408', bg2: '#330a16', accent: '#fb7185', accent2: '#e7c873', nebula: ['#9f1239', '#5b21b6', '#7f1d1d', '#0f766e'], bpm: 152, root: 69.30, scale: [0, 2, 5, 7, 9, 12, 14] , music:{lead:'sawtooth',bass:'square',pad:'sawtooth',hook:1,prog:2,hat:1.4,leadVol:0.5}},
-  { name: 'Teal Shallows', theme: 'Bright shallows — shooters, worms, healers', roster: ['shooter','worm','healer'], light: true, tint: 'rgba(45,212,191,0.30)', ground: 'stone', bg: '#155e63', bg2: '#2a9d8f', accent: '#2dd4bf', accent2: '#e7c873', nebula: ['#0d9488', '#155e75', '#6d28d9', '#92400e'], bpm: 156, root: 65.41, scale: [0, 3, 5, 7, 10, 12, 15] , music:{lead:'sine',bass:'sine',pad:'sine',hook:2,prog:1,hat:0.6,leadVol:1.5}},
-  { name: 'Gilded Ruin', feature: 'ruin', theme: 'Golden ruins — tanks, phalanx, burrowers', roster: ['tank','phalanx','burrower'], tint: 'rgba(200,160,80,0.08)', ground: 'stone', bg: '#33291a', bg2: '#4a3a22', accent: '#e7c873', accent2: '#2dd4bf', nebula: ['#b45309', '#713f12', '#5b21b6', '#115e59'], bpm: 160, root: 92.50, scale: [0, 2, 4, 7, 9, 12, 14] , music:{lead:'triangle',bass:'square',pad:'triangle',hook:3,prog:1,hat:0.9,leadVol:1.2}},
-  { name: 'Abyssal Choir', theme: 'Summoners guarded by healers and shooters', roster: ['summoner','healer','shooter'], ground: 'void', bg: '#040d12', bg2: '#0a2436', accent: '#22d3ee', accent2: '#a78bfa', nebula: ['#155e75', '#4c1d95', '#0d9488', '#7f1d1d'], bpm: 164, root: 61.74, scale: [0, 3, 5, 7, 10, 12, 15] , music:{lead:'sine',bass:'sine',pad:'triangle',hook:0,prog:2,hat:0.4,leadVol:1.6}},
-  { name: 'Ember Crown', theme: 'Bomb beetles and tanks on lava', roster: ['beetle','tank','dasher'], ground: 'lava', bg: '#120806', bg2: '#2b1408', accent: '#e7c873', accent2: '#2dd4bf', nebula: ['#b45309', '#7f1d1d', '#5b21b6', '#0f766e'], bpm: 168, root: 87.31, scale: [0, 2, 4, 7, 9, 12, 14] , music:{lead:'square',bass:'sawtooth',pad:'sawtooth',hook:3,prog:0,hat:1.2,leadVol:0.9}},
-  { name: 'Event Horizon', theme: 'Blink and snipe — wraiths, snipers, summoners', roster: ['wraith','sniper','summoner'], ground: 'void', bg: '#030308', bg2: '#0d0d2b', accent: '#c084fc', accent2: '#fb7185', nebula: ['#4c1d95', '#9f1239', '#164e63', '#92400e'], bpm: 172, root: 58.27, scale: [0, 3, 5, 7, 10, 12, 15] , music:{lead:'square',bass:'sine',pad:'sawtooth',hook:1,prog:2,hat:1.1,leadVol:0.8}},
-  { name: 'Eternal Void', theme: 'Every special at once', roster: ['dasher','wraith','beetle','sniper','burrower','healer'], ground: 'grass', bg: '#02030a', bg2: '#101736', accent: '#e7c873', accent2: '#a78bfa', nebula: ['#0f766e', '#6d28d9', '#b45309', '#1e3a8a'], bpm: 176, root: 98.00, scale: [0, 3, 5, 7, 10, 12, 15] , music:{lead:'sawtooth',bass:'sawtooth',pad:'triangle',hook:3,prog:0,hat:1.5,leadVol:0.55}},
+  { name: 'Dawn Halo', feature: 'aurora', theme: 'Aurora dawn — stingers, phalanx, snipers', roster: ['stinger','phalanx','warden','sniper'], tint: 'rgba(125,180,220,0.10)', ground: 'ice', bg: '#24384a', bg2: '#355166', accent: '#7dd3fc', accent2: '#d4af37', nebula: ['#0369a1', '#6d28d9', '#0f766e', '#92400e'], bpm: 144, root: 77.78, scale: [0, 3, 5, 7, 10, 12, 15] , music:{lead:'triangle',bass:'triangle',pad:'sine',hook:2,prog:1,hat:0.5,leadVol:1.4}},
+  { name: 'Violet Deep', theme: 'Mirror dark — weavers, wraiths, summoners', roster: ['weaver','wraith','summoner','splitter'], ground: 'void', bg: '#0a0618', bg2: '#1e1145', accent: '#a78bfa', accent2: '#d4af37', nebula: ['#6d28d9', '#0f766e', '#312e81', '#b45309'], bpm: 148, root: 82.41, scale: [0, 2, 5, 7, 9, 12, 14] , music:{lead:'sawtooth',bass:'sine',pad:'triangle',hook:1,prog:2,hat:0.8,leadVol:0.55}},
+  { name: 'Crimson Eclipse', theme: 'Fast red horde — bulwarks, beetles, dashers', roster: ['bulwark','dasher','beetle','splitter'], ground: 'lava', bg: '#140408', bg2: '#330a16', accent: '#fb7185', accent2: '#e7c873', nebula: ['#9f1239', '#5b21b6', '#7f1d1d', '#0f766e'], bpm: 152, root: 69.30, scale: [0, 2, 5, 7, 9, 12, 14] , music:{lead:'sawtooth',bass:'square',pad:'sawtooth',hook:1,prog:2,hat:1.4,leadVol:0.5}},
+  { name: 'Teal Shallows', theme: 'Bright shallows — hexers, worms, healers', roster: ['hexer','shooter','worm','healer'], light: true, tint: 'rgba(45,212,191,0.30)', ground: 'stone', bg: '#155e63', bg2: '#2a9d8f', accent: '#2dd4bf', accent2: '#e7c873', nebula: ['#0d9488', '#155e75', '#6d28d9', '#92400e'], bpm: 156, root: 65.41, scale: [0, 3, 5, 7, 10, 12, 15] , music:{lead:'sine',bass:'sine',pad:'sine',hook:2,prog:1,hat:0.6,leadVol:1.5}},
+  { name: 'Gilded Ruin', feature: 'ruin', theme: 'Golden ruins — raiders, tanks, burrowers', roster: ['raider','tank','phalanx','burrower'], tint: 'rgba(200,160,80,0.08)', ground: 'stone', bg: '#33291a', bg2: '#4a3a22', accent: '#e7c873', accent2: '#2dd4bf', nebula: ['#b45309', '#713f12', '#5b21b6', '#115e59'], bpm: 160, root: 92.50, scale: [0, 2, 4, 7, 9, 12, 14] , music:{lead:'triangle',bass:'square',pad:'triangle',hook:3,prog:1,hat:0.9,leadVol:1.2}},
+  { name: 'Abyssal Choir', theme: 'Mirages guarded by healers and summoners', roster: ['mirage','summoner','healer','shooter'], ground: 'void', bg: '#040d12', bg2: '#0a2436', accent: '#22d3ee', accent2: '#a78bfa', nebula: ['#155e75', '#4c1d95', '#0d9488', '#7f1d1d'], bpm: 164, root: 61.74, scale: [0, 3, 5, 7, 10, 12, 15] , music:{lead:'sine',bass:'sine',pad:'triangle',hook:0,prog:2,hat:0.4,leadVol:1.6}},
+  { name: 'Ember Crown', theme: 'Pikemen, bomb beetles and tanks on lava', roster: ['pikeman','beetle','tank','dasher'], ground: 'lava', bg: '#120806', bg2: '#2b1408', accent: '#e7c873', accent2: '#2dd4bf', nebula: ['#b45309', '#7f1d1d', '#5b21b6', '#0f766e'], bpm: 168, root: 87.31, scale: [0, 2, 4, 7, 9, 12, 14] , music:{lead:'square',bass:'sawtooth',pad:'sawtooth',hook:3,prog:0,hat:1.2,leadVol:0.9}},
+  { name: 'Event Horizon', theme: 'Reavers blink and snipe — wraiths, snipers', roster: ['reaver','wraith','sniper','summoner'], ground: 'void', bg: '#030308', bg2: '#0d0d2b', accent: '#c084fc', accent2: '#fb7185', nebula: ['#4c1d95', '#9f1239', '#164e63', '#92400e'], bpm: 172, root: 58.27, scale: [0, 3, 5, 7, 10, 12, 15] , music:{lead:'square',bass:'sine',pad:'sawtooth',hook:1,prog:2,hat:1.1,leadVol:0.8}},
+  { name: 'Eternal Void', theme: 'Dreadnoughts and every apex special', roster: ['dreadnought','reaver','raider','hexer','mirage','pikeman'], ground: 'grass', bg: '#02030a', bg2: '#101736', accent: '#e7c873', accent2: '#a78bfa', nebula: ['#0f766e', '#6d28d9', '#b45309', '#1e3a8a'], bpm: 176, root: 98.00, scale: [0, 3, 5, 7, 10, 12, 15] , music:{lead:'sawtooth',bass:'sawtooth',pad:'triangle',hook:3,prog:0,hat:1.5,leadVol:0.55}},
 ];
 const tierOf = t => Math.floor(t / TIER_TIME) + 1;
 const sectorOf = t => tierOf(t);
@@ -1169,6 +1169,29 @@ const GlobalBoard = {
     const f = j && j[0] && j[0].result && j[0].result.aggregateFields;
     return f && f.above ? Number(f.above.integerValue ?? f.above.doubleValue ?? 0) : 0;
   },
+  async countTotal(collection) {
+    const res = await fetch(this.base() + ':runAggregationQuery?key=' +
+      encodeURIComponent(FIREBASE_CONFIG.apiKey), {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ structuredAggregationQuery: {
+        structuredQuery: { from: [{ collectionId: collection || 'scores' }] },
+        aggregations: [{ count: {}, alias: 'total' }],
+      } }),
+    });
+    if (!res || !res.ok) throw new Error('count query failed ' + (res ? res.status : ''));
+    const j = await res.json();
+    const f = j && j[0] && j[0].result && j[0].result.aggregateFields;
+    return f && f.total ? Number(f.total.integerValue ?? f.total.doubleValue ?? 0) : 0;
+  },
+  // Top-% for a score in a collection: rank (count above + 1) of total.
+  async percentileFor(score, collection) {
+    if (!score || score <= 0) return null;
+    const [above, total] = await Promise.all([
+      this.countAbove(score, collection), this.countTotal(collection)]);
+    const rank = above + 1;
+    const denom = Math.max(total, rank);
+    return { rank, total: denom, topPct: rank / denom * 100 };
+  },
   async query(dailyOnly) {
     // Daily board lives in its own collection (daily_YYYY-MM-DD), one doc
     // per player; hero board filters these best entries client-side.
@@ -1205,6 +1228,46 @@ const GlobalBoard = {
     }
   },
 };
+
+// "TOP 4.2%" formatting: one decimal under 10%, whole above.
+function fmtTopPct(p) {
+  if (!p) return '';
+  const v = p.topPct;
+  return 'TOP ' + (v < 10 ? Math.max(0.1, v).toFixed(1) : Math.round(v)) + '%';
+}
+// Own global + daily standing (rank, total, top-%). Best-effort: any
+// failure returns nulls so the boards still render offline.
+async function ownPercentiles() {
+  const idn = identity();
+  const out = { global: null, daily: null };
+  try {
+    const [gOwn, dOwn] = await Promise.all([
+      GlobalBoard.fetchOwn('scores', idn.key).catch(() => null),
+      GlobalBoard.fetchOwn(GlobalBoard.dailyCollection(null), idn.key).catch(() => null),
+    ]);
+    // Legacy same-name doc may hold the higher global best.
+    let gScore = gOwn ? gOwn.score : 0;
+    const cache = GlobalBoard.cache;
+    if (cache && cache.all) {
+      const mine = cache.all.find(e => isMyRow(e, idn));
+      if (mine) gScore = Math.max(gScore, mine.score);
+    }
+    const jobs = [];
+    if (gScore > 0) jobs.push(GlobalBoard.percentileFor(gScore, 'scores')
+      .then(r => { out.global = r; }).catch(() => {}));
+    if (dOwn && dOwn.score > 0) jobs.push(
+      GlobalBoard.percentileFor(dOwn.score, GlobalBoard.dailyCollection(null))
+        .then(r => { out.daily = r; }).catch(() => {}));
+    await Promise.all(jobs);
+  } catch (e) {}
+  return out;
+}
+function percentileLine(pct) {
+  const g = pct && pct.global, d = pct && pct.daily;
+  if (!g && !d) return '';
+  return '🌍 GLOBAL ' + (g ? '<b>' + fmtTopPct(g) + '</b> (#' + g.rank + ' of ' + g.total.toLocaleString() + ')' : '—') +
+    ' &nbsp;•&nbsp; 📅 DAILY ' + (d ? '<b>' + fmtTopPct(d) + '</b> (#' + d.rank + ' of ' + d.total.toLocaleString() + ')' : 'no score today');
+}
 
 // ---------------- Canvas & input ----------------
 const canvas = $('game'), ctx = canvas.getContext('2d');
@@ -1410,12 +1473,21 @@ const ENEMY_TYPES = {
   sniper:   { r: 15, hp: 95,  speed: 118, dmg: 24, xp: 4, color: '#e879f9' },
   burrower: { r: 19, hp: 240, speed: 150, dmg: 24, xp: 5, color: '#b45309' },
   healer:   { r: 17, hp: 165, speed: 118, dmg: 10, xp: 4, color: '#4ade80' },
+  stinger:  { r: 11, hp: 36,  speed: 292, dmg: 14, xp: 3,  color: '#facc15', speedCap: 790 },
+  weaver:   { r: 15, hp: 125, speed: 212, dmg: 19, xp: 4,  color: '#38bdf8', speedCap: 700 },
+  bulwark:  { r: 34, hp: 660, speed: 84,  dmg: 31, xp: 7,  color: '#94a3b8', shield: 520 },
+  hexer:    { r: 17, hp: 185, speed: 138, dmg: 21, xp: 5,  color: '#c084fc' },
+  raider:   { r: 14, hp: 115, speed: 262, dmg: 23, xp: 5,  color: '#fb7185', speedCap: 780 },
+  mirage:   { r: 15, hp: 145, speed: 198, dmg: 21, xp: 5,  color: '#67e8f9', speedCap: 720 },
+  pikeman:  { r: 18, hp: 245, speed: 158, dmg: 29, xp: 6,  color: '#e2e8f0' },
+  reaver:   { r: 16, hp: 285, speed: 248, dmg: 34, xp: 7,  color: '#ef4444', shield: 140, speedCap: 800 },
+  dreadnought:{ r: 44, hp: 1900,speed: 90, dmg: 46, xp: 18, color: '#c2410c', shield: 760 },
   boss:     { r: 62, hp: 3800,speed: 118, dmg: 42, xp: 80,color: '#ff3b57', shield: 700 },
 };
 let enemyId = 1;
 function spawnEnemy(type, x, y, opts) {
   opts = opts || {};
-  if (enemies.length >= 112 && type !== 'boss' && type !== 'elite' && type !== 'goblin')
+  if (enemies.length >= 215 && type !== 'boss' && type !== 'elite' && type !== 'goblin' && type !== 'dreadnought')
     return { type, x, y, vx: 0, vy: 0, r: 10, hp: 1, maxHp: 1, dead: true }; // cap: perf
   const d = ENEMY_TYPES[type];
   const hpScale = (1 + run.t / 80 + Math.max(0, run.t - 240) / 34) * Math.pow(1.22, run.tier - 1) * (run.overdrive ? 1.5 : 1);
@@ -1427,7 +1499,7 @@ function spawnEnemy(type, x, y, opts) {
   const e = {
     id: enemyId++, type, x, y, vx: 0, vy: 0, r: opts.r || d.r,
     hp: d.hp * bigScale * (type==='boss'||type==='elite'?1:(opts.hpMul||1)), maxHp: d.hp * bigScale * (type==='boss'||type==='elite'?1:(opts.hpMul||1)), kind: opts.kind || null, bossTitle: opts.title || null,
-    speed: d.speed * 1.34 * (opts.speedMul || 1) * (opts.fixedSpeed ? 1 : rr(0.9, 1.12)) * (1 + Math.min(2.1, run.t / 390)) * (hasMutator('surge') ? 1.3 : 1),
+    speed: Math.min(d.speedCap || 660, d.speed * 1.34 * (opts.speedMul || 1) * (opts.fixedSpeed ? 1 : rr(0.9, 1.12)) * (1 + Math.min(2.1, run.t / 390)) * (hasMutator('surge') ? 1.3 : 1)),
     dmg: Math.min(opts.dmgCap || 1e9, Math.round(d.dmg * (type === 'boss' ? (1 + Math.min(1.6, run.t / 600)) : (1 + Math.min(4.6, run.t / 330))) * (run.overdrive ? 1.45 : 1) * (opts.dmgMul || 1))),
     xp: Math.round(d.xp * (1 + (run.tier - 1) * 0.05)), // bigger/dangerous + later sectors drop much more XP
     color: opts.color || d.color,
@@ -1435,7 +1507,19 @@ function spawnEnemy(type, x, y, opts) {
     flash: 0, kbx: 0, kby: 0, touchCd: 0, shootCd: rr(1.2, 2.6), orbitCd: 0, wob: rr(0, TAU), atkCd: rr(2.5, 5), chargeT: 0, chargeX: 0, chargeY: 0, laserT: 0, laserWarnT: 0, laserA: 0, stunT: 0,
     phaseT: 0, dead: false, spiralA: rr(0, TAU), beamCd: 0, mirrorCd: 4, zoneCd: 3, enrageAnnounced: false,
     abCd: rr(2.8, 6.5), abWarn: 0, abBoostT: 0, encircleT: 0,
+    dodgeCd: rr(0.4, 1.4), flankSide: enemyId % 2 ? 1 : -1, dashChain: 0, apex: false,
   };
+  // Lap 2+: apex variants replace plain repeats — crowned, faster, smarter
+  // (predictive + dodging), tougher, worth double XP. Previous-lap fodder
+  // phases out via pickType; what remains comes back apex.
+  const lapNow = Math.floor((run.tier - 1) / TIERS.length);
+  if (opts.apex || (lapNow >= 1 && type !== 'boss' && type !== 'elite' && type !== 'goblin' &&
+      rand() < Math.min(0.5, 0.20 + lapNow * 0.12))) {
+    e.apex = true; e.hp *= 1.85; e.maxHp *= 1.85;
+    e.speed = Math.min((d.speedCap || 660) + 70, e.speed * 1.18);
+    e.dmg = Math.round(e.dmg * 1.35); e.xp *= 2; e.r *= 1.08;
+    e.shield = Math.max(e.shield, e.maxHp * 0.12); e.maxShield = Math.max(e.maxShield, e.shield);
+  }
   enemies.push(e);
   return e;
 }
@@ -1451,31 +1535,44 @@ function spawnPos() {
     y: clamp(player.y + sa * d, 30, WORLD_H - 30),
   };
 }
+// Sector/lap roster: every type has an intro sector and a fade-out sector.
+// Basics disappear as quality types arrive; by Sector 10 only apex-grade
+// specials remain. Lap 2+ shifts the window forward (old types gone sooner)
+// and spawnEnemy upgrades survivors to apex variants.
+const ENEMY_WINDOW = {
+  //          intro fade  base weight
+  chaser:   [1, 5, 34], speeder: [1, 6, 20], dasher: [1, 9, 14],
+  mini:     [1, 7, 8],  tank: [2, 10, 9],   splitter: [2, 8, 11],
+  shooter:  [2, 9, 10], worm: [3, 9, 9],    warden: [2, 9, 7],
+  wraith:   [3, 11, 10], beetle: [3, 10, 10], summoner: [3, 11, 6],
+  phalanx:  [2, 10, 7], sniper: [2, 11, 7], burrower: [4, 11, 8],
+  healer:   [4, 11, 6],
+  stinger:  [2, 9, 16], weaver: [3, 11, 13], bulwark: [4, 12, 8],
+  hexer:    [5, 99, 11], raider: [6, 99, 14], mirage: [7, 99, 11],
+  pikeman:  [8, 99, 11], reaver: [9, 99, 13], dreadnought: [10, 99, 1.6],
+};
 function pickType() {
-  const t = run.t;
-  const sDef0 = tierDef(t);
-  const late = Math.min(1, Math.max(0, (t - 360) / 420)); // late: fewer basics, more specials
-  const def = tierDef(t), roster = def.roster || [];
-  const pool = [['chaser', Math.max(8, 34 - late * 18 - (run.tier - 1) * 3)]];
-  const add = (type, w) => pool.push([type, roster.includes(type) ? w + 30 : w * 0.4]);
-  if (t > 14 || roster.includes('speeder')) add('speeder', 18 + late * 9);
-  if (t > 32 || roster.includes('tank')) add('tank', 8 + late * 4);
-  if (t > 50 || roster.includes('splitter')) add('splitter', 10 + late * 5);
-  if (t > 70 || roster.includes('dasher')) add('dasher', 12 + late * 6);
-  if (t > 105 || roster.includes('shooter')) add('shooter', 8 + late * 4);
-  if (t > 165 || roster.includes('warden')) add('warden', 6 + late * 3);
-  if (t > 210 || roster.includes('summoner')) add('summoner', 4 + late * 2);
-  if (t > 95 || roster.includes('worm')) add('worm', 7 + late * 3);
-  if (t > 135 || roster.includes('wraith')) add('wraith', 7 + late * 3);
-  if (t > 155 || roster.includes('beetle')) add('beetle', 8 + late * 4);
-  if (t > 195 || roster.includes('phalanx')) add('phalanx', 5 + late * 2);
-  if (t > 235 || roster.includes('sniper')) add('sniper', 5 + late * 2);
-  if (t > 275 || roster.includes('burrower')) add('burrower', 6 + late * 3);
-  if (t > 180 || roster.includes('healer')) add('healer', 5 + late * 2);
+  const sector = run.tier;                       // 1,2,3... across laps
+  const lap = Math.floor((sector - 1) / TIERS.length);
+  const roster = tierDef(run.t).roster || [];
+  const pool = [];
+  for (const [type, [intro, fade, base]] of Object.entries(ENEMY_WINDOW)) {
+    // Lap pressure: window slides earlier, basics vanish, quality stays.
+    const fadeAt = fade - lap * 2;
+    if (sector < intro || sector > fadeAt) continue;
+    // Ramp in over the first sector, fade out over the last two.
+    const rampIn = Math.min(1, 0.45 + (sector - intro) * 0.55);
+    const fadeOut = sector > fadeAt - 2 ? Math.max(0.12, (fadeAt - sector + 1) / 3) : 1;
+    let w = base * rampIn * fadeOut;
+    if (roster.includes(type)) w += 34;          // sector signature types dominate
+    if (lap >= 1 && ['reaver','raider','hexer','mirage','pikeman','dreadnought','stinger','weaver'].includes(type)) w *= 1.5;
+    if (w > 0.2) pool.push([type, w]);
+  }
+  if (!pool.length) return 'reaver';
   let total = 0; for (const [, w] of pool) total += w;
   let roll = rand() * total;
   for (const [type, w] of pool) { roll -= w; if (roll <= 0) return type; }
-  return 'chaser';
+  return pool[pool.length - 1][0];
 }
 
 function director(dt) {
@@ -1502,18 +1599,21 @@ function director(dt) {
   }
   run.spawnCd -= dt;
   const bossActive = run.boss && !run.boss.dead;
-  const interval = Math.max(0.38, 1.55 - run.t * 0.0021); // readable crowd, not a solid mass
+  const interval = Math.max(0.26, 1.15 - run.t * 0.0016 - run.tier * 0.035);
+  // Crowd size grows with sector/lap: dense horde is the soul, anti-overlap
+  // separation keeps silhouettes readable. 135 early -> ~205 deep/late.
+  const crowdCap = Math.min(205, 128 + run.tier * 7);
   // Sealed boss arena: the horde is kept OUT — no director spawns during
   // the duel (boss-summoned adds are the only company allowed in).
-  if (run.spawnCd <= 0 && enemies.length < 98 && !run.arena) {
+  if (run.spawnCd <= 0 && enemies.length < crowdCap && !run.arena) {
     run.spawnCd = interval;
-    const batch = Math.min(6, 2 + Math.floor(run.t / 90));
+    const batch = Math.min(11, 3 + Math.floor(run.t / 55) + Math.floor(run.tier / 2));
     for (let i = 0; i < batch; i++) { const p = spawnPos(); spawnEnemy(pickType(), p.x, p.y); }
-    if (run.t > 65 && rand() < 0.055 && !bossActive) {
-      const n = 8, a0 = rr(0, TAU);
+    if (run.t > 65 && rand() < 0.07 && !bossActive) {
+      const n = 12, a0 = rr(0, TAU);
       for (let i = 0; i < n; i++) {
         const a = a0 + i / n * TAU;
-        spawnEnemy('speeder', clamp(player.x + Math.cos(a) * 2150, 30, WORLD_W - 30),
+        spawnEnemy(run.tier >= 2 && i % 2 ? 'stinger' : 'speeder', clamp(player.x + Math.cos(a) * 2150, 30, WORLD_W - 30),
                                clamp(player.y + Math.sin(a) * 2150, 30, WORLD_H - 30));
       }
       toast('AMBUSH', '#ff6b81');
@@ -1589,15 +1689,15 @@ function director(dt) {
       run.pendingWave.t -= dt;
       if (run.pendingWave.t <= 0) {
         const kind = run.pendingWave.kind; run.pendingWave = null; run.waveCount++;
-        const n = 10 + Math.min(10, run.tier * 2), a0 = rr(0, TAU);
+        const n = 16 + Math.min(16, run.tier * 2), a0 = rr(0, TAU);
         if (kind === 'ring') for (let i = 0; i < n; i++) { const a = a0 + i / n * TAU;
-          spawnEnemy(i % 4 === 0 ? 'dasher' : 'speeder',
+          spawnEnemy(i % 4 === 0 ? (run.tier >= 6 ? 'raider' : 'dasher') : (run.tier >= 2 ? 'stinger' : 'speeder'),
             clamp(player.x + Math.cos(a) * 1180, 30, WORLD_W - 30),
             clamp(player.y + Math.sin(a) * 1180, 30, WORLD_H - 30)); }
         else if (kind === 'elites') for (let i = 0; i < 3; i++) { const ep = spawnPos();
           spawnEnemy('elite', ep.x, ep.y, { name: ELITE_NAMES[(run.eliteCount + i) % ELITE_NAMES.length], hpMul: 0.8 }); }
-        else for (let i = 0; i < 8; i++) { const a = a0 + i / 8 * TAU;
-          spawnEnemy('shooter', clamp(player.x + Math.cos(a) * 1980, 30, WORLD_W - 30),
+        else for (let i = 0; i < 12; i++) { const a = a0 + i / 12 * TAU;
+          spawnEnemy(run.tier >= 5 && i % 2 ? 'hexer' : 'shooter', clamp(player.x + Math.cos(a) * 1980, 30, WORLD_W - 30),
                                 clamp(player.y + Math.sin(a) * 1980, 30, WORLD_H - 30)); }
         shake = Math.max(shake, 8);
       }
@@ -1887,8 +1987,12 @@ function updateSpells(dt) {
 // Challenging pressure, no zones/big circles: only some enemies throw
 // projectiles; the rest charge, encircle, shield, heal or steal.
 const AB_RANGE = { mini:300, goblin:620, sniper:1150, shooter:820, summoner:860,
-  healer:820, phalanx:760, warden:760, tank:680, elite:900 };
-const AB_CD = { mini:4.2, chaser:6.5, speeder:5.5, dasher:6, goblin:8, elite:8.5 };
+  healer:820, phalanx:760, warden:760, tank:680, elite:900,
+  stinger:720, weaver:760, bulwark:640, hexer:820, raider:780,
+  mirage:760, pikeman:820, reaver:860, dreadnought:900 };
+const AB_CD = { mini:4.2, chaser:6.5, speeder:5.5, dasher:6, goblin:8, elite:8.5,
+  stinger:4.4, weaver:5.2, bulwark:6.4, hexer:5.6, raider:5.0,
+  mirage:6.0, pikeman:5.4, reaver:6.8, dreadnought:7.5 };
 function spawnEncircle(n, type, radius) {
   const a0 = rr(0, TAU);
   for (let i = 0; i < n; i++) {
@@ -2047,6 +2151,75 @@ function fireEnemyAbility(e) {
     case 'burrower': // ROCK THROW: three rocks in a spread
       for (const off of [-0.22, 0, 0.22]) throwProjectile(e, 345, e.dmg * 0.55, '#ef4444', 13, off, 'shoe'); // burrower throws shoes
       break;
+    case 'stinger': { // NEEDLE LUNGE: very fast predictive dive
+      const lead = clamp(d / 900, 0, 0.4);
+      const a = Math.atan2(player.y + player.vy * lead - e.y, player.x + player.vx * lead - e.x);
+      telegraphs.push({ kind:'chargepath', x:e.x, y:e.y, angle:a, len:700, w:40, t:0.36, max:0.36, color:e.color });
+      e.chargeT = 0.36; e.chargeX = Math.cos(a); e.chargeY = Math.sin(a);
+      break; }
+    case 'weaver': // SHOE WEAVE: strafing shoe throws, leads the hero
+      for (const off of [-0.24, 0, 0.24]) throwProjectile(e, 430, 18 * (1 + run.t / 420), '#38bdf8', 12, off, 'shoe');
+      e.abBoostT = 1.4; e.flankSide = -(e.flankSide || 1);
+      break;
+    case 'bulwark': { // AEGIS SLAM + shield refresh, guards the pack
+      telegraphs.push({ kind:'slam', x:player.x, y:player.y, r:132, t:0.95, max:0.95, dmg:e.dmg, color:'#94a3b8' });
+      e.shield = Math.max(e.shield || 0, e.maxShield * 0.7);
+      for (const o of enemies) if (!o.dead && o !== e && dist2(o.x, o.y, e.x, e.y) < 400 * 400)
+        o.shield = Math.max(o.shield || 0, o.maxHp * 0.12), o.maxShield = Math.max(o.maxShield || 0, o.shield);
+      shake = Math.max(shake, 5);
+      break; }
+    case 'hexer': // HEX BOTTLES: three splitting potion bottles
+      for (const off of [-0.3, 0, 0.3]) {
+        const a = Math.atan2(dy, dx) + off;
+        pushEBullet({ x:e.x, y:e.y - 12, vx:Math.cos(a) * 350, vy:Math.sin(a) * 350, life:3.2,
+          dmg:Math.round(19 * (1 + run.t / 420)), color:'#c084fc', r:12, thrown:true, kind:'bottle', splitT:0.85 });
+      }
+      break;
+    case 'raider': { // FLANK SLASH: blink to the hero's side, charge across
+      addParticles(e.x, e.y, e.color, 26, 300, 0.4, 4);
+      const side = e.flankSide || 1;
+      e.x = clamp(player.x - uy * side * 330, 40, WORLD_W - 40);
+      e.y = clamp(player.y + ux * side * 330, 40, WORLD_H - 40);
+      const a = Math.atan2(player.y - e.y, player.x - e.x);
+      telegraphs.push({ kind:'chargepath', x:e.x, y:e.y, angle:a, len:720, w:e.r * 1.8, t:0.42, max:0.42, color:e.color });
+      e.chargeT = 0.42; e.chargeX = Math.cos(a); e.chargeY = Math.sin(a);
+      break; }
+    case 'mirage': { // DECOYS: two fake mirages + real one blinks away
+      for (let i = 0; i < 2; i++) {
+        const a = rr(0, TAU);
+        const m = spawnEnemy('mirage', clamp(e.x + Math.cos(a) * 190, 40, WORLD_W - 40),
+          clamp(e.y + Math.sin(a) * 190, 40, WORLD_H - 40), { hpMul: 0.16 });
+        m.decoy = true; m.dmg = 0; m.xp = 1; m.abCd = 99;
+      }
+      addParticles(e.x, e.y, e.color, 34, 320, 0.45, 4);
+      e.x = clamp(player.x - ux * 380, 40, WORLD_W - 40);
+      e.y = clamp(player.y - uy * 380, 40, WORLD_H - 40);
+      break; }
+    case 'pikeman': { // SPEAR CHARGE: long telegraphed line + racket throw
+      const lead = clamp(d / 820, 0, 0.45);
+      const a = Math.atan2(player.y + player.vy * lead - e.y, player.x + player.vx * lead - e.x);
+      telegraphs.push({ kind:'chargepath', x:e.x, y:e.y, angle:a, len:880, w:e.r * 1.5, t:0.55, max:0.55, color:'#e2e8f0' });
+      e.chargeT = 0.55; e.chargeX = Math.cos(a); e.chargeY = Math.sin(a);
+      throwProjectile(e, 470, 20 * (1 + run.t / 420), '#e2e8f0', 13, 0, 'racket');
+      break; }
+    case 'reaver': // TRIPLE DASH: three telegraphed predictive dashes
+      e.dashChain = 3;
+      subtoast('REAVER — triple dash incoming');
+      AudioSys.tone(220, 0.25, 'triangle', 0.06, 110);
+      break;
+    case 'dreadnought': { // ORDNANCE: radial bottles+shoes, calls stingers
+      const n = 14, a0 = rr(0, TAU);
+      for (let i = 0; i < n; i++) {
+        const a = a0 + i / n * TAU;
+        pushEBullet({ x:e.x, y:e.y - 16, vx:Math.cos(a) * 300, vy:Math.sin(a) * 300, life:3.6,
+          dmg:Math.round(24 * (1 + run.t / 430)), color:i % 2 ? '#f4842c' : '#22c55e', r:13,
+          thrown:true, kind:i % 2 ? 'shoe' : 'bottle' });
+      }
+      if (!run.arena) spawnEncircle(3, 'stinger', 460);
+      e.shield = Math.max(e.shield || 0, e.maxShield * 0.55);
+      shake = Math.max(shake, 8); AudioSys.horn();
+      subtoast('DREADNOUGHT ORDNANCE — keep moving');
+      break; }
     case 'healer': // SANCTUARY: heal + cleanse + shield allies (no dome)
       for (const o of enemies) if (!o.dead && dist2(o.x, o.y, e.x, e.y) < 480 * 480) {
         o.hp = Math.min(o.maxHp, o.hp + o.maxHp * 0.09 + 22);
@@ -2427,7 +2600,7 @@ function damageEnemy(e, dmg, kx, ky, opts) {
   e.hp -= final; e.flash = 0.09; e.stunT = Math.max(e.stunT || 0, 0.28);
   // Knockback lives in its own velocity: enemy steering lerps vx/vy back to
   // chase speed every frame and used to erase bullet knockback (~18px, invisible).
-  const kbMul = (e.type === 'phalanx' ? 0.12 : e.type === 'boss' ? 0.25 : 1) * (stats.knockback || 1);
+  const kbMul = (e.type === 'phalanx' || e.type === 'bulwark' ? 0.12 : e.type === 'dreadnought' ? 0.18 : e.type === 'boss' ? 0.25 : 1) * (stats.knockback || 1);
   e.kbx = (e.kbx || 0) + (kx || 0) * kbMul; e.kby = (e.kby || 0) + (ky || 0) * kbMul;
   const kbSp = Math.hypot(e.kbx, e.kby), KB_CAP = 1900;
   if (kbSp > KB_CAP) { e.kbx *= KB_CAP / kbSp; e.kby *= KB_CAP / kbSp; }
@@ -2449,7 +2622,7 @@ function killEnemy(e) {
                e.type === 'tank' || e.type === 'elite' ? 280 : 210, 0.65, 4);
   rings.push({ x: e.x, y: e.y, r: 6, maxR: e.r * 2.6, life: 0.32, color: e.color });
   if (e.type !== 'boss') { AudioSys.squeak(e.r); AudioSys.killNote(run.kills); }
-  addResonance(e.type === 'boss' ? 60 : e.type === 'elite' ? 26 : 2.4);
+  addResonance(e.type === 'boss' ? 60 : e.type === 'elite' || e.type === 'dreadnought' ? 26 : e.apex ? 5 : 2.4);
   // XP gems (base enemy XP; pacing lives in the level-need formula).
   let xp = e.xp;
   while (xp > 0) {
@@ -2460,7 +2633,7 @@ function killEnemy(e) {
   // Coins (x2 during burst)
   let coinGain = 0;
   if (e.type === 'boss') coinGain = 160;
-  else if (e.type === 'elite') coinGain = 38;
+  else if (e.type === 'elite' || e.type === 'dreadnought') coinGain = 38;
   else if (rand() < 0.16) coinGain = 1 + Math.floor(rand() * 4);
   if (coinGain > 0) {
     if (run.character === 'hornet') coinGain *= 1.2;
@@ -3143,6 +3316,59 @@ function update(dt) {
     const d = Math.hypot(dx, dy) || 1;
     if (enemyDt <= 0) continue; // frozen solid
     let wantX = dx / d, wantY = dy / d;
+    // ---- Quality AI: predictive, flanking, dodging (new types + apex) ----
+    const SMART = ['stinger','weaver','raider','mirage','pikeman','reaver','hexer'];
+    if (!player.dead && (SMART.includes(e.type) || e.apex) && e.type !== 'boss') {
+      // Predictive intercept: aim where the hero is going, not where he is.
+      const lead = clamp(d / Math.max(180, e.speed) * 0.62, 0, 0.55);
+      const tx = player.x + player.vx * lead - e.x, ty = player.y + player.vy * lead - e.y;
+      const tl = Math.hypot(tx, ty) || 1;
+      wantX = tx / tl; wantY = ty / tl;
+      const px = -wantY, py = wantX, side = e.flankSide || 1;
+      if (e.type === 'stinger') { // very fast zigzag weave on approach
+        const sw = Math.sin(run.t * 7.5 + e.wob) * (d > 260 ? 0.75 : 0.25);
+        wantX += px * sw; wantY += py * sw;
+      } else if (e.type === 'weaver' || e.type === 'hexer') { // ranged: hold band, strafe
+        const band = e.type === 'hexer' ? 430 : 360;
+        if (d < band - 90) { wantX = -wantX * 0.9 + px * side * 0.7; wantY = -wantY * 0.9 + py * side * 0.7; }
+        else if (d < band + 110) { wantX = px * side; wantY = py * side; }
+      } else if (e.type === 'raider' || e.type === 'reaver') { // flank orbit, cut in close
+        if (d > 300) { wantX += px * side * 0.55; wantY += py * side * 0.55; }
+        else if (d > 150) { wantX = wantX * 0.45 + px * side; wantY = wantY * 0.45 + py * side; }
+      } else if (e.type === 'pikeman') { // hold spear range until the charge
+        if (d < 300) { wantX = -wantX * 0.7 + px * side * 0.5; wantY = -wantY * 0.7 + py * side * 0.5; }
+        else if (d < 430) { wantX = px * side * 0.8; wantY = py * side * 0.8; }
+      } else if (e.type === 'mirage') { // erratic phase-steps sideways
+        const sw = Math.sin(run.t * 4.2 + e.wob * 3) > 0.55 ? 1.1 : 0;
+        wantX += px * side * sw; wantY += py * side * sw;
+      }
+      const wl = Math.hypot(wantX, wantY) || 1; wantX /= wl; wantY /= wl;
+      // Bullet dodge: sidestep incoming hero bolts (cooldown-gated, fair).
+      e.dodgeCd = Math.max(0, (e.dodgeCd || 0) - enemyDt);
+      if (e.dodgeCd <= 0 && e.chargeT <= 0 && e.dashT <= 0) {
+        for (const b of bullets) {
+          if (b.life <= 0) continue;
+          const bx = e.x - b.x, by = e.y - b.y, bd2 = bx * bx + by * by;
+          if (bd2 > 190 * 190 || bd2 < 1) continue;
+          const bs = Math.hypot(b.vx, b.vy) || 1;
+          if ((b.vx * bx + b.vy * by) / (bs * Math.sqrt(bd2)) > 0.86) {
+            const ds = (b.vx * by - b.vy * bx) > 0 ? -1 : 1;
+            e.vx += -b.vy / bs * ds * 520; e.vy += b.vx / bs * ds * 520;
+            e.dodgeCd = rr(1.1, 1.9);
+            addParticles(e.x, e.y, e.color, 6, 160, 0.3, 3);
+            break;
+          }
+        }
+      }
+      // Reaver triple-dash chain (each dash telegraphed).
+      if (e.dashChain > 0 && e.chargeT <= 0 && e.dashT <= 0 && d < 760) {
+        e.dashChain--; e.chargeT = 0.32;
+        e.chargeX = wantX; e.chargeY = wantY;
+        telegraphs.push({ kind:'chargepath', x:e.x, y:e.y, angle:Math.atan2(wantY, wantX),
+          len:620, w:e.r * 1.7, t:0.32, max:0.32, color:e.color });
+      }
+    }
+    if (e.type === 'bulwark' || e.type === 'dreadnought') { wantX *= 0.92; wantY *= 0.92; }
     if (e.type === 'shooter') {
       if (d < 240) { wantX = -wantX; wantY = -wantY; }
       else if (d < 310) { const px = -wantY, py = wantX; wantX = px * 0.7; wantY = py * 0.7; }
@@ -3291,7 +3517,7 @@ function update(dt) {
     if (e.chargeT > 0) { // telegraphed charge: hold, then lunge
       e.chargeT -= enemyDt;
       wantX = 0; wantY = 0;
-      if (e.chargeT <= 0) { e.dashT = 0.34; e.vx = e.chargeX * 760; e.vy = e.chargeY * 760; AudioSys.dash(); }
+      if (e.chargeT <= 0) { e.dashT = 0.34; const cs = e.type === 'stinger' ? 1080 : e.type === 'reaver' ? 980 : e.type === 'raider' ? 940 : e.type === 'pikeman' ? 900 : 760; e.vx = e.chargeX * cs; e.vy = e.chargeY * cs; AudioSys.dash(); }
     } else if (!stunned && !player.dead && e.atkCd <= 0) {
       if ((e.type === 'dasher' || e.type === 'elite') && d > 170 && d < 560) {
         e.atkCd = rr(3.2, 4.6); e.chargeT = 0.45; e.chargeX = dx / d; e.chargeY = dy / d;
@@ -3602,6 +3828,14 @@ function update(dt) {
       const ns = Math.hypot(b.vx, b.vy) || 1; b.vx = b.vx / ns * sp; b.vy = b.vy / ns * sp; }
     if (b.spiral !== undefined) { const ca = Math.cos(0.9 * ebDt), sa = Math.sin(0.9 * ebDt);
       const nvx = b.vx * ca - b.vy * sa; b.vy = b.vx * sa + b.vy * ca; b.vx = nvx; }
+    if (b.splitT !== undefined) { b.splitT -= ebDt;
+      if (b.splitT <= 0) { b.splitT = undefined;
+        const ba = Math.atan2(b.vy, b.vx), bs = Math.hypot(b.vx, b.vy);
+        for (const off of [-0.55, 0.55]) pushEBullet({ x:b.x, y:b.y,
+          vx:Math.cos(ba + off) * bs * 0.92, vy:Math.sin(ba + off) * bs * 0.92,
+          life:2.2, dmg:Math.round(b.dmg * 0.7), color:b.color, r:10, thrown:true, kind:'bottle' });
+        addParticles(b.x, b.y, b.color, 14, 220, 0.4, 3.6);
+      } }
     b.x += b.vx * ebDt; b.y += b.vy * ebDt; b.life -= ebDt;
     if (!player.dead && b.life > 0 && dist2(b.x, b.y, player.x, player.y) < (player.r + (b.r || 6)) ** 2) {
       b.life = 0; hurtPlayer(b.dmg, b.rain ? 'rain' : 'bullet');
@@ -4129,6 +4363,58 @@ const ENEMY_MAPS = {
     '..KKKK....KK....KKKK..',
     '.KBBBBK.KBBBBK.KBBBBK.',
     'KKKKKKKKKKKKKKKKKKKKKK'],
+  stinger: [ // needle wasp: long sting, swept wings
+    'KKK................KKK','KAAAK....KKKK....KAAAK','.KAAAKKAAAAAAAAKKAAAK.',
+    '..KAAKAAEEAAEEAAKAAK..','...KAAKAAAAAAAAKAAK...','....KKAAAKKKKAAAKK....',
+    '......KAAAAAAAAK......','.....KAAKAAAAKAAK.....','....KAAK.KAAK.KAAK....',
+    '.......KAAKAAK........','........KAAK..........','.........KK...........'],
+  weaver: [ // hooded duelist, twin shoe-blades
+    '......KKKKKK......','....KKAAAAAAKK....','...KAAAAAAAAAAK...','...KAAKEAAKEAAK...',
+    '....KAAKKKKAAK....','..KKKAAAAAAAAKKK..','.KAAAKAAAAAAKAAAK.','KWWK.KAADDAAK.KWWK',
+    '.KK..KAAAAAAK..KK.','.....KAAKKAAK.....','....KAAK..KAAK....','...KAAAK..KAAAK...',
+    '...KKKK....KKKK...'],
+  bulwark: [ // walking fortress, tower shield + horned helm
+    '.KKK....KKKKKK....KKK.','KAAAK..KAAAAAAAAK..KAAK','.KAAKKAAAAAAAAAAKKAAK.',
+    '..KAAKAAEEAAEEAAKAAK..','...KAAAKKKKKKAAAK.....','..KKKKAAAAAAAAAAKKKK..',
+    '.KDDDKAAAAAAAAAAKDDDK.','KDDDDKAAADDDDAAAKDDDDK','KDDDK.KAAAAAAAAK.KDDDK',
+    'KDDK..KABBBBBBAK..KDDK','.KK...KAAAAAAAAK...KK.','......KAAKAAKAAK......',
+    '.....KAAAK..KAAAK.....','....KAAAK....KAAAK....','...KKKKK......KKKKK...'],
+  hexer: [ // potion witch, tall hat, bottle staff
+    '.........KK.....KK..','........KAAK...KGGK.','.......KAAAAK.KGGGGK',
+    '......KAAAAAAKKGWWGK','.....KKKKKKKKKK.KK..','....KSSSSSSSSK......',
+    '....KSEKSSKESK......','.....KSSSSSSK.......','..KKKKAAAAAAKKK.....',
+    '.KAAAKAAAGGGAAK.....','.KAAK.KAAAAAAK......','.KKK..KABBBBAK......',
+    '......KAAAAAAK......','.....KAAAAAAAAK.....','....KAAAKAAAAKAAAK..',
+    '...KKKKKKKKKKKKKKKK.'],
+  raider: [ // masked flank runner, curved blades
+    'KKK.....KKKK.....KKK','KAAAK.KAAAAAAAAK.KAAAK','.KAAKAAEEAAEEAAKAAK..',
+    '..KAAKAAAAAAAAKAAK...','...KAAAKKKKAAAK......','..KKKAAAAAAAAKKK.....',
+    '.KWWKAAADDAAAKWWK....','KWWK.KAAAAAAK.KWWK...','.KK..KAAKKAAK..KK....',
+    '....KAAK..KAAK.......','...KAAAK..KAAAK......','..KAAAK....KAAAK.....',
+    '..KKKK......KKKK.....'],
+  mirage: [ // split-mask phantom, triple eyes
+    '......KKKKKK......','....KKAAAAAAKK....','...KAAKAAAAKAAK...','...KAAKEAAKEAAK...',
+    '...KAAAAEEAAAAK...','....KAAKKKKAAK....','..KKKAAAAAAAAKKK..','.KAAAKAAAAAAKAAAK.',
+    'KAAAK.KAAAAK.KAAAK','KAAK..KAAAAK..KAAK','.KK...KAAAAK...KK.',
+    '......KAAKAAK.....','.....KAAK.KAAK....','....KAAK...KAAK...','...KKK......KKK...'],
+  pikeman: [ // spear knight, long lance + plume
+    '.....KKKKKK.....DD..','...KKAAAAAAKK...DD..','..KAAAAAAAAAAK..DD..',
+    '..KAAKEAAKEAAK.KDD..','...KAAKKKKAAK.KDD...','..KKKAAAAAAKKKDD....',
+    '.KAAAKAAAAAAKDD.....','KAAAK.KADDAK.DD.....','KAAK..KAAAAK.DD.....',
+    '.KK...KAAKKAAK......','.....KAAK..KAAK.....','....KAAAK..KAAAK....',
+    '...KAAAK....KAAAK...','...KKKK......KKKK...'],
+  reaver: [ // crimson triple-dash assassin, horn crown
+    '.KKK....KKKK....KKK.','KAAAK.KAAAAAAAAK.KAAAK','.KAAKAAEEAAEEAAKAAK..',
+    '..KAAKAAAAAAAAKAAK...','...KAAAKKKKAAAK......','..KKKAAAAAAAAKKK.....',
+    '.KWWKAAADDAAAKWWK....','KWWK.KAAAAAAK.KWWK...','.KK..KABBBBAK..KK....',
+    '.....KAAKKAAK........','....KAAK..KAAK.......','...KAAAK..KAAAK......',
+    '..KAAAK....KAAAK.....','..KKKK......KKKK.....'],
+  dreadnought: [ // siege titan, cannon shoulders, furnace core
+    'KKKK.....KKKKKK.....KKKK','KDDDK..KAAAAAAAAK..KDDDK','KDDDK.KAAAAAAAAAAK.KDDDK',
+    '.KKKKKAAEEAAEEAAKKKKK...','....KAAAAAAAAAAAAK......','..KKKKAAAAAAAAAAKKKK....',
+    '.KAAAKAAADDDDAAAKAAAK...','KAAAAKAAADDDDAAAKAAAAK..','KAAAK.KAAAAAAAAK.KAAAK..',
+    'KKKK..KABBBBBBAK..KKKK..','......KAAAAAAAAK........','.....KAAKAAAAKAAK.......',
+    '....KAAAK....KAAAK......','...KAAAK......KAAAK.....','..KKKKK........KKKKK....'],
   boss: [ // great demon, 20 wide
     '.KKK..............KKK','.KAAK..KKKKKKKK..KAAK','..KKKKAAAAAAAAKKKK..',
     '....KAAAAAAAAAAAAK....','...KAAAAAAAAAAAAAAK...','...KAAEEEAAAAEEEAAK...',
@@ -5035,6 +5321,15 @@ function drawEnemyGear(e, size, ph) {
   else if(e.type==='phalanx'){R(12,-14+wag*0.4,2,20,D);R(11,-17+wag*0.4,4,4,W);R(-8,-4,3,10,'rgba(255,255,255,0.55)');} // spear bob + shield shine
   else if(e.type==='sniper'){if(Math.floor(ph*1.6)%3===0)R(13,-8,3,3,Rd);R(4,-6,10,1.4,'rgba(255,45,64,0.6)');} // scope glint + laser
   else if(e.type==='healer'){const p=1+Math.sin(ph*2.4)*0.5;R(11,-12,2.4,7*p,G);R(8.8,-9.8,7*p,2.4,G);} // cross pulse
+  else if(e.type==='stinger'){R(-16,-10+flap,9,2.4,C);R(7,-10-flap,9,2.4,C);R(-1,8,2,7,W);R(-2,14,4,3,D);} // wings + sting
+  else if(e.type==='weaver'){R(-15,-4+wag,6,3,W);R(9,-4-wag,6,3,W);R(-16,-7+wag,4,3,C);R(12,-7-wag,4,3,C);} // shoe-blades
+  else if(e.type==='bulwark'){R(-15,-6,4,14,D);R(11,-6,4,14,D);R(-14,-9,2,3,W);R(12,-9,2,3,W);R(-3,-4,6,6,D);} // shield plates
+  else if(e.type==='hexer'){for(let i=0;i<3;i++){const a=ph*1.8+i/3*TAU;R(Math.cos(a)*13-1,-8+Math.sin(a)*7,2.6,3.4,i%2?G:C);}} // orbiting bottles
+  else if(e.type==='raider'){R(-16,-2+wag,7,2.2,W);R(9,-2-wag,7,2.2,W);if(e.dashT>0){R(-20,3,12,1.6,C);R(-22,6,14,1.6,W);}} // blades + speed lines
+  else if(e.type==='mirage'){R(-15,-6+flap,5,9,C);R(10,-6-flap,5,9,C);R(-3,-14,6,2,W);} // phase ribbons
+  else if(e.type==='pikeman'){R(12,-13+wag*0.4,2,17,D);R(11,-16+wag*0.4,4,4,W);R(-6,-14,3,5,Rd);} // lance + plume
+  else if(e.type==='reaver'){R(-16,-4+wag,7,2.4,W);R(9,-4-wag,7,2.4,W);R(-4,-15,2.4,5,D);R(2,-15,2.4,5,D);if(e.dashChain>0)R(-3,-19,6,3,Rd);} // horns + dash pips
+  else if(e.type==='dreadnought'){R(-16,-11,4.5,4.5,K);R(11.5,-11,4.5,4.5,K);R(-15.5,-13,3,2.4,D);R(12.5,-13,3,2.4,D);const p=2+Math.sin(ph*3)*1;R(-p/2,-2,p,p,Rd);} // cannons + core
   else if(e.type==='burrower'){R(-15,2+wag,6,3,W);R(9,2-wag,6,3,W);R(-16,5+wag,5,2,K);R(11,5-wag,5,2,K);} // digging claws
   ctx.restore();
 }
@@ -5052,12 +5347,13 @@ function drawEnemy(e) {
   const spr = enemyPxSprite(e, frame, e.flash > 0);
   // Wide silhouettes get a size boost so height/readability survives aspect.
   const sizeF = { speeder:1.9, dasher:1.7, worm:1.6, beetle:1.35, mini:1.5,
-    goblin:1.25, sniper:1.3, splitter:1.2, burrower:1.2 }[e.type] || 1;
+    goblin:1.25, sniper:1.3, splitter:1.2, burrower:1.2,
+    stinger:1.75, raider:1.35, reaver:1.35, mirage:1.15, pikeman:1.2, dreadnought:0.82, bulwark:0.9 }[e.type] || 1;
   const size = e.type === 'boss' ? e.r * 7.6 : e.r * 4.05 * sizeF;
   const ph = globalT * (moving ? 9 : 2.6) + e.wob;
   // Per-type animation profile: flyers hover, slimes squash, heavies lumber.
-  const flyer = e.type === 'speeder' || e.type === 'wraith' || e.type === 'mini';
-  const heavy = e.type === 'tank' || e.type === 'warden' || e.type === 'phalanx' || e.type === 'elite' || e.type === 'boss';
+  const flyer = ['speeder','wraith','mini','stinger','mirage'].includes(e.type);
+  const heavy = ['tank','warden','phalanx','elite','boss','bulwark','dreadnought'].includes(e.type);
   const bobAmp = flyer ? 0.08 : heavy ? 0.015 : e.type === 'splitter' ? 0.05 : 0.035;
   const bob = moving ? -Math.abs(Math.sin(ph * (flyer ? 1.5 : 1))) * size * bobAmp
                      : Math.sin(ph) * size * (flyer ? 0.06 : 0.025);
@@ -5078,6 +5374,16 @@ function drawEnemy(e) {
   drawLively(enemyPxSprite(e, frame, false));
   if (e.type !== 'boss') drawEnemyGear(e, size, ph);
   if (e.type === 'boss') drawBossGear(e, size, ph);
+  if (e.apex) { // gold apex crown — lap variants read instantly
+    ctx.fillStyle = '#ffd166';
+    const cy = e.y + bob - size * 0.52;
+    ctx.fillRect(px(e.x - 16), px(cy), 32, 7);
+    ctx.fillRect(px(e.x - 16), px(cy - 9), 7, 10);
+    ctx.fillRect(px(e.x - 4), px(cy - 12), 8, 13);
+    ctx.fillRect(px(e.x + 9), px(cy - 9), 7, 10);
+    ctx.fillStyle = '#ff2d40'; ctx.fillRect(px(e.x - 3), px(cy + 1), 6, 5);
+  }
+  if (e.decoy) { ctx.globalAlpha = 0.45; drawLively(enemyPxSprite(e, frame, false)); ctx.globalAlpha = 1; }
   if (e.flash > 0) { ctx.globalAlpha = 0.5; drawLively(spr); }
   ctx.globalAlpha = 1;
   if (frozen) { ctx.strokeStyle = 'rgba(165,243,252,0.8)'; ctx.lineWidth = 3;
@@ -5115,7 +5421,7 @@ function drawEnemy(e) {
     ctx.fillStyle = col; ctx.fillRect(px(e.x - w / 2), px(y), px(w * clamp(frac, 0, 1)), h);
   };
   if (e.shield > 0) bar(e.y - e.r - 24, e.shield / e.maxShield, '#2dd4bf', 5);
-  if ((e.lethal || e.type === 'tank' || e.type === 'elite' || e.type === 'warden') && e.hp < e.maxHp)
+  if ((e.lethal || e.apex || ['tank','elite','warden','bulwark','dreadnought','reaver'].includes(e.type)) && e.hp < e.maxHp)
     bar(e.y - e.r - 15, e.hp / e.maxHp, '#ff6b81', 6);
 }
 
@@ -5558,8 +5864,12 @@ function renderMenuLeaderboard() {
   $('menu-lb-best').innerHTML = meta.bestTime
     ? 'Best score ' + (meta.bestScore || 0).toLocaleString() +
       '<br>Best time ' + fmtTime(meta.bestTime) + ' &nbsp;•&nbsp; Best kills ' + meta.bestKills +
-      '<br>Coins ' + meta.coins
+      '<br>Coins ' + meta.coins + '<br><span id="menu-lb-pct">Top-% loading…</span>'
     : 'No runs yet';
+  if (meta.bestTime) ownPercentiles().then(pct => {
+    const el = $('menu-lb-pct');
+    if (el) el.innerHTML = percentileLine(pct) || '';
+  }).catch(() => {});
 }
 function cardDelta(u) {
   const f = (v, d=0) => Number(v).toFixed(d);
@@ -5881,6 +6191,15 @@ function updateSubmitStatus(entry) {
         if (mine) best = Math.max(best, mine.score);
       }
       const above = await GlobalBoard.countAbove(best, 'scores');
+      let pctLine = '';
+      try {
+        const pct = await ownPercentiles();
+        // End screen shows this run's standing even if a legacy doc differs.
+        if (!pct.global || pct.global.rank !== above + 1)
+          pct.global = await GlobalBoard.percentileFor(best, 'scores').catch(() => pct.global);
+        pctLine = percentileLine(pct);
+        if (pctLine) pctLine = '<br><span style="color:#ffd166">' + pctLine + '</span>';
+      } catch (e) {}
       let taunt = '';
       if (data && data.all.length && above > 0) {
         const top = data.all[0];
@@ -5889,7 +6208,7 @@ function updateSubmitStatus(entry) {
       } else if (above === 0) taunt = '<br><span style="color:#ffd166">👑 You ARE #1. Defend the bonk throne.</span>';
       el.innerHTML = (res && res.kept
         ? 'Best score kept (' + best.toLocaleString() + ') — Global Rank <b>#'
-        : 'New best submitted — Global Rank <b>#') + (above + 1) + '</b>' + taunt;
+        : 'New best submitted — Global Rank <b>#') + (above + 1) + '</b>' + pctLine + taunt;
       renderMenuLeaderboard();
     } catch (e) { el.textContent = 'Score submitted. Global rank unavailable (offline).'; }
   };
@@ -6185,6 +6504,12 @@ function renderLeaderboard() {
   if (filter) filter.classList.toggle('hidden', lbTab !== 'hero');
   const wrap = $('lb-table-wrap');
   wrap.innerHTML = '<div class="lb-empty">Loading global scores…</div>';
+  const pctEl = $('lb-percentile');
+  if (pctEl) { pctEl.textContent = 'Loading your top-%…';
+    ownPercentiles().then(pct => {
+      const line = percentileLine(pct);
+      pctEl.innerHTML = line || 'Finish a run to earn your global + daily top-%';
+    }).catch(() => { pctEl.textContent = ''; }); }
   const offline = () => {
     wrap.innerHTML = '<div class="lb-empty">Connection required for global ranking.<br>' + escapeHtml(GlobalBoard.lastError || 'Network error') + '<br><button id="btn-lb-retry2" class="small-btn" style="margin-top:8px">RETRY</button></div>'; const rb2 = $('btn-lb-retry2'); if (rb2) rb2.addEventListener('click', renderLeaderboard);
   };
@@ -6469,4 +6794,4 @@ window.__VOIDBORN_TEST__ = { startRun, update, get run(){return run;}, get playe
   get bullets(){return bullets;}, updateEnemyAbilities, fireEnemyAbility, drawEnemyGear, get particles(){return particles;}, tryDash, useAbility,
   applyPowerup, dropPowerup, spawnVoidChest, get powerups(){return powerups;}, get chestCardsLeft(){return chestCardsLeft;}, openLevelUp, gainXp, get telegraphs(){return telegraphs;}, setState(v){state=v;},
   identity, ensureIdentity, finalizeRun, computeScore, heroSprite, enemyPxSprite,   BOSSES, hurtPlayer, SPELLS, grantSpell, castSpell, dropSpell, get ebullets(){return ebullets;}, get spellPickups(){return spellPickups;},
-  ENEMY_TYPES, ENEMY_MAPS, TIERS, tierDef, pickType, HERO_MAP, ICON_MAPS, tileSprite, VIEW_SCALE, pixelIconUrl, COSTUMES, COSTUME_SLOTS, RARITIES, LEGENDARY_FEATS, legendaryProgress, evaluateLegendary, buyCostume, equipCostume, equippedCostume, renderCostumes, openCostumes, get meta(){return meta;}, get pendingLevels(){return pendingLevels;}, finishRun, powerUnlocked, evaluateAchievements, renderAchievements, achProgress, ACH_CATEGORIES, clonePos, downloadScoreCard, challengeLink, copyChallenge, ensureQuests, questDef, claimLoginStreak, addCoins, PIXEL_W, PIXEL_H, SHRINE_KINDS, killEnemy, get lowFx(){return lowFx;} };
+  ENEMY_TYPES, ENEMY_MAPS, ENEMY_WINDOW, TIERS, tierDef, pickType, fmtTopPct, percentileLine, ownPercentiles, renderLeaderboard, HERO_MAP, ICON_MAPS, tileSprite, VIEW_SCALE, pixelIconUrl, COSTUMES, COSTUME_SLOTS, RARITIES, LEGENDARY_FEATS, legendaryProgress, evaluateLegendary, buyCostume, equipCostume, equippedCostume, renderCostumes, openCostumes, get meta(){return meta;}, get pendingLevels(){return pendingLevels;}, finishRun, powerUnlocked, evaluateAchievements, renderAchievements, achProgress, ACH_CATEGORIES, clonePos, downloadScoreCard, challengeLink, copyChallenge, ensureQuests, questDef, claimLoginStreak, addCoins, PIXEL_W, PIXEL_H, SHRINE_KINDS, killEnemy, get lowFx(){return lowFx;} };

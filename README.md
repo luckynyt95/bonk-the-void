@@ -17,8 +17,9 @@ WebAudio (original chiptune-metal). Total game size well under 1 MB.
   anti-aliasing; sprites are supersampled with shading and a softening pass
   for a painted vector/pixel-hybrid look (not chunky pixels).
 - Hand-defined sprite maps (string grids) for the **12 heroes**,
-  **12 enemy types** (skeleton, bat, ghost wolf, ogre, stone golem, slime,
-  cultist, necromancer, goblin, demon knight, great-demon bosses…),
+  **27 enemy types** (skeleton, bat, ghost wolf, ogre, stone golem, slime,
+  cultist, necromancer, goblin, demon knight, stinger, weaver, bulwark,
+  hexer, raider, mirage, pikeman, reaver, dreadnought, great-demon bosses…),
   gems, power-up icons and props (torches, bones, crystals, ruins, stumps).
 - 4-frame walk/flap animation, facing flip, white hit-flash, soft particle
   death bursts, expressions that shift (idle / enraged / stunned).
@@ -42,8 +43,13 @@ WebAudio (original chiptune-metal). Total game size well under 1 MB.
   Crimson Eclipse → Teal Shallows → Gilded Ruin → Abyssal Choir →
   Ember Crown → Event Horizon → Eternal Void. Sectors 2 (Dawn Halo, soft aurora + ice crystals) and 6 (Gilded Ruin,
 golden pillars + dust) are calm showcase sectors with normal monsters
-  and counts. Each sector has a signature enemy roster; crowd size is capped and enemies keep personal space so
-  the horde stays readable instead of stacking into one mass.
+  and counts. Each sector has a signature enemy roster and the crowd grows
+  with sector/lap (cap ~135 early to ~205 deep); enemies keep personal space so
+  the horde stays readable instead of stacking into one mass. Enemy types
+  phase in and out by sector — basics disappear as quality types arrive
+  (stinger S2, weaver S3, bulwark S4, hexer S5, raider S6, mirage S7,
+  pikeman S8, reaver S9, dreadnought S10) — and lap 2+ survivors return as
+  crowned **apex** variants: faster, tougher, predictive, bullet-dodging.
 
 ## Spells
 
@@ -120,9 +126,11 @@ the single-file `BONK-THE-VOID-play.html` playtest build, or serve the folder:
   Mirror Legion, Solar Anthem, Thunder Cathedral, Gem Tempest, Dawnward Aegis,
   Heart of Static) with tiny drop weight and 20,000-35,000 coin shop unlocks.
 - **Sector rosters:** each of the 10 sectors has a theme and signature enemy roster
-  (e.g. Dawn Halo = phalanx/wardens/snipers, Gilded Ruin = tanks/phalanx/burrowers,
-  bright Teal Shallows = shooters/worms/healers); sectors 2/4/5 are lighter/brighter, with enemy
-  rim/shadow contrast kept. Enemy role colours stay consistent across sectors.
+  (e.g. Dawn Halo = stingers/phalanx/snipers, Gilded Ruin = raiders/tanks/burrowers,
+  bright Teal Shallows = hexers/worms/healers); sectors 2/6 are calm showcase
+  sectors. Quality enemies move smart: predictive intercept, flanking orbits,
+  ranged strafing bands and cooldown-gated bullet dodges; very fast types
+  (stinger/raider/reaver) telegraph every lunge.
 - **100 achievements** across Survival, Kills, Bosses, Sectors, Mastery, Collection,
   Wealth and Legends, each with progress, coin reward and unlock toast; the menu list
   scrolls and filters by search/category/status. Past lifetime progress counts.
@@ -154,6 +162,9 @@ the single-file `BONK-THE-VOID-play.html` playtest build, or serve the folder:
   On CrazyGames, the SDK account is used automatically when available.
 - **Profile card:** name, best score, total runs / kills / bosses,
   achievements.
+- **Top-% standing:** menu, leaderboard and end screen show your
+  **global and daily TOP X%** with rank and total players (Firestore count
+  aggregations, no collection scans).
 - **Tabs:** Global All-time / Daily / By Hero, with
   rank / player / score / time / kills / level / hero / date columns,
   your row highlighted and pinned if it falls outside the shown top rows.
