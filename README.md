@@ -95,6 +95,10 @@ the single-file `BONK-THE-VOID-play.html` playtest build, or serve the folder:
   powerful RARES** (Voidfall Crown, Chrono Bloom, Gravity Requiem, Phoenix Ledger,
   Mirror Legion, Solar Anthem, Thunder Cathedral, Gem Tempest, Dawnward Aegis,
   Heart of Static) with tiny drop weight and 20,000-35,000 coin shop unlocks.
+- **Sector rosters:** each of the 10 sectors has a theme and signature enemy roster
+  (e.g. bright Teal Shallows = shooters/worms/healers, Dawn Halo = phalanx/wardens/snipers,
+  Gilded Ruin = tanks/phalanx/burrowers); sectors 2/5/8 are lighter/brighter, with enemy
+  rim/shadow contrast kept. Enemy role colours stay consistent across sectors.
 - **100 achievements** across Survival, Kills, Bosses, Sectors, Mastery, Collection,
   Wealth and Legends, each with progress, coin reward and unlock toast; the menu list
   scrolls and filters by search/category/status. Past lifetime progress counts.

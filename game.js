@@ -45,16 +45,16 @@ function hashStr(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h
 // ---------------- Void tiers (palette + music identity) ----------------
 // root = bass root Hz, bpm = tempo, scale = semitone offsets (viby minor/penta)
 const TIERS = [
-  { name: 'Obsidian Reach', ground: 'grass', bg: '#05070f', bg2: '#0d1530', accent: '#2dd4bf', accent2: '#d4af37', nebula: ['#0f766e', '#5b21b6', '#1d4ed8', '#b45309'], bpm: 140, root: 73.42, scale: [0, 3, 5, 7, 10, 12, 15] },
-  { name: 'Teal Abyss', ground: 'stone', bg: '#041014', bg2: '#082a33', accent: '#2dd4bf', accent2: '#e7c873', nebula: ['#0d9488', '#155e75', '#6d28d9', '#92400e'], bpm: 144, root: 65.41, scale: [0, 3, 5, 7, 10, 12, 15] },
-  { name: 'Violet Deep', ground: 'void', bg: '#0a0618', bg2: '#1e1145', accent: '#a78bfa', accent2: '#d4af37', nebula: ['#6d28d9', '#0f766e', '#312e81', '#b45309'], bpm: 148, root: 82.41, scale: [0, 2, 5, 7, 9, 12, 14] },
-  { name: 'Ember Crown', ground: 'lava', bg: '#120806', bg2: '#2b1408', accent: '#e7c873', accent2: '#2dd4bf', nebula: ['#b45309', '#7f1d1d', '#5b21b6', '#0f766e'], bpm: 152, root: 87.31, scale: [0, 2, 4, 7, 9, 12, 14] },
-  { name: 'Shattered Halo', ground: 'ice', bg: '#060a14', bg2: '#12203d', accent: '#7dd3fc', accent2: '#d4af37', nebula: ['#0369a1', '#6d28d9', '#0f766e', '#92400e'], bpm: 156, root: 77.78, scale: [0, 3, 5, 7, 10, 12, 15] },
-  { name: 'Crimson Eclipse', ground: 'lava', bg: '#140408', bg2: '#330a16', accent: '#fb7185', accent2: '#e7c873', nebula: ['#9f1239', '#5b21b6', '#7f1d1d', '#0f766e'], bpm: 160, root: 69.30, scale: [0, 2, 5, 7, 9, 12, 14] },
-  { name: 'Abyssal Choir', ground: 'void', bg: '#040d12', bg2: '#0a2436', accent: '#22d3ee', accent2: '#a78bfa', nebula: ['#155e75', '#4c1d95', '#0d9488', '#7f1d1d'], bpm: 164, root: 61.74, scale: [0, 3, 5, 7, 10, 12, 15] },
-  { name: 'Gilded Ruin', ground: 'stone', bg: '#100c04', bg2: '#2e2208', accent: '#e7c873', accent2: '#2dd4bf', nebula: ['#b45309', '#713f12', '#5b21b6', '#115e59'], bpm: 168, root: 92.50, scale: [0, 2, 4, 7, 9, 12, 14] },
-  { name: 'Event Horizon', ground: 'void', bg: '#030308', bg2: '#0d0d2b', accent: '#c084fc', accent2: '#fb7185', nebula: ['#4c1d95', '#9f1239', '#164e63', '#92400e'], bpm: 172, root: 58.27, scale: [0, 3, 5, 7, 10, 12, 15] },
-  { name: 'Eternal Void', ground: 'grass', bg: '#02030a', bg2: '#101736', accent: '#e7c873', accent2: '#a78bfa', nebula: ['#0f766e', '#6d28d9', '#b45309', '#1e3a8a'], bpm: 176, root: 98.00, scale: [0, 3, 5, 7, 10, 12, 15] },
+  { name: 'Obsidian Reach', theme: 'First horde — chasers, speeders, dashers', roster: ['chaser','speeder','dasher'], ground: 'grass', bg: '#05070f', bg2: '#0d1530', accent: '#2dd4bf', accent2: '#d4af37', nebula: ['#0f766e', '#5b21b6', '#1d4ed8', '#b45309'], bpm: 140, root: 73.42, scale: [0, 3, 5, 7, 10, 12, 15] },
+  { name: 'Teal Shallows', theme: 'Bright shallows — shooters, worms, healers', roster: ['shooter','worm','healer'], light: true, tint: 'rgba(45,212,191,0.30)', ground: 'stone', bg: '#155e63', bg2: '#2a9d8f', accent: '#2dd4bf', accent2: '#e7c873', nebula: ['#0d9488', '#155e75', '#6d28d9', '#92400e'], bpm: 144, root: 65.41, scale: [0, 3, 5, 7, 10, 12, 15] },
+  { name: 'Violet Deep', theme: 'Mirror dark — wraiths, summoners, splitters', roster: ['wraith','summoner','splitter'], ground: 'void', bg: '#0a0618', bg2: '#1e1145', accent: '#a78bfa', accent2: '#d4af37', nebula: ['#6d28d9', '#0f766e', '#312e81', '#b45309'], bpm: 148, root: 82.41, scale: [0, 2, 5, 7, 9, 12, 14] },
+  { name: 'Ember Crown', theme: 'Bomb beetles and tanks on lava', roster: ['beetle','tank','dasher'], ground: 'lava', bg: '#120806', bg2: '#2b1408', accent: '#e7c873', accent2: '#2dd4bf', nebula: ['#b45309', '#7f1d1d', '#5b21b6', '#0f766e'], bpm: 152, root: 87.31, scale: [0, 2, 4, 7, 9, 12, 14] },
+  { name: 'Dawn Halo', theme: 'Bright ice — phalanx walls, wardens, snipers', roster: ['phalanx','warden','sniper'], light: true, tint: 'rgba(186,230,253,0.34)', ground: 'ice', bg: '#7fb6d9', bg2: '#cfe9f7', accent: '#7dd3fc', accent2: '#d4af37', nebula: ['#0369a1', '#6d28d9', '#0f766e', '#92400e'], bpm: 156, root: 77.78, scale: [0, 3, 5, 7, 10, 12, 15] },
+  { name: 'Crimson Eclipse', theme: 'Fast red horde — dashers, beetles, splitters', roster: ['dasher','beetle','splitter'], ground: 'lava', bg: '#140408', bg2: '#330a16', accent: '#fb7185', accent2: '#e7c873', nebula: ['#9f1239', '#5b21b6', '#7f1d1d', '#0f766e'], bpm: 160, root: 69.30, scale: [0, 2, 5, 7, 9, 12, 14] },
+  { name: 'Abyssal Choir', theme: 'Summoners guarded by healers and shooters', roster: ['summoner','healer','shooter'], ground: 'void', bg: '#040d12', bg2: '#0a2436', accent: '#22d3ee', accent2: '#a78bfa', nebula: ['#155e75', '#4c1d95', '#0d9488', '#7f1d1d'], bpm: 164, root: 61.74, scale: [0, 3, 5, 7, 10, 12, 15] },
+  { name: 'Gilded Ruin', theme: 'Sunlit ruins — tanks, phalanx, burrowers', roster: ['tank','phalanx','burrower'], light: true, tint: 'rgba(251,191,36,0.30)', ground: 'stone', bg: '#8a6d3b', bg2: '#d9b878', accent: '#e7c873', accent2: '#2dd4bf', nebula: ['#b45309', '#713f12', '#5b21b6', '#115e59'], bpm: 168, root: 92.50, scale: [0, 2, 4, 7, 9, 12, 14] },
+  { name: 'Event Horizon', theme: 'Blink and snipe — wraiths, snipers, summoners', roster: ['wraith','sniper','summoner'], ground: 'void', bg: '#030308', bg2: '#0d0d2b', accent: '#c084fc', accent2: '#fb7185', nebula: ['#4c1d95', '#9f1239', '#164e63', '#92400e'], bpm: 172, root: 58.27, scale: [0, 3, 5, 7, 10, 12, 15] },
+  { name: 'Eternal Void', theme: 'Every special at once', roster: ['dasher','wraith','beetle','sniper','burrower','healer'], ground: 'grass', bg: '#02030a', bg2: '#101736', accent: '#e7c873', accent2: '#a78bfa', nebula: ['#0f766e', '#6d28d9', '#b45309', '#1e3a8a'], bpm: 176, root: 98.00, scale: [0, 3, 5, 7, 10, 12, 15] },
 ];
 const tierOf = t => Math.floor(t / TIER_TIME) + 1;
 const sectorOf = t => tierOf(t);
@@ -1291,21 +1291,23 @@ function spawnPos() {
 function pickType() {
   const t = run.t;
   const late = Math.min(1, Math.max(0, (t - 360) / 420)); // late: fewer basics, more specials
-  const pool = [['chaser', 34 - late * 18]];
-  if (t > 14) pool.push(['speeder', 18 + late * 9]);
-  if (t > 32) pool.push(['tank', 8 + late * 4]);
-  if (t > 50) pool.push(['splitter', 10 + late * 5]);
-  if (t > 70) pool.push(['dasher', 12 + late * 6]);
-  if (t > 105) pool.push(['shooter', 8 + late * 4]);
-  if (t > 165) pool.push(['warden', 6 + late * 3]);
-  if (t > 210) pool.push(['summoner', 4 + late * 2]);
-  if (t > 95) pool.push(['worm', 7 + late * 3]);
-  if (t > 135) pool.push(['wraith', 7 + late * 3]);
-  if (t > 155) pool.push(['beetle', 8 + late * 4]);
-  if (t > 195) pool.push(['phalanx', 5 + late * 2]);
-  if (t > 235) pool.push(['sniper', 5 + late * 2]);
-  if (t > 275) pool.push(['burrower', 6 + late * 3]);
-  if (t > 180) pool.push(['healer', 5 + late * 2]);
+  const def = tierDef(t), roster = def.roster || [];
+  const pool = [['chaser', Math.max(8, 34 - late * 18 - (run.tier - 1) * 3)]];
+  const add = (type, w) => pool.push([type, roster.includes(type) ? w + 30 : w * 0.4]);
+  if (t > 14 || roster.includes('speeder')) add('speeder', 18 + late * 9);
+  if (t > 32 || roster.includes('tank')) add('tank', 8 + late * 4);
+  if (t > 50 || roster.includes('splitter')) add('splitter', 10 + late * 5);
+  if (t > 70 || roster.includes('dasher')) add('dasher', 12 + late * 6);
+  if (t > 105 || roster.includes('shooter')) add('shooter', 8 + late * 4);
+  if (t > 165 || roster.includes('warden')) add('warden', 6 + late * 3);
+  if (t > 210 || roster.includes('summoner')) add('summoner', 4 + late * 2);
+  if (t > 95 || roster.includes('worm')) add('worm', 7 + late * 3);
+  if (t > 135 || roster.includes('wraith')) add('wraith', 7 + late * 3);
+  if (t > 155 || roster.includes('beetle')) add('beetle', 8 + late * 4);
+  if (t > 195 || roster.includes('phalanx')) add('phalanx', 5 + late * 2);
+  if (t > 235 || roster.includes('sniper')) add('sniper', 5 + late * 2);
+  if (t > 275 || roster.includes('burrower')) add('burrower', 6 + late * 3);
+  if (t > 180 || roster.includes('healer')) add('healer', 5 + late * 2);
   let total = 0; for (const [, w] of pool) total += w;
   let roll = rand() * total;
   for (const [type, w] of pool) { roll -= w; if (roll <= 0) return type; }
@@ -1329,7 +1331,8 @@ function spawnFormation(batch) {
   if (kind === 'line') { // shoulder-to-shoulder wall of one type
     for (let i = 0; i < batch; i++) place(mainType, 0, (i - (batch - 1) / 2) * 58);
   } else if (kind === 'wedge') { // tough point, fast wings
-    const point = run.t > 32 ? 'tank' : mainType;
+    const sigHeavy = (tierDef(run.t).roster || []).find(x => ['tank','warden','phalanx'].includes(x));
+    const point = sigHeavy || (run.t > 32 ? 'tank' : mainType);
     for (let i = 0; i < batch; i++) {
       const row = Math.floor(i / 2), side = (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 54;
       place(i === 0 ? point : (run.t > 14 && i % 3 === 0 ? 'speeder' : mainType), -row * 52, side);
@@ -1357,7 +1360,7 @@ function director(dt) {
     run.tier = newTier;
     const def = tierDef(run.t);
     toast('Sector ' + newTier + ' — ' + def.name, def.accent);
-    addCoins(75 + newTier * 35, 'sector'); subtoast('Sector bonus +' + (75 + newTier * 35) + ' coins');
+    addCoins(75 + newTier * 35, 'sector'); subtoast(def.theme + '  •  +' + (75 + newTier * 35) + ' coins');
     run.mutator = MUTATORS[(newTier - 2) % MUTATORS.length];
     run.mutator2 = newTier >= 6 ? MUTATORS[(newTier + 1) % MUTATORS.length] : null;
     if (run.mutator2 && run.mutator2.id === run.mutator.id) run.mutator2 = MUTATORS[(newTier + 3) % MUTATORS.length];
@@ -3570,11 +3573,11 @@ function render() {
   const cx = inGame ? cam.x : WORLD_W / 2 + Math.sin(globalT * 0.1) * 320;
   const cy = inGame ? cam.y : WORLD_H / 2 + Math.cos(globalT * 0.085) * 220;
   // Smooth sky gradient + stars + parallax mountains
-  for (let i = 0; i < 12; i++) { ctx.fillStyle = ['#070512','#0a0720','#0d0a28','#100b2c','#130e33','#16113a','#1a1442','#1d1445'][Math.min(7, i >> 1)]; ctx.fillRect(0, i * H / 12, W, H / 12 + 1); }
+  for (let i = 0; i < 12; i++) { ctx.fillStyle = i % 2 ? def.bg2 : def.bg; ctx.fillRect(0, i * H / 12, W, H / 12 + 1); }
   for (const s of farStars) {
     const pxp = ((s.x - cx * 0.06) % W + W) % W, pyp = ((s.y - cy * 0.06) % (H * 0.62) + H * 0.62) % (H * 0.62);
     const tw = 0.45 + 0.55 * (0.5 + 0.5 * Math.sin(globalT * 2 + s.tw));
-    ctx.globalAlpha = tw; ctx.fillStyle = '#e8f6ff';
+    ctx.globalAlpha = def.light ? tw * 0.25 : tw; ctx.fillStyle = '#e8f6ff';
     ctx.beginPath(); ctx.arc(pxp, pyp, s.r > 1.4 ? 2.1 : 1.3, 0, TAU); ctx.fill();
   }
   ctx.globalAlpha = 1;
@@ -3611,6 +3614,8 @@ function render() {
     const variant = Math.floor(hash2(tx, ty) * 6);
     ctx.drawImage(tileSprite(ground, variant), tx * TILE, ty * TILE, TILE, TILE);
   }
+  if (def.light) { // brighter sector: lift the ground, enemies keep dark outline + saturated role colour
+    ctx.fillStyle = def.tint; ctx.fillRect(viewL, viewT, viewR - viewL, viewB - viewT); }
   // Props: torches, bones, crystals, ruins, stumps (deterministic per tile)
   torchLights.length = 0;
   const propKinds = ground === 'grass' ? ['torch', 'stump', 'bones', 'ruin']
@@ -4144,6 +4149,8 @@ function drawEnemy(e) {
   const tilt = clamp(e.vx * 0.00045, -0.14, 0.14) + Math.sin(ph) * 0.035;
   ctx.fillStyle = 'rgba(0,0,0,0.5)';
   ctx.beginPath(); ctx.ellipse(e.x, e.y + e.r * 1.55, e.r * (1.25 - squash), e.r * 0.34, 0, 0, TAU); ctx.fill();
+  if (tierDef(run.t).light) { ctx.strokeStyle = 'rgba(20,16,31,0.55)'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.ellipse(e.x, e.y + bob, size * 0.42, size * 0.46, 0, 0, TAU); ctx.stroke(); }
   if (frozen) ctx.globalAlpha = 0.85;
   const drawLively = (sprite) => {
     ctx.save(); ctx.translate(px(e.x), px(e.y + bob)); ctx.rotate(tilt);
@@ -5422,4 +5429,4 @@ window.__VOIDBORN_TEST__ = { startRun, update, get run(){return run;}, get playe
   get bullets(){return bullets;}, get particles(){return particles;}, tryDash, useAbility,
   applyPowerup, dropPowerup, openLevelUp, gainXp, get telegraphs(){return telegraphs;}, setState(v){state=v;},
   identity, ensureIdentity, finalizeRun, computeScore, heroSprite, enemyPxSprite,   BOSSES, hurtPlayer, SPELLS, grantSpell, castSpell, dropSpell, get ebullets(){return ebullets;}, get spellPickups(){return spellPickups;},
-  ENEMY_TYPES, ENEMY_MAPS, HERO_MAP, ICON_MAPS, tileSprite, VIEW_SCALE, pixelIconUrl, COSTUMES, COSTUME_SLOTS, RARITIES, LEGENDARY_FEATS, legendaryProgress, evaluateLegendary, buyCostume, equipCostume, equippedCostume, renderCostumes, openCostumes, get meta(){return meta;}, get pendingLevels(){return pendingLevels;}, finishRun, powerUnlocked, evaluateAchievements, renderAchievements, achProgress, ACH_CATEGORIES, clonePos, downloadScoreCard, challengeLink, copyChallenge, ensureQuests, questDef, claimLoginStreak, addCoins, PIXEL_W, PIXEL_H };
+  ENEMY_TYPES, ENEMY_MAPS, TIERS, tierDef, pickType, HERO_MAP, ICON_MAPS, tileSprite, VIEW_SCALE, pixelIconUrl, COSTUMES, COSTUME_SLOTS, RARITIES, LEGENDARY_FEATS, legendaryProgress, evaluateLegendary, buyCostume, equipCostume, equippedCostume, renderCostumes, openCostumes, get meta(){return meta;}, get pendingLevels(){return pendingLevels;}, finishRun, powerUnlocked, evaluateAchievements, renderAchievements, achProgress, ACH_CATEGORIES, clonePos, downloadScoreCard, challengeLink, copyChallenge, ensureQuests, questDef, claimLoginStreak, addCoins, PIXEL_W, PIXEL_H };
