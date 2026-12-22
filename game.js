@@ -1193,7 +1193,7 @@ const ENEMY_TYPES = {
   sniper:   { r: 15, hp: 95,  speed: 118, dmg: 24, xp: 11, color: '#e879f9' },
   burrower: { r: 19, hp: 240, speed: 150, dmg: 24, xp: 12, color: '#b45309' },
   healer:   { r: 17, hp: 165, speed: 118, dmg: 10, xp: 16, color: '#4ade80' },
-  boss:     { r: 62, hp: 4300,speed: 112, dmg: 50, xp: 160,color: '#ff3b57', shield: 950 },
+  boss:     { r: 62, hp: 2600,speed: 112, dmg: 34, xp: 160,color: '#ff3b57', shield: 450 },
 };
 let enemyId = 1;
 function spawnEnemy(type, x, y, opts) {
@@ -1203,14 +1203,14 @@ function spawnEnemy(type, x, y, opts) {
   const d = ENEMY_TYPES[type];
   const hpScale = (1 + run.t / 80 + Math.max(0, run.t - 240) / 34) * Math.pow(1.22, run.tier - 1) * (run.overdrive ? 1.5 : 1);
   const bigScale = type === 'boss'
-    ? (1 + run.t / 300) * Math.pow(1.10, run.tier - 1) * (run.overdrive ? 1.5 : 1) * (opts.hpMul || 1)
+    ? (1 + run.t / 700) * Math.pow(1.04, run.tier - 1) * (run.overdrive ? 1.5 : 1) * (opts.hpMul || 1)
     : type === 'elite'
     ? (1 + run.t / 150) * Math.pow(1.25, run.tier - 1) * (run.overdrive ? 1.5 : 1) * (opts.hpMul || 1) : hpScale;
   const e = {
     id: enemyId++, type, x, y, vx: 0, vy: 0, r: opts.r || d.r,
     hp: d.hp * bigScale, maxHp: d.hp * bigScale, kind: opts.kind || null, bossTitle: opts.title || null,
     speed: d.speed * 1.34 * (opts.speedMul || 1) * rr(0.9, 1.12) * (1 + Math.min(2.1, run.t / 390)) * (hasMutator('surge') ? 1.3 : 1),
-    dmg: Math.round(d.dmg * (1 + Math.min(4.6, run.t / 330)) * (run.overdrive ? 1.45 : 1) * (opts.dmgMul || 1)),
+    dmg: Math.min(opts.dmgCap || 1e9, Math.round(d.dmg * (type === 'boss' ? (1 + Math.min(1.6, run.t / 600)) : (1 + Math.min(4.6, run.t / 330))) * (run.overdrive ? 1.45 : 1) * (opts.dmgMul || 1))),
     xp: d.xp, color: opts.color || d.color,
     name: opts.name || null, icon: opts.icon || null, shield: (d.shield||0) * bigScale, maxShield:(d.shield||0)*bigScale, dashCd: rr(1.5,3), dashT:0, summonCd: rr(3,5),
     flash: 0, touchCd: 0, shootCd: rr(1.2, 2.6), orbitCd: 0, wob: rr(0, TAU), atkCd: rr(2.5, 5), chargeT: 0, chargeX: 0, chargeY: 0, laserT: 0, laserWarnT: 0, laserA: 0, stunT: 0,
@@ -1321,13 +1321,14 @@ function director(dt) {
     run.boss = spawnEnemy('boss', bossPos.x, bossPos.y, {
       name: def.name + (lap ? ' ' + ['II', 'III', 'IV', 'V'][Math.min(lap - 1, 3)] : ''), icon: def.icon, color: def.color,
       kind: def.kind, title: def.title, r: def.r, speedMul: def.speedMul,
-      hpMul: def.hpMul * 1.35 * (1 + (run.bossCount - 1) * 0.85) * (1 + lap * 1.15)
-        * (1 + player.level * 0.02) // v17 anti-melt: scales with hero level
-        * Math.min(6, 1 + Math.max(0, stats.dmg * stats.fireRate * stats.projectiles - 80) / 600), // and build DPS (capped)
-      dmgMul: def.dmgMul * 1.25 * (1 + (run.bossCount - 1) * 0.30) * (1 + lap * 0.35) * (1 + player.level * 0.012), // v17 boss damage scales with hero level too
+      hpMul: def.hpMul * 0.9 * (1 + (run.bossCount - 1) * 0.32) * (1 + lap * 0.7)
+        * (1 + player.level * 0.012) // anti-melt: scales gently with hero level
+        * Math.min(4, 1 + Math.max(0, stats.dmg * stats.fireRate * stats.projectiles - 80) / 900), // and build DPS (capped)
+      dmgMul: def.dmgMul * 0.85 * (1 + (run.bossCount - 1) * 0.18) * (1 + lap * 0.25) * (1 + player.level * 0.007),
+      dmgCap: Math.min(120, 46 + (run.bossCount - 1) * 7), // contact damage ceiling per boss number
     });
     subtoast(def.title + ' — ' + ({beam:'dodge the sweeping beam',charger:'bait the royal charge',spiral:'thread the spiral',slam:'leave every red circle',mirror:'destroy the mirrors',summoner:'close the portals by killing adds',gravity:'fight the pull, avoid thorn lines',eclipse:'stay in the light',blink:'it teleports — watch the afterimage',zigzag:'it never moves straight',orbit:'it strafes in circles',phase:'it phases through your fire'}[def.kind] || 'survive'));
-    run.bossPhase = 1; run.bossDamageTaken = 0; bossSay('spawn');
+    run.boss.bossNum = run.bossCount; run.bossPhase = 1; run.bossDamageTaken = 0; bossSay('spawn');
     $('boss-bar').classList.remove('hidden');
     $('boss-name').textContent = def.icon + ' ' + run.boss.name + ' ' + def.icon;
     $('objective').textContent = def.name;
@@ -2513,49 +2514,50 @@ function update(dt) {
       const frac = e.hp / e.maxHp;
       const enraged = frac < 0.35, phase2 = frac < 0.65;
       const kind = e.kind || 'beam';
-      const bdmg = Math.min(44, Math.round(e.dmg * 0.46));
+      const bdmg = Math.min(32, Math.round(e.dmg * 0.42));
+      const bInt = Math.min(1.15, 0.62 + 0.08 * (e.bossNum || 1)); // first boss gentler, late bosses full intensity
       if (e.shootCd <= 0 && !player.dead) {
         if (kind === 'spiral' || kind === 'eclipse') {
-          e.shootCd = enraged ? 0.10 : phase2 ? 0.14 : 0.19;
+          e.shootCd = (enraged ? 0.10 : phase2 ? 0.14 : 0.19) * 1.45 / bInt;
           e.spiralA += enraged ? 0.62 : 0.48;
           const arms = kind === 'eclipse' ? (enraged ? 7 : 5) : (enraged ? 6 : 4);
           for (let i = 0; i < arms; i++) { const a = e.spiralA + i / arms * TAU;
-            pushEBullet({ x: e.x, y: e.y, vx: Math.cos(a) * 300, vy: Math.sin(a) * 300, life: 4.2, dmg: bdmg, spiral: i }); }
+            pushEBullet({ x: e.x, y: e.y, vx: Math.cos(a) * 234 * bInt, vy: Math.sin(a) * 234 * bInt, life: 4.2, dmg: bdmg, spiral: i }); }
         } else if (kind === 'blink' || kind === 'phase') {
-          e.shootCd = enraged ? 0.65 : 0.95;
+          e.shootCd = (enraged ? 0.65 : 0.95) * 1.45 / bInt;
           const n = enraged ? 28 : 20, a0 = Math.atan2(dy, dx);
           for (let i = 0; i < n; i++) { const a = a0 + (i / n - 0.5) * 3.4 + Math.sin(e.phaseT * 3 + i) * 0.08;
-            pushEBullet({ x: e.x, y: e.y, vx: Math.cos(a) * 375, vy: Math.sin(a) * 375, life: 3.6, dmg: bdmg, spiral: kind === 'phase' ? i : undefined }); }
+            pushEBullet({ x: e.x, y: e.y, vx: Math.cos(a) * 292 * bInt, vy: Math.sin(a) * 292 * bInt, life: 3.6, dmg: bdmg, spiral: kind === 'phase' ? i : undefined }); }
         } else if (kind === 'zigzag') {
-          e.shootCd = enraged ? 0.55 : 0.8;
+          e.shootCd = (enraged ? 0.55 : 0.8) * 1.45 / bInt;
           for (const off of [-0.5, -0.25, 0, 0.25, 0.5]) { const a = Math.atan2(dy, dx) + off;
-            pushEBullet({ x: e.x, y: e.y, vx: Math.cos(a) * 430, vy: Math.sin(a) * 430, life: 3.4, dmg: bdmg, spiral: 1 }); }
+            pushEBullet({ x: e.x, y: e.y, vx: Math.cos(a) * 335 * bInt, vy: Math.sin(a) * 335 * bInt, life: 3.4, dmg: bdmg, spiral: 1 }); }
         } else if (kind === 'orbit') {
-          e.shootCd = enraged ? 0.8 : 1.1;
+          e.shootCd = (enraged ? 0.8 : 1.1) * 1.45 / bInt;
           const n = enraged ? 38 : 28, a0 = e.phaseT * 1.7;
           for (let i = 0; i < n; i++) { if (i % 5 === 0) continue; const a = a0 + i / n * TAU;
-            pushEBullet({ x: e.x, y: e.y, vx: Math.cos(a) * 310, vy: Math.sin(a) * 310, life: 4.0, dmg: bdmg }); }
+            pushEBullet({ x: e.x, y: e.y, vx: Math.cos(a) * 242 * bInt, vy: Math.sin(a) * 242 * bInt, life: 4.0, dmg: bdmg }); }
         } else if (kind === 'mirror') {
-          e.shootCd = enraged ? 0.75 : 1.05;
+          e.shootCd = (enraged ? 0.75 : 1.05) * 1.45 / bInt;
           const n = enraged ? 34 : 24, a0 = Math.atan2(dy, dx);
           for (let i = 0; i < n; i++) { const a = a0 + (i / n - 0.5) * 2.4;
-            pushEBullet({ x: e.x, y: e.y, vx: Math.cos(a) * 340, vy: Math.sin(a) * 340, life: 3.4, dmg: bdmg }); }
+            pushEBullet({ x: e.x, y: e.y, vx: Math.cos(a) * 265 * bInt, vy: Math.sin(a) * 265 * bInt, life: 3.4, dmg: bdmg }); }
         } else if (kind === 'summoner' || kind === 'gravity') {
-          e.shootCd = enraged ? 0.95 : 1.3;
+          e.shootCd = (enraged ? 0.95 : 1.3) * 1.45 / bInt;
           const n = enraged ? 26 : 18, a0 = rr(0, TAU);
           for (let i = 0; i < n; i++) { const a = a0 + i / n * TAU;
-            pushEBullet({ x: e.x, y: e.y, vx: Math.cos(a) * 215, vy: Math.sin(a) * 215, life: 3.8, dmg: bdmg, homing: kind === 'gravity' ? 0.95 : 0.25 }); }
+            pushEBullet({ x: e.x, y: e.y, vx: Math.cos(a) * 168 * bInt, vy: Math.sin(a) * 168 * bInt, life: 3.8, dmg: bdmg, homing: kind === 'gravity' ? 0.95 : 0.25 }); }
         } else if (kind === 'slam') {
-          e.shootCd = enraged ? 1.05 : 1.45;
+          e.shootCd = (enraged ? 1.05 : 1.45) * 1.45 / bInt;
           for (let i = 0; i < (enraged ? 10 : 7); i++) { const a = rr(0, TAU);
-            pushEBullet({ x: e.x, y: e.y, vx: Math.cos(a) * rr(170, 280), vy: Math.sin(a) * rr(170, 280), life: 3.2, dmg: bdmg + 6 }); }
+            pushEBullet({ x: e.x, y: e.y, vx: Math.cos(a) * rr(135, 220) * bInt, vy: Math.sin(a) * rr(135, 220) * bInt, life: 3.2, dmg: bdmg + 6 }); }
         } else { // beam / charger: aimed bursts with gaps
-          e.shootCd = enraged ? 0.8 : 1.15;
+          e.shootCd = (enraged ? 0.8 : 1.15) * 1.45 / bInt;
           const n = enraged ? 32 : 23, a0 = rr(0, TAU), gap = Math.atan2(dy, dx);
           for (let i = 0; i < n; i++) { const a = a0 + i / n * TAU;
             let da = a - gap; while (da > Math.PI) da -= TAU; while (da < -Math.PI) da += TAU;
             if (Math.abs(da) < 0.34) continue; // dodge gap toward hero
-            pushEBullet({ x: e.x, y: e.y, vx: Math.cos(a) * 305, vy: Math.sin(a) * 305, life: 3.8, dmg: bdmg }); }
+            pushEBullet({ x: e.x, y: e.y, vx: Math.cos(a) * 238 * bInt, vy: Math.sin(a) * 238 * bInt, life: 3.8, dmg: bdmg }); }
         }
         AudioSys.tone(175, 0.25, 'triangle', 0.07, 72);
       }
@@ -2578,8 +2580,8 @@ function update(dt) {
       }
       if (kind === 'eclipse') run.eclipseDark = enraged ? 0.82 : phase2 ? 0.62 : 0.4;
       else if (run.eclipseDark) run.eclipseDark = 0;
-      e.speed = ENEMY_TYPES.boss.speed * 2.75 * (kind === 'slam' ? 1.02 : kind === 'charger' ? 1.5 : kind === 'gravity' ? 1.05 : 1.28)
-        * (kind === 'zigzag' ? 1.55 : kind === 'blink' ? 1.4 : kind === 'orbit' ? 1.38 : kind === 'phase' ? 1.3 : 1) * (frac < 0.18 ? 2.15 : enraged ? 1.85 : phase2 ? 1.5 : 1.12) * (1 + Math.min(2.3, run.t / 500)); // v15 very fast, late unplayable
+      e.speed = ENEMY_TYPES.boss.speed * 2.15 * (kind === 'slam' ? 1.02 : kind === 'charger' ? 1.5 : kind === 'gravity' ? 1.05 : 1.28)
+        * (kind === 'zigzag' ? 1.55 : kind === 'blink' ? 1.4 : kind === 'orbit' ? 1.38 : kind === 'phase' ? 1.3 : 1) * (frac < 0.18 ? 1.7 : enraged ? 1.45 : phase2 ? 1.25 : 1.0) * (1 + Math.min(0.9, run.t / 900));
     }
     // ---- Special attacks (telegraphed, dodgeable) ----
     e.atkCd -= enemyDt; e.stunT = Math.max(0, (e.stunT || 0) - enemyDt);
@@ -2607,16 +2609,16 @@ function update(dt) {
         telegraphs.push({ kind: 'summon', x: e.x, y: e.y, r: 74, t: 0.75, max: 0.75, color: '#8b5cf6' });
       } else if (e.type === 'boss') {
         const frac = e.hp / e.maxHp, enraged = frac < 0.35;
-        e.atkCd = (frac < 0.18 ? rr(0.85, 1.25) : enraged ? rr(1.1, 1.6) : rr(1.6, 2.25)) / (1 + Math.min(1.3, run.t / 700));
+        e.atkCd = (frac < 0.18 ? rr(1.3, 1.8) : enraged ? rr(1.7, 2.3) : rr(2.4, 3.2)) / (1 + Math.min(0.7, run.t / 900));
         const kind = e.kind || 'beam', roll = rand();
         const lineAtk = (ang, len, w, warn) => { e.chargeT = warn; e.chargeX = Math.cos(ang); e.chargeY = Math.sin(ang);
           telegraphs.push({ kind: 'chargepath', x: e.x, y: e.y, angle: ang, len, w, t: warn, max: warn, color: '#fb7185' }); };
-        const slamAt = (x, y, r, warn) => telegraphs.push({ kind: 'slam', x, y, r, t: warn, max: warn, dmg: Math.min(72, Math.round(e.dmg * 0.78)), color: '#e11d48' });
+        const slamAt = (x, y, r, warn) => telegraphs.push({ kind: 'slam', x, y, r, t: warn, max: warn, dmg: Math.min(48, Math.round(e.dmg * 0.68)), color: '#e11d48' });
         if (kind === 'beam') {
           if (roll < 0.55) { e.laserWarnT = 0.9; e.laserA = Math.atan2(dy, dx); AudioSys.horn(); subtoast('BEAM — move out of the line!'); }
           else if (roll < 0.8) { // cross of damaging rectangles
             const a0 = Math.atan2(dy, dx);
-            for (const off of [0, Math.PI / 2]) telegraphs.push({ kind: 'beamzone', x: e.x, y: e.y, angle: a0 + off, len: 820, w: 74, t: 0.85, max: 0.85, dmg: Math.min(68, Math.round(e.dmg * 0.72)), color: '#e11d48', both: true });
+            for (const off of [0, Math.PI / 2]) telegraphs.push({ kind: 'beamzone', x: e.x, y: e.y, angle: a0 + off, len: 820, w: 74, t: 0.85, max: 0.85, dmg: Math.min(46, Math.round(e.dmg * 0.62)), color: '#e11d48', both: true });
             AudioSys.horn();
           } else slamAt(player.x, player.y, 175, 0.9);
         } else if (kind === 'charger') {
@@ -2625,7 +2627,7 @@ function update(dt) {
         } else if (kind === 'spiral') {
           if (roll < 0.5) { const n = enraged ? 36 : 26, a0 = rr(0, TAU);
             for (let i = 0; i < n; i++) { const a = a0 + i / n * TAU;
-              pushEBullet({ x: e.x, y: e.y, vx: Math.cos(a) * 205, vy: Math.sin(a) * 205, life: 4.4, dmg: Math.min(44, Math.round(e.dmg * 0.46)), spiral: i }); }
+              pushEBullet({ x: e.x, y: e.y, vx: Math.cos(a) * 205, vy: Math.sin(a) * 205, life: 4.4, dmg: Math.min(32, Math.round(e.dmg * 0.42)), spiral: i }); }
           } else if (roll < 0.8) slamAt(player.x, player.y, 185, 0.9);
           else lineAtk(Math.atan2(dy, dx), 720, 86, 0.6);
         } else if (kind === 'slam') {
@@ -2635,7 +2637,7 @@ function update(dt) {
         } else if (kind === 'mirror') {
           if (roll < 0.45) { e.laserWarnT = 0.9; e.laserA = Math.atan2(dy, dx); AudioSys.horn(); }
           else if (roll < 0.75) { for (const off of [-0.5, 0, 0.5])
-            telegraphs.push({ kind: 'beamzone', x: e.x, y: e.y, angle: Math.atan2(dy, dx) + off, len: 760, w: 64, t: 0.8, max: 0.8, dmg: Math.min(66, Math.round(e.dmg * 0.70)), color: '#e11d48' }); }
+            telegraphs.push({ kind: 'beamzone', x: e.x, y: e.y, angle: Math.atan2(dy, dx) + off, len: 760, w: 64, t: 0.8, max: 0.8, dmg: Math.min(44, Math.round(e.dmg * 0.60)), color: '#e11d48' }); }
           else slamAt(player.x, player.y, 180, 0.9);
         } else if (kind === 'summoner') {
           if (roll < 0.55) telegraphs.push({ kind: 'summon', x: e.x, y: e.y, r: 130, t: 0.8, max: 0.8, boss: true, color: '#8b5cf6' });
@@ -2643,7 +2645,7 @@ function update(dt) {
           else lineAtk(Math.atan2(dy, dx), 740, 92, 0.6);
         } else if (kind === 'gravity') {
           if (roll < 0.5) { for (const off of [-0.65, 0, 0.65])
-            telegraphs.push({ kind: 'beamzone', x: e.x, y: e.y, angle: Math.atan2(dy, dx) + off, len: 800, w: 58, t: 0.85, max: 0.85, dmg: Math.min(66, Math.round(e.dmg * 0.70)), color: '#059669' }); }
+            telegraphs.push({ kind: 'beamzone', x: e.x, y: e.y, angle: Math.atan2(dy, dx) + off, len: 800, w: 58, t: 0.85, max: 0.85, dmg: Math.min(44, Math.round(e.dmg * 0.60)), color: '#059669' }); }
           else if (roll < 0.8) telegraphs.push({ kind: 'summon', x: e.x, y: e.y, r: 110, t: 0.8, max: 0.8, boss: true, color: '#059669' });
           else slamAt(player.x, player.y, 200, 0.95);
         } else if (kind === 'blink') {
@@ -2659,15 +2661,15 @@ function update(dt) {
           else telegraphs.push({ kind: 'summon', x: e.x, y: e.y, r: 110, t: 0.8, max: 0.8, boss: true, color: '#84cc16' });
         } else if (kind === 'orbit') {
           if (roll < 0.5) { for (const off of [-0.9, -0.45, 0, 0.45, 0.9])
-            telegraphs.push({ kind: 'beamzone', x: e.x, y: e.y, angle: Math.atan2(dy, dx) + off, len: 900, w: 54, t: 0.85, max: 0.85, dmg: Math.min(66, Math.round(e.dmg * 0.70)), color: '#f472b6' }); }
+            telegraphs.push({ kind: 'beamzone', x: e.x, y: e.y, angle: Math.atan2(dy, dx) + off, len: 900, w: 54, t: 0.85, max: 0.85, dmg: Math.min(44, Math.round(e.dmg * 0.60)), color: '#f472b6' }); }
           else if (roll < 0.8) { const n = enraged ? 36 : 26, a0 = rr(0, TAU);
             for (let i = 0; i < n; i++) { const a = a0 + i / n * TAU;
-              pushEBullet({ x: e.x, y: e.y, vx: Math.cos(a) * 225, vy: Math.sin(a) * 225, life: 4.2, dmg: Math.min(44, Math.round(e.dmg * 0.46)), spiral: i }); } }
+              pushEBullet({ x: e.x, y: e.y, vx: Math.cos(a) * 225, vy: Math.sin(a) * 225, life: 4.2, dmg: Math.min(32, Math.round(e.dmg * 0.42)), spiral: i }); } }
           else slamAt(player.x, player.y, 205, 0.9);
         } else if (kind === 'phase') {
           if (roll < 0.4) { e.phaseShiftT = 1.4; slamAt(player.x, player.y, 210, 0.9); slamAt(e.x, e.y, 240, 1.05); }
           else if (roll < 0.72) { for (const off of [0, Math.PI / 2, Math.PI / 4, -Math.PI / 4])
-            telegraphs.push({ kind: 'beamzone', x: e.x, y: e.y, angle: Math.atan2(dy, dx) + off, len: 880, w: 58, t: 0.85, max: 0.85, dmg: Math.min(68, Math.round(e.dmg * 0.72)), color: '#e0e7ff', both: true }); }
+            telegraphs.push({ kind: 'beamzone', x: e.x, y: e.y, angle: Math.atan2(dy, dx) + off, len: 880, w: 58, t: 0.85, max: 0.85, dmg: Math.min(46, Math.round(e.dmg * 0.62)), color: '#e0e7ff', both: true }); }
           else lineAtk(Math.atan2(dy, dx), 880, 96, 0.55);
         } else { // eclipse: everything, enrage worse
           if (roll < 0.35) { e.laserWarnT = 0.85; e.laserA = Math.atan2(dy, dx); AudioSys.horn(); subtoast('ECLIPSE BEAM — move!'); }
@@ -2694,7 +2696,7 @@ function update(dt) {
         const along = dx * lx + dy * ly, perp = Math.abs(dx * -ly + dy * lx);
         if (along > 30 && along < 820 && perp < 34 + player.r * 0.4) {
           e.beamCd = 0.45;
-          hurtPlayer(Math.min(58, Math.round(e.dmg * 0.62)), 'laser', true, (e.name || 'the boss') + ' beam'); // real beam damage, ticked, dodgeable
+          hurtPlayer(Math.min(40, Math.round(e.dmg * 0.5)), 'laser', true, (e.name || 'the boss') + ' beam'); // real beam damage, ticked, dodgeable
           addParticles(player.x, player.y, '#fb7185', 16, 260, 0.4, 4);
         }
       }
@@ -2732,7 +2734,7 @@ function update(dt) {
           telegraphs.push({ kind: 'chargepath', x: e.x, y: e.y, angle: Math.atan2(dy, dx), len: 820, w: e.r * 1.9, t: 0.75, max: 0.75, color: '#fb7185' }); }
         else if (bk === 'spiral') dash((wantX * 0.55 + px2 * side) * 500, (wantY * 0.55 + py2 * side) * 500, 0.38); // spiral dash arc
         else if (bk === 'slam') { dash((wantX + px2 * side * 0.85) * 620, (wantY + py2 * side * 0.85) * 620, 0.38); // leap past hero, not onto him // leap at hero, slam on landing zone
-          telegraphs.push({ kind: 'slam', x: clamp(e.x + wantX * 330, 60, WORLD_W - 60), y: clamp(e.y + wantY * 330, 60, WORLD_H - 60), r: 200, t: 0.85, max: 0.85, dmg: Math.min(72, Math.round(e.dmg * 0.78)), color: '#e11d48' }); }
+          telegraphs.push({ kind: 'slam', x: clamp(e.x + wantX * 330, 60, WORLD_W - 60), y: clamp(e.y + wantY * 330, 60, WORLD_H - 60), r: 200, t: 0.85, max: 0.85, dmg: Math.min(48, Math.round(e.dmg * 0.68)), color: '#e11d48' }); }
         else if (bk === 'mirror') teleport(rr(430, 550), 1.2);
         else if (bk === 'summoner') { teleport(rr(480, 620), 0.7);
           telegraphs.push({ kind: 'summon', x: e.x, y: e.y, r: 120, t: 0.8, max: 0.8, boss: true, color: '#8b5cf6' }); }
