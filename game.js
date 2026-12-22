@@ -451,7 +451,7 @@ const UPGRADES = [
 ];
 // Fallbacks so a fully-maxed build still gets 3 real choices, never dead cards.
 const FALLBACK_CARDS = [
-  { id: 'fb:heal', icon: '❤️', name: 'Field Repair', desc: 'Heal 40% of max HP now', apply: (s, p) => { p.hp = Math.min(s.maxHp, p.hp + Math.round(s.maxHp * 0.4)); } },
+  { id: 'fb:heal', icon: '❤️', name: 'Field Repair', desc: 'Heal 10% of max HP now', apply: (s, p) => { p.hp = Math.min(s.maxHp, p.hp + Math.round(s.maxHp * 0.1)); } },
   { id: 'fb:coins', icon: '🪙', name: 'Void Cache', desc: '+600 coins', apply: () => addCoins(600, 'chest') },
   { id: 'fb:hull', icon: '🛡️', name: 'Reinforced Hull', desc: '+40 max HP and heal 40', apply: (s, p) => { s.maxHp += 40; p.hp = Math.min(s.maxHp, p.hp + 40); } },
 ];
@@ -4544,6 +4544,7 @@ function renderMenuLeaderboard() {
 }
 function cardDelta(u) {
   const f = (v, d=0) => Number(v).toFixed(d);
+  if (u.power) return 'INSTANT POWER-UP';
   if (u.spell) { const cur = (run.spells[u.spell] || {}).lvl || 0;
     return cur >= 4 ? 'LV 4 → 5 ★ EVOLVE' : 'SPELL LV ' + cur + ' → ' + (cur + 1); }
   switch (u.id) {
@@ -4561,7 +4562,7 @@ function cardDelta(u) {
     case 'armor': return 'ARMOR ' + stats.armor + ' → ' + (stats.armor + 2);
     case 'hp': return 'MAX HP ' + stats.maxHp + ' → ' + (stats.maxHp + 25);
     case 'xp': return 'XP ×' + f(stats.xpMul,2) + ' → ×' + f(Math.min(4, stats.xpMul * 1.25),2);
-    case 'fb:heal': return 'HP ' + Math.ceil(player.hp) + ' → ' + Math.min(stats.maxHp, Math.ceil(player.hp + stats.maxHp * 0.4));
+    case 'fb:heal': return 'HP ' + Math.ceil(player.hp) + ' → ' + Math.min(stats.maxHp, Math.ceil(player.hp + stats.maxHp * 0.1));
     case 'fb:coins': return 'COINS +' + '600';
     case 'fb:hull': return 'MAX HP ' + stats.maxHp + ' → ' + (stats.maxHp + 40);
     default: return '';
@@ -4588,13 +4589,21 @@ function openLevelUp() {
         : def.desc + ' (auto-casts, ' + def.cd + 's cooldown)',
       apply: () => grantSpell(id, true) });
   }
+  // Power-ups can appear in level cards too (unlocked ones, instant effect).
+  for (const id of Object.keys(POWERUPS)) {
+    if (id === 'chest' || !powerUnlocked(id)) continue;
+    const def = POWERUPS[id];
+    pool.push({ id: 'power:' + id, power: id, icon: def.icon, rare: true,
+      name: def.name.replace(/!$/, ''), desc: def.desc + ' — activates instantly',
+      apply: () => applyPowerup({ type: id, x: player.x, y: player.y }) });
+  }
   for (const fb of FALLBACK_CARDS) if (pool.length < 3) pool.push(fb);
   currentCards = [];
   while (currentCards.length < 3 && pool.length) {
     let total = 0;
-    for (const u of pool) total += u.rare ? 0.55 : 1;
+    for (const u of pool) total += u.power ? 0.32 : u.rare ? 0.55 : 1;
     let roll = rand() * total, idx = 0;
-    for (let i = 0; i < pool.length; i++) { roll -= pool[i].rare ? 0.55 : 1; if (roll <= 0) { idx = i; break; } }
+    for (let i = 0; i < pool.length; i++) { roll -= pool[i].power ? 0.32 : pool[i].rare ? 0.55 : 1; if (roll <= 0) { idx = i; break; } }
     currentCards.push(pool.splice(idx, 1)[0]);
   }
   const box = $('cards');
@@ -4605,14 +4614,14 @@ function openLevelUp() {
     const rarity = u.spell ? 'epic' : u.rare ? 'rare' : 'common';
     card.className = 'card rarity-' + rarity + (u.rare ? ' rare' : '') + (u.spell ? ' spell-card' : '');
     card.style.setProperty('--card-i', i);
-    const iconKey = u.spell ? 'spell:' + u.spell : 'up:' + u.id;
-    const iconColor = u.spell ? SPELLS[u.spell].color : (u.rare ? '#ffd166' : '#2dd4bf');
+    const iconKey = u.spell ? 'spell:' + u.spell : u.power ? u.power : 'up:' + u.id;
+    const iconColor = u.spell ? SPELLS[u.spell].color : u.power ? POWERUPS[u.power].color : (u.rare ? '#ffd166' : '#2dd4bf');
     card.innerHTML = '<span class="c-key">' + (i + 1) + '</span><span class="c-shine"></span>' +
-      '<div class="c-rarity">' + (rarity === 'epic' ? '◆ EPIC SPELL ◆' : rarity === 'rare' ? '★ RARE ★' : 'UPGRADE') + '</div>' +
+      '<div class="c-rarity">' + (u.power ? '★ POWER-UP ★' : rarity === 'epic' ? '◆ EPIC SPELL ◆' : rarity === 'rare' ? '★ RARE ★' : 'UPGRADE') + '</div>' +
       '<div class="c-icon"><img class="px-icon" alt="" src="' + pixelIconUrl(iconKey, iconColor) + '"></div>' +
       '<div class="c-name">' + u.name + '</div>' +
       '<div class="c-delta">' + cardDelta(u) + '</div>' +
-      '<div class="c-stack">' + (u.max ? taken + ' / ' + u.max + ' taken' : u.spell ? 'auto-casts in battle' : '') + '</div>' +
+      '<div class="c-stack">' + (u.max ? taken + ' / ' + u.max + ' taken' : u.spell ? 'auto-casts in battle' : u.power ? 'instant effect' : '') + '</div>' +
       '<div class="c-desc">' + u.desc + '</div>';
     card.addEventListener('click', () => chooseCard(i));
     box.appendChild(card);
