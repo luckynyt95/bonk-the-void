@@ -1161,6 +1161,7 @@ const ENEMY_TYPES = {
   phalanx:  { r: 27, hp: 420, speed: 66,  dmg: 22, xp: 13, color: '#38bdf8', shield: 420 },
   sniper:   { r: 15, hp: 95,  speed: 118, dmg: 24, xp: 11, color: '#e879f9' },
   burrower: { r: 19, hp: 240, speed: 150, dmg: 24, xp: 12, color: '#b45309' },
+  healer:   { r: 17, hp: 165, speed: 118, dmg: 10, xp: 16, color: '#4ade80' },
   boss:     { r: 62, hp: 4300,speed: 112, dmg: 50, xp: 160,color: '#ff3b57', shield: 950 },
 };
 let enemyId = 1;
@@ -1215,6 +1216,7 @@ function pickType() {
   if (t > 195) pool.push(['phalanx', 5]);
   if (t > 235) pool.push(['sniper', 5]);
   if (t > 275) pool.push(['burrower', 6]);
+  if (t > 180) pool.push(['healer', 5]);
   let total = 0; for (const [, w] of pool) total += w;
   let roll = rand() * total;
   for (const [type, w] of pool) { roll -= w; if (roll <= 0) return type; }
@@ -1430,21 +1432,21 @@ function castSpell(id, lvl) {
   } else if (id === 'holylance') {
     const t = nearestEnemy(player.x, player.y, 1100);
     const a0 = t ? Math.atan2(t.y - player.y, t.x - player.x) : player.angle;
-    const lances = evo ? 3 : 1;
+    const lances = evo ? 3 : lvl >= 3 ? 2 : 1;
     for (let li = 0; li < lances; li++) { const a = a0 + (li - (lances - 1) / 2) * 0.22;
       const lx = Math.cos(a), ly = Math.sin(a);
       lanceFx.push({ x: player.x, y: player.y, angle: a, len: 980, life: 0.32, color: def.color });
       for (const e of enemies) { if (e.dead) continue;
         const ex = e.x - player.x, ey = e.y - player.y, along = ex * lx + ey * ly;
         if (along > 0 && along < 980 && Math.abs(ex * -ly + ey * lx) < e.r + 30 + lvl * 5)
-          damageEnemy(e, base * 5 * mul, lx * 260, ly * 260); } }
+          damageEnemy(e, base * 7 * mul, lx * 260, ly * 260); } }
     AudioSys.zap(); shake = Math.max(shake, 5);
   } else if (id === 'meteor') {
-    const n = 3 + lvl + (evo ? 6 : 0);
+    const n = 2 + lvl + (evo ? 5 : 0);
     for (let i = 0; i < n; i++) { const t = nearestEnemy(player.x + rr(-500,500), player.y + rr(-380,380), 700);
       const mx = t ? t.x + rr(-60,60) : player.x + rr(-520,520), my = t ? t.y + rr(-60,60) : player.y + rr(-380,380);
       telegraphs.push({ kind:'meteor', x:mx, y:my, r:105 + lvl * 12, t:0.6 + i * 0.09, max:0.6 + i * 0.09,
-        dmg: base * 4.2 * mul + 60, color:'#fb923c' }); }
+        dmg: base * 2.7 * mul + 40, color:'#fb923c' }); }
   } else if (id === 'shadow') {
     const n = 10 + lvl * 4 + (evo ? 18 : 0), a0 = rr(0, TAU);
     for (let i = 0; i < n; i++) { const a = a0 + i / n * TAU;
@@ -1464,7 +1466,7 @@ function castSpell(id, lvl) {
     for (let arm = 0; arm < arms; arm++) for (let i = 0; i < per; i++) {
       const a = arm / arms * TAU + i * 0.34, sp = 560 + i * 34;
       bullets.push({ x: player.x, y: player.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 1.55,
-        pierce: 1 + Math.floor(lvl / 2), hit: [], dmg: base * 1.45 * mul, mega: false, hue: 0.52, spell:'spiral', curve: evo ? 1.5 : 1.05 }); }
+        pierce: 1 + Math.floor(lvl / 2), hit: [], dmg: base * 1.05 * mul, mega: false, hue: 0.52, spell:'spiral', curve: evo ? 1.5 : 1.05 }); }
     AudioSys.dash();
   } else if (id === 'crossfire') {
     const t = nearestEnemy(player.x, player.y, 1500);
@@ -1476,7 +1478,7 @@ function castSpell(id, lvl) {
         pierce: 2 + lvl, hit: [], dmg: base * 1.8 * mul, mega: false, hue: 0.95, spell:'cross' }); }
     AudioSys.zap();
   } else if (id === 'bullethalo') {
-    run.haloT = 3.2 + lvl * 0.55 + (evo ? 1.4 : 0); // v15 nerf run.haloLvl = lvl;
+    run.haloT = 3.2 + lvl * 0.55 + (evo ? 1.4 : 0); run.haloLvl = lvl;
     toast('BULLET HALO ACTIVE', def.color); AudioSys.powerup();
   }
   addParticles(player.x, player.y, def.color, evo ? 42 : 20, 300, 0.55, 4);
@@ -1595,7 +1597,7 @@ function applyPowerup(p) {
       AudioSys.burst();
       rings.push({ x: player.x, y: player.y, r: 16, maxR: 1500, life: 0.9, color: '#ffe9a8' });
       rings.push({ x: player.x, y: player.y, r: 16, maxR: 1050, life: 0.8, color: '#ffffff' });
-      if (run.boss && !run.boss.dead) damageEnemy(run.boss, run.boss.maxHp * 0.2, 0, 0);
+      if (run.boss && !run.boss.dead) damageEnemy(run.boss, run.boss.maxHp * 0.2, 0, 0, { bypassBossCap: true });
       for (let pass = 0; pass < 4; pass++) { // splitters spawn minis as they die
         const alive = enemies.filter(e => !e.dead && e.type !== 'boss' &&
           dist2(player.x, player.y, e.x, e.y) < 980 * 980);
@@ -1673,10 +1675,12 @@ function useAbility() {
       run.cloakT = 3; AudioSys.dash();
       addParticles(player.x, player.y, '#38bdf8', 40, 300, 0.7, 4);
       break;
-    case 'aegis': // GRAVITY SINGULARITY
-      run.gravityT = 4.5; run.gravityX = player.x; run.gravityY = player.y;
+    case 'aegis': { // GRAVITY SINGULARITY ahead of hero, never on top of him
+      const t = nearestEnemy(player.x, player.y, 900);
+      run.gravityT = 4.5; run.gravityX = t ? t.x : player.x + Math.cos(player.angle) * 320;
+      run.gravityY = t ? t.y : player.y + Math.sin(player.angle) * 320;
       AudioSys.nova(); shake = Math.max(shake, 9);
-      break;
+      break; }
     case 'helios': { // SOLAR FLARE beam
       const t = nearestEnemy(player.x, player.y, 1000);
       run.solarA = t ? Math.atan2(t.y - player.y, t.x - player.x) : player.angle;
@@ -1808,13 +1812,13 @@ function addDmgNum(x, y, val, crit) {
   if (dmgNums.length > 42) { if (!crit) return; dmgNums.shift(); }
   dmgNums.push({ x: x + rr(-8, 8), y: y - 14, val: Math.round(val), crit, life: 0.75 });
 }
-function damageEnemy(e, dmg, kx, ky) {
+function damageEnemy(e, dmg, kx, ky, opts) {
   if (e && e.under) { addParticles(e.x, e.y, '#92400e', 3, 120, 0.3, 3.5); return; }
   if (e && e.type === 'boss' && e.phased) { addParticles(e.x, e.y, '#e0e7ff', 3, 140, 0.3, 3.5); return; }
   if (e.dead) return;
   const crit = rand() < stats.crit + (run && run.critT > 0 ? 0.45 : 0);
   let final = crit ? dmg * 3 : dmg;
-  if (e.type === 'boss') final = Math.min(final, e.maxHp * 0.03 + 40); // anti-melt: no boss deleted in seconds
+  if (e.type === 'boss' && !(opts && opts.bypassBossCap)) final = Math.min(final, e.maxHp * 0.03 + 40); // anti-melt
   if (e.shield > 0) { const absorbed = Math.min(e.shield, final); e.shield -= absorbed; final -= absorbed; if (e.shield<=0) rings.push({x:e.x,y:e.y,r:e.r,maxR:e.r*2.2,life:0.35,color:'#2dd4bf'}); }
   e.hp -= final; e.flash = 0.09; if (run && run.character === 'helios') e.burnT = 2.5; e.stunT = Math.max(e.stunT || 0, 0.28);
   const kbMul = e.type === 'phalanx' ? 0.12 : e.type === 'boss' ? 0.25 : 1;
@@ -2451,6 +2455,21 @@ function update(dt) {
           telegraphs.push({kind:'slam',x:e.x,y:e.y,r:150,t:0.55,max:0.55,
             dmg:Math.round(30*(1+run.t/430)),color:'#b45309'});
           addParticles(e.x,e.y,'#f59e0b',40,380,0.6,4.5); shake=Math.max(shake,6); } } }
+    if (e.type === 'healer') { // stays mid-range, heals wounded allies, flees hero
+      if (d < 420) { wantX = -wantX; wantY = -wantY; }
+      else if (d > 700) { /* approach horde */ }
+      else { const px = -wantY, py = wantX; wantX = px * 0.6; wantY = py * 0.6; }
+      e.healCd = (e.healCd ?? 1.2) - enemyDt;
+      if (e.healCd <= 0) { e.healCd = 2.2;
+        let healed = 0;
+        for (const o of enemies) if (!o.dead && o !== e && o.hp < o.maxHp && dist2(o.x, o.y, e.x, e.y) < 460 * 460) {
+          o.hp = Math.min(o.maxHp, o.hp + o.maxHp * 0.06 + 18); healed++;
+          addParticles(o.x, o.y - 20, '#4ade80', 4, 90, 0.5, 3.5);
+          if (healed >= 6) break;
+        }
+        if (healed) rings.push({ x: e.x, y: e.y, r: 12, maxR: 300, life: 0.5, color: '#4ade80' });
+      }
+    }
     if (e.type === 'boss') {
       e.phaseT += enemyDt;
       e.shootCd -= enemyDt; e.beamCd = Math.max(0, (e.beamCd || 0) - enemyDt);
@@ -2522,7 +2541,7 @@ function update(dt) {
       }
       if (kind === 'eclipse') run.eclipseDark = enraged ? 0.82 : phase2 ? 0.62 : 0.4;
       else if (run.eclipseDark) run.eclipseDark = 0;
-      e.speed = ENEMY_TYPES.boss.speed * 2.75 * (kind === 'slam' ? 0.82 : kind === 'charger' ? 1.5 : kind === 'gravity' ? 1.05 : 1.28)
+      e.speed = ENEMY_TYPES.boss.speed * 2.75 * (kind === 'slam' ? 1.02 : kind === 'charger' ? 1.5 : kind === 'gravity' ? 1.05 : 1.28)
         * (kind === 'zigzag' ? 1.55 : kind === 'blink' ? 1.4 : kind === 'orbit' ? 1.38 : kind === 'phase' ? 1.3 : 1) * (frac < 0.18 ? 2.15 : enraged ? 1.85 : phase2 ? 1.5 : 1.12) * (1 + Math.min(2.3, run.t / 500)); // v15 very fast, late unplayable
     }
     // ---- Special attacks (telegraphed, dodgeable) ----
@@ -2646,6 +2665,37 @@ function update(dt) {
     if (e.type === 'goblin') { wantX = -wantX; wantY = -wantY; }
     if (e.type === 'boss' && !stunned) {
       const bk = e.kind || 'beam', bt = e.phaseT || 0;
+      // v17 confusing movement: every boss feints/dashes/teleports on a timer
+      e.moveCd = (e.moveCd ?? rr(1.6, 2.6)) - enemyDt;
+      if (e.moveCd <= 0 && !player.dead && e.chargeT <= 0) {
+        const enr = e.hp < e.maxHp * 0.35;
+        e.moveCd = enr ? rr(1.3, 2.1) : rr(2.0, 3.2);
+        const px2 = -wantY, py2 = wantX, side = rand() < 0.5 ? -1 : 1;
+        const dash = (vx, vy, dur) => { e.vx = vx; e.vy = vy; e.dashT = dur || 0.30;
+          addParticles(e.x, e.y, e.color, 26, 300, 0.45, 4.5); AudioSys.dash(); };
+        const teleport = (dist, spread) => { addParticles(e.x, e.y, e.color, 40, 340, 0.5, 4.5);
+          const ba = Math.atan2(dy, dx) + rr(-spread, spread);
+          e.x = clamp(player.x - Math.cos(ba) * dist, 50, WORLD_W - 50);
+          e.y = clamp(player.y - Math.sin(ba) * dist, 50, WORLD_H - 50);
+          e.vx = Math.cos(ba) * 320; e.vy = Math.sin(ba) * 320; e.dashT = 0.22;
+          rings.push({ x: e.x, y: e.y, r: 10, maxR: 210, life: 0.45, color: e.color }); AudioSys.dash(); };
+        if (bk === 'beam') dash(px2 * side * 880, py2 * side * 880); // sidestep feint
+        else if (bk === 'charger') { dash(px2 * side * 760, py2 * side * 760, 0.24); // fake-out, then real charge telegraph
+          e.chargeT = 0.5; e.chargeX = dx / d; e.chargeY = dy / d;
+          telegraphs.push({ kind: 'chargepath', x: e.x, y: e.y, angle: Math.atan2(dy, dx), len: 820, w: e.r * 1.9, t: 0.5, max: 0.5, color: '#fb7185' }); }
+        else if (bk === 'spiral') dash((wantX * 0.55 + px2 * side) * 820, (wantY * 0.55 + py2 * side) * 820, 0.42); // spiral dash arc
+        else if (bk === 'slam') { e.moveCd = Math.min(e.moveCd, 1.7); dash((wantX + px2 * side * 0.85) * 1050, (wantY + py2 * side * 0.85) * 1050, 0.42); // leap past hero, not onto him // leap at hero, slam on landing zone
+          telegraphs.push({ kind: 'slam', x: clamp(e.x + wantX * 330, 60, WORLD_W - 60), y: clamp(e.y + wantY * 330, 60, WORLD_H - 60), r: 220, t: 0.62, max: 0.62, dmg: Math.min(72, Math.round(e.dmg * 0.78)), color: '#e11d48' }); }
+        else if (bk === 'mirror') teleport(rr(340, 520), 2.6);
+        else if (bk === 'summoner') { teleport(rr(560, 760), 1.2);
+          telegraphs.push({ kind: 'summon', x: e.x, y: e.y, r: 120, t: 0.8, max: 0.8, boss: true, color: '#8b5cf6' }); }
+        else if (bk === 'gravity') dash((px2 * side - wantX * 0.4) * 780, (py2 * side - wantY * 0.4) * 780, 0.4); // orbit strafe
+        else if (bk === 'eclipse') teleport(rr(380, 560), 3.1);
+        else if (bk === 'blink') teleport(rr(280, 440), 1.5);
+        else if (bk === 'zigzag') dash((wantX + px2 * side * 1.3) * 860, (wantY + py2 * side * 1.3) * 860, 0.26);
+        else if (bk === 'orbit') dash(px2 * side * 920, py2 * side * 920, 0.34); // strafe reversal
+        else if (bk === 'phase') { e.phaseShiftT = 1.15; teleport(rr(360, 540), 2.2); }
+      }
       if (bk === 'zigzag') { const px2 = -wantY, py2 = wantX, sw = Math.sin(bt * 5.2 + e.wob) * 1.25;
         wantX += px2 * sw; wantY += py2 * sw; const l = Math.hypot(wantX, wantY) || 1; wantX /= l; wantY /= l; }
       else if (bk === 'orbit') { const px2 = -wantY, py2 = wantX, dir = Math.sin(bt * 0.7 + e.wob) > 0 ? 1 : -1;
@@ -3047,6 +3097,10 @@ const ENEMY_MAPS = {
     '.....KKKK.......','....KAAAAK......','...KAAAAAAK.....','...KAKKKEAK.....',
     '....KAAAAK..DDD.','...KKAAAAKKDDDDD','..KAAKAAAAK.....','..KAK.KAAK......',
     '.....KAAAAK.....','....KAAAAAAK....','...KAAK..KAAK...','...KKK....KKK...'],
+  healer: [ // plague doctor healer, cross staff, keeps behind horde
+    '.....KKKKKK.....','....KAAAAAAK....','...KAAKWWKAAK...','...KAKWWWWKAK...',
+    '....KAAAAAAK..D.','..KKKAAAAAAKKKD.','.KAAAKADDAKAAAKD','.KAK.KAAAAK.KAKD',
+    '..K..KAAAAK..K.D','.....KAAKAAK....','....KAAK.KAAK...','...KKK....KKK...'],
   burrower: [ // burrower, drill claws
     'KK....KKKK....KK','KAAK.KAAAAAAK.KAAK','.KAAKAAAAAAAAKAAK.','..KAAEEAAAAEEAAK..',
     '...KAAAAAAAAAAK...','....KAAKKKKAAK....','...KAKWKWKWKAK....','..KAAAAAAAAAAAAK..',
