@@ -7,7 +7,7 @@ const PIXEL_W = 960, PIXEL_H = 540;        // true pixel-art backing store, near
 const WORLD_W = 6400, WORLD_H = 4600;      // vast endless void arena
 const VIEW_SCALE = 0.47;                   // v15: zoom in just a little from v14 0.423
 const TIER_TIME = 120;                     // tier up every 2:00
-const BOSS_EVERY = 150;                    // named boss every 2:30
+const BOSS_EVERY = 120;                    // named boss every 2:00 (first at 1:30)
 const $ = id => document.getElementById(id);
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const dist2 = (ax, ay, bx, by) => { const dx = ax - bx, dy = ay - by; return dx * dx + dy * dy; };
@@ -1182,7 +1182,7 @@ function startRun(daily) {
   dmgNums = []; zaps = []; rings = []; powerups = []; telegraphs = []; bubbles = []; spellPickups = []; poisonClouds = []; lanceFx = [];
   run = {
     t: 0, kills: 0, coins: 0, spawnCd: 0.6,
-    eliteAt: 22, eliteCount: 0, seed: seed, challenge: runChallenge, bossAt: BOSS_EVERY, bossCount: 0, bossesBonked: 0, boss: null,
+    eliteAt: 22, eliteCount: 0, seed: seed, challenge: runChallenge, bossAt: 90, bossCount: 0, bossesBonked: 0, boss: null,
     tier: 1, daily: !!daily, revived: false, finalized: false, endTimer: -1,
     upgradesTaken: {}, hintShown: true,
     resonance: 0, resonanceIdle: 0, burstT: 0, resCooldown: 0, slowT: 0, mutator:null, mutatorT:0, rainCd:2, goblin:null, shrine:null, evolved:{}, character: meta.character||'vessel', overdrive: !!meta.overdrive,
@@ -1249,7 +1249,7 @@ const ENEMY_TYPES = {
   sniper:   { r: 15, hp: 95,  speed: 118, dmg: 24, xp: 4, color: '#e879f9' },
   burrower: { r: 19, hp: 240, speed: 150, dmg: 24, xp: 5, color: '#b45309' },
   healer:   { r: 17, hp: 165, speed: 118, dmg: 10, xp: 4, color: '#4ade80' },
-  boss:     { r: 62, hp: 2600,speed: 112, dmg: 34, xp: 80,color: '#ff3b57', shield: 450 },
+  boss:     { r: 62, hp: 3800,speed: 118, dmg: 42, xp: 80,color: '#ff3b57', shield: 700 },
 };
 let enemyId = 1;
 function spawnEnemy(type, x, y, opts) {
@@ -1314,45 +1314,6 @@ function pickType() {
   return 'chaser';
 }
 
-// Crowd structure: horde arrives in readable formations, not random blobs.
-function spawnFormation(batch) {
-  const anchor = spawnPos();
-  const toHero = Math.atan2(player.y - anchor.y, player.x - anchor.x);
-  const fx = Math.cos(toHero), fy = Math.sin(toHero), px2 = -fy, py2 = fx;
-  const lateMul = 1 + Math.min(0.9, Math.max(0, run.t - 360) / 700); // late density capped, bodies tougher
-  const kind = run.t < 45 ? 'pack' : ['pack','line','wedge','pincer','arc'][Math.floor(rand() * 5)];
-  let mainType = pickType();
-  if (['tank','warden','phalanx','summoner','healer','sniper'].includes(mainType)) mainType = pickType(); // heavies lead wedges, never form whole packs
-  const speedMul = rr(0.94, 1.06);
-  const place = (type, along, side) => spawnEnemy(type,
-    clamp(anchor.x + fx * along + px2 * side + rr(-7, 7), 30, WORLD_W - 30),
-    clamp(anchor.y + fy * along + py2 * side + rr(-7, 7), 30, WORLD_H - 30),
-    { fixedSpeed: true, speedMul, hpMul: lateMul });
-  if (kind === 'line') { // shoulder-to-shoulder wall of one type
-    for (let i = 0; i < batch; i++) place(mainType, 0, (i - (batch - 1) / 2) * 58);
-  } else if (kind === 'wedge') { // tough point, fast wings
-    const sigHeavy = (tierDef(run.t).roster || []).find(x => ['tank','warden','phalanx'].includes(x));
-    const point = sigHeavy || (run.t > 32 ? 'tank' : mainType);
-    for (let i = 0; i < batch; i++) {
-      const row = Math.floor(i / 2), side = (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 54;
-      place(i === 0 ? point : (run.t > 14 && i % 3 === 0 ? 'speeder' : mainType), -row * 52, side);
-    }
-  } else if (kind === 'pincer') { // two arcs closing from both flanks
-    for (let i = 0; i < batch; i++) {
-      const sideSign = i % 2 ? 1 : -1, k = Math.floor(i / 2);
-      place(mainType, -k * 44, sideSign * (150 + k * 26));
-    }
-  } else if (kind === 'arc') { // crescent around the approach lane
-    for (let i = 0; i < batch; i++) {
-      const a = (i / Math.max(1, batch - 1) - 0.5) * 1.5;
-      place(mainType, Math.cos(a) * 190 - 190, Math.sin(a) * 300);
-    }
-  } else { // pack: same-type cluster in loose rows
-    const cols = Math.ceil(Math.sqrt(batch));
-    for (let i = 0; i < batch; i++)
-      place(mainType, -Math.floor(i / cols) * 56, (i % cols - (cols - 1) / 2) * 56);
-  }
-}
 function director(dt) {
   // Tier ups
   const newTier = sectorOf(run.t);
@@ -1376,13 +1337,12 @@ function director(dt) {
   }
   run.spawnCd -= dt;
   const bossActive = run.boss && !run.boss.dead;
-  const interval = bossActive ? 1.1 : Math.max(0.09, 1.45 - run.t * 0.0038);
-  const crowdCap = run.t > 900 ? 150 : run.t > 600 ? 168 : run.t > 360 ? 190 : 220; // late: cap count, stronger mix instead
-  if (run.spawnCd <= 0 && enemies.length < crowdCap && !run.arena) {
+  const interval = bossActive ? 0.72 : Math.max(0.09, 1.45 - run.t * 0.0038);
+  if (run.spawnCd <= 0 && enemies.length < 220) {
     run.spawnCd = interval;
-    const batch = bossActive ? 1
+    const batch = bossActive ? 2
       : 2 + Math.floor(run.t / 55) + (rand() < (run.t % 34) / 34 ? 1 : 0);
-    spawnFormation(Math.min(batch, crowdCap - enemies.length));
+    for (let i = 0; i < batch; i++) { const p = spawnPos(); spawnEnemy(pickType(), p.x, p.y); }
     if (run.t > 65 && rand() < 0.055 && !bossActive) {
       const n = 12, a0 = rr(0, TAU);
       for (let i = 0; i < n; i++) {
@@ -1403,30 +1363,38 @@ function director(dt) {
     say(enemies[enemies.length - 1], TAUNTS[Math.floor(rand() * TAUNTS.length)], 2.8);
     AudioSys.boss();
   }
+  if (!bossActive && run.bossAt - run.t <= 3 && run.bossAt - run.t > 0 && run.bossWarnedFor !== run.bossAt) {
+    run.bossWarnedFor = run.bossAt;
+    toast('⚠ SOMETHING HUGE APPROACHES ⚠', '#ff2d40'); AudioSys.horn(); shake = Math.max(shake, 8);
+  }
   if (run.t >= run.bossAt && !bossActive) {
     run.bossAt += BOSS_EVERY;
     run.bossCount++;
     const def = BOSSES[(run.bossCount - 1) % BOSSES.length];
     const lap = Math.floor((run.bossCount - 1) / BOSSES.length);
     const p = spawnPos();
-    // Boss arena: ring shrinks around hero+boss, horde cleared, solo duel.
-    const arenaX = clamp((player.x + p.x) / 2, 980, WORLD_W - 980);
-    const arenaY = clamp((player.y + p.y) / 2, 980, WORLD_H - 980);
-    run.arena = { x: arenaX, y: arenaY, r: 1550, targetR: 920 };
-    for (const e of enemies) if (!e.dead) addParticles(e.x, e.y, '#a78bfa', 6, 200, 0.5, 3.6);
-    enemies = enemies.filter(e => e.dead);
-    ebullets = []; telegraphs = [];
-    run.pendingWave = null;
-    const bossPos = { x: clamp(arenaX + (p.x - arenaX) * 0.55, 60, WORLD_W - 60),
-                      y: clamp(arenaY + (p.y - arenaY) * 0.55, 60, WORLD_H - 60) };
+    // Vampire-Survivors style: boss storms INTO the horde. No sealed arena,
+    // horde keeps spawning; you fight boss + crowd together.
+    run.arena = null;
+    const ba = Math.atan2(p.y - player.y, p.x - player.x);
+    const bossPos = { x: clamp(player.x + Math.cos(ba) * 780, 80, WORLD_W - 80),
+                      y: clamp(player.y + Math.sin(ba) * 780, 80, WORLD_H - 80) };
+    rings.push({ x: bossPos.x, y: bossPos.y, r: 20, maxR: 720, life: 0.9, color: '#ff2d40' });
+    rings.push({ x: bossPos.x, y: bossPos.y, r: 10, maxR: 420, life: 0.7, color: '#ffd166' });
+    addParticles(bossPos.x, bossPos.y, def.color, 90, 520, 0.9, 5);
+    // Entrance adds: sector roster pours in around the boss.
+    const roster = tierDef(run.t).roster || ['chaser'];
+    for (let i = 0; i < 10; i++) { const a = i / 10 * TAU;
+      spawnEnemy(roster[i % roster.length], clamp(bossPos.x + Math.cos(a) * 330, 40, WORLD_W - 40),
+        clamp(bossPos.y + Math.sin(a) * 330, 40, WORLD_H - 40)); }
     run.boss = spawnEnemy('boss', bossPos.x, bossPos.y, {
       name: def.name + (lap ? ' ' + ['II', 'III', 'IV', 'V'][Math.min(lap - 1, 3)] : ''), icon: def.icon, color: def.color,
       kind: def.kind, title: def.title, r: def.r, speedMul: def.speedMul,
-      hpMul: def.hpMul * 0.9 * (1 + (run.bossCount - 1) * 0.32) * (1 + lap * 0.7)
+      hpMul: def.hpMul * 1.18 * (1 + (run.bossCount - 1) * 0.32) * (1 + lap * 0.7)
         * (1 + player.level * 0.012) // anti-melt: scales gently with hero level
         * Math.min(4, 1 + Math.max(0, stats.dmg * stats.fireRate * stats.projectiles - 80) / 900), // and build DPS (capped)
-      dmgMul: def.dmgMul * 0.85 * (1 + (run.bossCount - 1) * 0.18) * (1 + lap * 0.25) * (1 + player.level * 0.007),
-      dmgCap: Math.min(120, 46 + (run.bossCount - 1) * 7), // contact damage ceiling per boss number
+      dmgMul: def.dmgMul * 1.08 * (1 + (run.bossCount - 1) * 0.18) * (1 + lap * 0.25) * (1 + player.level * 0.007),
+      dmgCap: Math.min(140, 58 + (run.bossCount - 1) * 9), // contact damage ceiling per boss number
     });
     subtoast(def.title + ' — ' + ({beam:'dodge the sweeping beam',charger:'bait the royal charge',spiral:'thread the spiral',slam:'leave every red circle',mirror:'destroy the mirrors',summoner:'close the portals by killing adds',gravity:'fight the pull, avoid thorn lines',eclipse:'stay in the light',blink:'it teleports — watch the afterimage',zigzag:'it never moves straight',orbit:'it strafes in circles',phase:'it phases through your fire'}[def.kind] || 'survive'));
     run.boss.bossNum = run.bossCount; run.bossPhase = 1; run.bossDamageTaken = 0; bossSay('spawn');
@@ -2044,13 +2012,11 @@ function killEnemy(e) {
     player.hp = Math.min(stats.maxHp, player.hp + 40);
     dropPowerup(e.x, e.y); // guaranteed drop
     dropSpell(e.x - 80, e.y); // boss spell reward
-    if (run.arena) {
-      run.arena = null;
-      addCoins(120, 'boss');
-      dropPowerup(player.x + 90, player.y);
-      toast('ARENA CLEARED +120', '#e7c873');
-      rings.push({ x: player.x, y: player.y, r: 16, maxR: 900, life: 0.9, color: '#d4af37' });
-    }
+    run.arena = null;
+    addCoins(180 + run.bossCount * 40, 'boss');
+    dropPowerup(player.x + 90, player.y);
+    toast('BOSS DOWN +' + (180 + run.bossCount * 40) + ' COINS', '#e7c873');
+    rings.push({ x: player.x, y: player.y, r: 16, maxR: 900, life: 0.9, color: '#d4af37' });
     run.boss = null; run.eclipseDark = 0;
   }
 }
@@ -2084,7 +2050,7 @@ function hurtPlayer(raw, source, force, detail) {
   // Fair damage: cap one hit and cap a rolling 0.5s window, so a dense
   // swarm / overlapping telegraphs can never delete the bar in one frame.
   let dmg = Math.max(1, raw - stats.armor);
-  dmg = Math.min(dmg, source === 'contact' ? Math.max(16, Math.round(stats.maxHp * 0.09)) : Math.max(26, Math.round(stats.maxHp * 0.13)));
+  dmg = Math.min(dmg, source === 'boss' ? Math.max(30, Math.round(stats.maxHp * 0.17)) : source === 'contact' ? Math.max(16, Math.round(stats.maxHp * 0.09)) : Math.max(26, Math.round(stats.maxHp * 0.13)));
   const windowCap = Math.max(28, Math.round(stats.maxHp * 0.16));
   if (run.dmgWindow >= windowCap) return;
   dmg = Math.min(dmg, windowCap - run.dmgWindow);
@@ -2657,41 +2623,41 @@ function update(dt) {
       const bInt = Math.min(1.15, 0.62 + 0.08 * (e.bossNum || 1)); // first boss gentler, late bosses full intensity
       if (e.shootCd <= 0 && !player.dead) {
         if (kind === 'spiral' || kind === 'eclipse') {
-          e.shootCd = (enraged ? 0.10 : phase2 ? 0.14 : 0.19) * 1.45 / bInt;
+          e.shootCd = (enraged ? 0.10 : phase2 ? 0.14 : 0.19) * 1.12 / bInt;
           e.spiralA += enraged ? 0.62 : 0.48;
           const arms = kind === 'eclipse' ? (enraged ? 7 : 5) : (enraged ? 6 : 4);
           for (let i = 0; i < arms; i++) { const a = e.spiralA + i / arms * TAU;
             pushEBullet({ x: e.x, y: e.y, vx: Math.cos(a) * 234 * bInt, vy: Math.sin(a) * 234 * bInt, life: 4.2, dmg: bdmg, spiral: i }); }
         } else if (kind === 'blink' || kind === 'phase') {
-          e.shootCd = (enraged ? 0.65 : 0.95) * 1.45 / bInt;
+          e.shootCd = (enraged ? 0.65 : 0.95) * 1.12 / bInt;
           const n = enraged ? 28 : 20, a0 = Math.atan2(dy, dx);
           for (let i = 0; i < n; i++) { const a = a0 + (i / n - 0.5) * 3.4 + Math.sin(e.phaseT * 3 + i) * 0.08;
             pushEBullet({ x: e.x, y: e.y, vx: Math.cos(a) * 292 * bInt, vy: Math.sin(a) * 292 * bInt, life: 3.6, dmg: bdmg, spiral: kind === 'phase' ? i : undefined }); }
         } else if (kind === 'zigzag') {
-          e.shootCd = (enraged ? 0.55 : 0.8) * 1.45 / bInt;
+          e.shootCd = (enraged ? 0.55 : 0.8) * 1.12 / bInt;
           for (const off of [-0.5, -0.25, 0, 0.25, 0.5]) { const a = Math.atan2(dy, dx) + off;
             pushEBullet({ x: e.x, y: e.y, vx: Math.cos(a) * 335 * bInt, vy: Math.sin(a) * 335 * bInt, life: 3.4, dmg: bdmg, spiral: 1 }); }
         } else if (kind === 'orbit') {
-          e.shootCd = (enraged ? 0.8 : 1.1) * 1.45 / bInt;
+          e.shootCd = (enraged ? 0.8 : 1.1) * 1.12 / bInt;
           const n = enraged ? 38 : 28, a0 = e.phaseT * 1.7;
           for (let i = 0; i < n; i++) { if (i % 5 === 0) continue; const a = a0 + i / n * TAU;
             pushEBullet({ x: e.x, y: e.y, vx: Math.cos(a) * 242 * bInt, vy: Math.sin(a) * 242 * bInt, life: 4.0, dmg: bdmg }); }
         } else if (kind === 'mirror') {
-          e.shootCd = (enraged ? 0.75 : 1.05) * 1.45 / bInt;
+          e.shootCd = (enraged ? 0.75 : 1.05) * 1.12 / bInt;
           const n = enraged ? 34 : 24, a0 = Math.atan2(dy, dx);
           for (let i = 0; i < n; i++) { const a = a0 + (i / n - 0.5) * 2.4;
             pushEBullet({ x: e.x, y: e.y, vx: Math.cos(a) * 265 * bInt, vy: Math.sin(a) * 265 * bInt, life: 3.4, dmg: bdmg }); }
         } else if (kind === 'summoner' || kind === 'gravity') {
-          e.shootCd = (enraged ? 0.95 : 1.3) * 1.45 / bInt;
+          e.shootCd = (enraged ? 0.95 : 1.3) * 1.12 / bInt;
           const n = enraged ? 26 : 18, a0 = rr(0, TAU);
           for (let i = 0; i < n; i++) { const a = a0 + i / n * TAU;
             pushEBullet({ x: e.x, y: e.y, vx: Math.cos(a) * 168 * bInt, vy: Math.sin(a) * 168 * bInt, life: 3.8, dmg: bdmg, homing: kind === 'gravity' ? 0.95 : 0.25 }); }
         } else if (kind === 'slam') {
-          e.shootCd = (enraged ? 1.05 : 1.45) * 1.45 / bInt;
+          e.shootCd = (enraged ? 1.05 : 1.45) * 1.12 / bInt;
           for (let i = 0; i < (enraged ? 10 : 7); i++) { const a = rr(0, TAU);
             pushEBullet({ x: e.x, y: e.y, vx: Math.cos(a) * rr(135, 220) * bInt, vy: Math.sin(a) * rr(135, 220) * bInt, life: 3.2, dmg: bdmg + 6 }); }
         } else { // beam / charger: aimed bursts with gaps
-          e.shootCd = (enraged ? 0.8 : 1.15) * 1.45 / bInt;
+          e.shootCd = (enraged ? 0.8 : 1.15) * 1.12 / bInt;
           const n = enraged ? 32 : 23, a0 = rr(0, TAU), gap = Math.atan2(dy, dx);
           for (let i = 0; i < n; i++) { const a = a0 + i / n * TAU;
             let da = a - gap; while (da > Math.PI) da -= TAU; while (da < -Math.PI) da += TAU;
@@ -2748,7 +2714,7 @@ function update(dt) {
         telegraphs.push({ kind: 'summon', x: e.x, y: e.y, r: 74, t: 0.75, max: 0.75, color: '#8b5cf6' });
       } else if (e.type === 'boss') {
         const frac = e.hp / e.maxHp, enraged = frac < 0.35;
-        e.atkCd = (frac < 0.18 ? rr(1.3, 1.8) : enraged ? rr(1.7, 2.3) : rr(2.4, 3.2)) / (1 + Math.min(0.7, run.t / 900));
+        e.atkCd = (frac < 0.18 ? rr(1.0, 1.4) : enraged ? rr(1.3, 1.8) : rr(1.8, 2.5)) / (1 + Math.min(0.7, run.t / 900));
         const kind = e.kind || 'beam', roll = rand();
         const lineAtk = (ang, len, w, warn) => { e.chargeT = warn; e.chargeX = Math.cos(ang); e.chargeY = Math.sin(ang);
           telegraphs.push({ kind: 'chargepath', x: e.x, y: e.y, angle: ang, len, w, t: warn, max: warn, color: '#fb7185' }); };
@@ -2913,10 +2879,10 @@ function update(dt) {
         else if (e.cyclePhase === 'attack') { e.cyclePhase = 'retreat'; e.cycleT = 1.9; }
         else { e.cyclePhase = 'stalk'; e.cycleT = rr(2.2, 3.2); }
       }
-      const target = e.cyclePhase === 'stalk' ? 620 - closeKind
-        : e.cyclePhase === 'approach' ? 330 - closeKind
-        : e.cyclePhase === 'attack' ? 315 - closeKind
-        : 650 - closeKind; // retreat
+      const target = e.cyclePhase === 'stalk' ? 540 - closeKind
+        : e.cyclePhase === 'approach' ? 270 - closeKind
+        : e.cyclePhase === 'attack' ? 150 - closeKind
+        : 580 - closeKind; // retreat
       const radial = clamp((d - target) / 170, -1.2, 1.15);
       const tangDir = Math.sin(bt2 * 0.21 + (e.wob || 0)) > 0 ? 1 : -1;
       const tang = (e.cyclePhase === 'attack' ? 0.75 : 0.5) * tangDir;
@@ -2927,17 +2893,15 @@ function update(dt) {
       if (d < 235 && e.cyclePhase !== 'attack') { wantX = -rx; wantY = -ry; } // hard back-off outside attack window
     }
     if (hasMutator('gravity') && !player.dead) { player.vx += Math.sin(run.t * 0.7) * 55 * dt; player.vy += Math.cos(run.t * 0.55) * 55 * dt; }
-    // Strong positional separation: enemies cannot stack into a solid wall.
-    gridNear(e.x, e.y, e.r + 95, o => {
+    // Light separation only (pre-structure crowd): horde stays dense/chaotic.
+    gridNear(e.x, e.y, e.r + 60, o => {
       if (o === e || o.dead) return;
-      const sx = e.x - o.x, sy = e.y - o.y, sd2 = sx * sx + sy * sy;
-      const min = (e.r + o.r) * 1.68 + 8; // visual spacing: silhouettes stay readable in the crowd
-      if (sd2 < min * min) {
-        const sd = Math.sqrt(sd2) || 1, ux = sd2 > 0.01 ? sx / sd : Math.cos(e.wob), uy = sd2 > 0.01 ? sy / sd : Math.sin(e.wob);
-        const push = (min - sd) * 0.34;
-        const wgt = (o.type === 'boss' || o.type === 'elite') ? 0.9 : e.type === 'boss' ? 0.15 : 0.55;
-        e.x += ux * push * wgt; e.y += uy * push * wgt;
-        e.vx += ux * 420 * enemyDt; e.vy += uy * 420 * enemyDt;
+      const sx = e.x - o.x, sy = e.y - o.y, sd2 = sx * sx + sy * sy, min = (e.r + o.r) * 0.92;
+      if (sd2 > 0.01 && sd2 < min * min) {
+        const sd = Math.sqrt(sd2), push = (min - sd) * 0.5;
+        const wgt = (o.type === 'boss' || o.type === 'elite') ? 0.85 : 0.5;
+        e.x += sx / sd * push * wgt; e.y += sy / sd * push * wgt;
+        e.vx += sx / sd * 260 * enemyDt; e.vy += sy / sd * 260 * enemyDt;
       }
     });
     const steer = stunned ? 0.25 : 3.4;
@@ -2961,9 +2925,13 @@ function update(dt) {
         if (e.type === 'boss') { const vr = e.vx * -hx / hd + e.vy * -hy / hd;
           if (vr > 0) { e.vx += hx / hd * vr; e.vy += hy / hd * vr; } }
       }
-      if (!player.dead && e.touchCd <= 0 && hd < e.r + player.r + 2) {
-        e.touchCd = 0.7;
-        hurtPlayer(e.dmg, 'contact', false, e.name || ('a ' + e.type));
+      const touchR = e.r + player.r + (e.type === 'boss' ? 30 : 2);
+      if (!player.dead && e.touchCd <= 0 && hd < touchR) {
+        const hpBefore = player.hp;
+        hurtPlayer(e.dmg, e.type === 'boss' ? 'boss' : 'contact', false, e.name || ('a ' + e.type));
+        // Only consume the touch cooldown if damage actually landed; a boss
+        // hit swallowed by i-frames/contactCd retries instead of vanishing.
+        e.touchCd = player.hp < hpBefore ? 0.7 : 0.15;
         e.vx -= wantX * 170; e.vy -= wantY * 170;
       }
     }
@@ -3400,7 +3368,7 @@ function enemyPxSprite(e, frame, flash) {
   const key = 'enemy:' + (bossRows ? 'boss:' + e.kind : type) + ':' + e.color + ':' + frame + ':' + expr;
   let rows = bossRows || ENEMY_MAPS[type];
   if (frame % 2) rows = frameB(rows, 2);
-  const pal = { K: '#14101f', A: e.color, B: shade(e.color, 0.55),
+  const pal = { K: '#14101f', A: e.color, B: shade(e.color, 0.5), C: shade(e.color, 1.45), G: '#4ade80',
     W: '#f4f1e6', S: '#e8dcc0', D: '#ffd166',
     E: expr === 'rage' ? '#ff2d40' : expr === 'stun' ? '#fde68a' : '#ffe9a8' };
   return cachedSprite(key, rows, pal, flash);
@@ -4142,7 +4110,7 @@ function drawEnemy(e) {
   const moving = Math.hypot(e.vx, e.vy) > 24;
   const frame = moving ? Math.floor(globalT * 7 + e.wob) % 4 : 0;
   const spr = enemyPxSprite(e, frame, e.flash > 0);
-  const size = e.type === 'boss' ? e.r * 7.6 : e.r * 5.4; // v15 bosses large detailed
+  const size = e.type === 'boss' ? e.r * 7.6 : e.r * 4.7; // v15 bosses large detailed
   const ph = globalT * (moving ? 9 : 2.6) + e.wob;
   const bob = moving ? -Math.abs(Math.sin(ph)) * size * 0.07 : Math.sin(ph) * size * 0.025;
   const squash = moving ? Math.sin(ph * 2) * 0.09 : Math.sin(ph) * 0.035;
@@ -4156,14 +4124,6 @@ function drawEnemy(e) {
     ctx.save(); ctx.translate(px(e.x), px(e.y + bob)); ctx.rotate(tilt);
     ctx.scale((e.vx < -8 ? -1 : 1) * (1 + squash), 1 - squash);
     ctx.drawImage(sprite, -size / 2, -size * spr.height / spr.width / 2, size, size * spr.height / spr.width);
-    // swinging claw pixels at both sides
-    const sw = Math.sin(ph * 1.6) * size * 0.10;
-    ctx.fillStyle = e.color;
-    ctx.fillRect(-size * 0.58, sw, size * 0.12, size * 0.12);
-    ctx.fillRect(size * 0.46, -sw, size * 0.12, size * 0.12);
-    ctx.fillStyle = '#f4f1e6';
-    ctx.fillRect(-size * 0.58, sw + size * 0.12, size * 0.05, size * 0.10);
-    ctx.fillRect(size * 0.53, -sw + size * 0.12, size * 0.05, size * 0.10);
     ctx.restore();
   };
   drawLively(enemyPxSprite(e, frame, false));
