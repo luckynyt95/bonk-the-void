@@ -8,7 +8,7 @@ const WORLD_W = 6400, WORLD_H = 4600;      // vast endless void arena
 const VIEW_SCALE = 0.47;                   // v15: zoom in just a little from v14 0.423
 const TIER_TIME = 120;                     // tier up every 2:00
 const BOSS_EVERY = 120;                    // named boss every 2:00 (first at 1:30)
-const DASH_TIME = 0.35;                    // snappy fixed-direction dash burst
+const DASH_TIME = 2.0;                     // fixed-direction dash, 2 seconds
 const $ = id => document.getElementById(id);
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const dist2 = (ax, ay, bx, by) => { const dx = ax - bx, dy = ay - by; return dx * dx + dy * dy; };
@@ -2431,7 +2431,7 @@ function tryDash() {
   if (l < 0.1) { dx = Math.cos(player.angle); dy = Math.sin(player.angle); }
   else { dx /= l; dy /= l; }
   player.dashX = dx; player.dashY = dy;
-  // Usual dash: one fast fixed-direction burst (0.35s, ~430px), powerful
+  // Usual dash: one fast fixed-direction burst (2s), powerful
   // shred + i-frames, short cooldown (Lancer faster). No steering.
   player.dashT = DASH_TIME; player.dashCd = run.character === 'lancer' ? 1.0 : 1.6; player.dashHit = new Set();
   player.hurtCd = Math.max(player.hurtCd, 0.45); // i-frames through the dash
@@ -2876,7 +2876,7 @@ function update(dt) {
     * (player.dashT > 0 ? 1 : run.latchT > 0 ? 0.55 : run.heroSlowT > 0 ? run.heroSlowF : 1);
   if (!isFinite(player.vx + player.vy)) { player.vx = 0; player.vy = 0; }
   if (player.dashT > 0) {
-    // Fixed-direction burst: speed eases 1450 -> 950 over 0.35s, then
+    // Fixed-direction burst: speed eases 1450 -> 950 over 2s, then
     // normal movement resumes. Direction never bends mid-dash.
     const dashSpeed = 950 + 500 * (player.dashT / DASH_TIME);
     player.vx = player.dashX * dashSpeed; player.vy = player.dashY * dashSpeed;

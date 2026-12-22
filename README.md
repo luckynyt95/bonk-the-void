@@ -129,7 +129,7 @@ the single-file `BONK-THE-VOID-play.html` playtest build, or serve the folder:
 - **100 achievements** across Survival, Kills, Bosses, Sectors, Mastery, Collection,
   Wealth and Legends, each with progress, coin reward and unlock toast; the menu list
   scrolls and filters by search/category/status. Past lifetime progress counts.
-- Dash is a snappy 0.35s fixed-direction burst, damaging with i-frames; clones orbit where they are drawn and
+- Dash is a 2s fixed-direction burst, damaging with i-frames; clones orbit where they are drawn and
   visibly auto-fire violet bolts. Level cards are arched/shield/crystal shaped by rarity.
 - **Share hooks:** downloadable score-card image, challenge-a-friend seeded link
   (`?seed=N` — same run), prominent daily seed, near-rank taunt on the end screen.
