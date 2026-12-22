@@ -45,16 +45,16 @@ function hashStr(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h
 // ---------------- Void tiers (palette + music identity) ----------------
 // root = bass root Hz, bpm = tempo, scale = semitone offsets (viby minor/penta)
 const TIERS = [
-  { name: 'Obsidian Reach', theme: 'First horde — chasers, speeders, dashers', roster: ['chaser','speeder','dasher'], ground: 'grass', bg: '#05070f', bg2: '#0d1530', accent: '#2dd4bf', accent2: '#d4af37', nebula: ['#0f766e', '#5b21b6', '#1d4ed8', '#b45309'], bpm: 140, root: 73.42, scale: [0, 3, 5, 7, 10, 12, 15] },
-  { name: 'Teal Shallows', theme: 'Bright shallows — shooters, worms, healers', roster: ['shooter','worm','healer'], light: true, tint: 'rgba(45,212,191,0.30)', ground: 'stone', bg: '#155e63', bg2: '#2a9d8f', accent: '#2dd4bf', accent2: '#e7c873', nebula: ['#0d9488', '#155e75', '#6d28d9', '#92400e'], bpm: 144, root: 65.41, scale: [0, 3, 5, 7, 10, 12, 15] },
-  { name: 'Violet Deep', theme: 'Mirror dark — wraiths, summoners, splitters', roster: ['wraith','summoner','splitter'], ground: 'void', bg: '#0a0618', bg2: '#1e1145', accent: '#a78bfa', accent2: '#d4af37', nebula: ['#6d28d9', '#0f766e', '#312e81', '#b45309'], bpm: 148, root: 82.41, scale: [0, 2, 5, 7, 9, 12, 14] },
-  { name: 'Ember Crown', theme: 'Bomb beetles and tanks on lava', roster: ['beetle','tank','dasher'], ground: 'lava', bg: '#120806', bg2: '#2b1408', accent: '#e7c873', accent2: '#2dd4bf', nebula: ['#b45309', '#7f1d1d', '#5b21b6', '#0f766e'], bpm: 152, root: 87.31, scale: [0, 2, 4, 7, 9, 12, 14] },
-  { name: 'Dawn Halo', theme: 'Bright ice — phalanx walls, wardens, snipers', roster: ['phalanx','warden','sniper'], light: true, tint: 'rgba(186,230,253,0.34)', ground: 'ice', bg: '#7fb6d9', bg2: '#cfe9f7', accent: '#7dd3fc', accent2: '#d4af37', nebula: ['#0369a1', '#6d28d9', '#0f766e', '#92400e'], bpm: 156, root: 77.78, scale: [0, 3, 5, 7, 10, 12, 15] },
-  { name: 'Crimson Eclipse', theme: 'Fast red horde — dashers, beetles, splitters', roster: ['dasher','beetle','splitter'], ground: 'lava', bg: '#140408', bg2: '#330a16', accent: '#fb7185', accent2: '#e7c873', nebula: ['#9f1239', '#5b21b6', '#7f1d1d', '#0f766e'], bpm: 160, root: 69.30, scale: [0, 2, 5, 7, 9, 12, 14] },
-  { name: 'Abyssal Choir', theme: 'Summoners guarded by healers and shooters', roster: ['summoner','healer','shooter'], ground: 'void', bg: '#040d12', bg2: '#0a2436', accent: '#22d3ee', accent2: '#a78bfa', nebula: ['#155e75', '#4c1d95', '#0d9488', '#7f1d1d'], bpm: 164, root: 61.74, scale: [0, 3, 5, 7, 10, 12, 15] },
-  { name: 'Gilded Ruin', theme: 'Sunlit ruins — tanks, phalanx, burrowers', roster: ['tank','phalanx','burrower'], light: true, tint: 'rgba(251,191,36,0.30)', ground: 'stone', bg: '#8a6d3b', bg2: '#d9b878', accent: '#e7c873', accent2: '#2dd4bf', nebula: ['#b45309', '#713f12', '#5b21b6', '#115e59'], bpm: 168, root: 92.50, scale: [0, 2, 4, 7, 9, 12, 14] },
-  { name: 'Event Horizon', theme: 'Blink and snipe — wraiths, snipers, summoners', roster: ['wraith','sniper','summoner'], ground: 'void', bg: '#030308', bg2: '#0d0d2b', accent: '#c084fc', accent2: '#fb7185', nebula: ['#4c1d95', '#9f1239', '#164e63', '#92400e'], bpm: 172, root: 58.27, scale: [0, 3, 5, 7, 10, 12, 15] },
-  { name: 'Eternal Void', theme: 'Every special at once', roster: ['dasher','wraith','beetle','sniper','burrower','healer'], ground: 'grass', bg: '#02030a', bg2: '#101736', accent: '#e7c873', accent2: '#a78bfa', nebula: ['#0f766e', '#6d28d9', '#b45309', '#1e3a8a'], bpm: 176, root: 98.00, scale: [0, 3, 5, 7, 10, 12, 15] },
+  { name: 'Obsidian Reach', theme: 'First horde — chasers, speeders, dashers', roster: ['chaser','speeder','dasher'], ground: 'grass', bg: '#05070f', bg2: '#0d1530', accent: '#2dd4bf', accent2: '#d4af37', nebula: ['#0f766e', '#5b21b6', '#1d4ed8', '#b45309'], bpm: 140, root: 73.42, scale: [0, 3, 5, 7, 10, 12, 15] , music:{lead:'square',bass:'triangle',pad:'triangle',hook:0,prog:0,hat:1,leadVol:1}},
+  { name: 'Teal Shallows', theme: 'Bright shallows — shooters, worms, healers', roster: ['shooter','worm','healer'], light: true, tint: 'rgba(45,212,191,0.30)', ground: 'stone', bg: '#155e63', bg2: '#2a9d8f', accent: '#2dd4bf', accent2: '#e7c873', nebula: ['#0d9488', '#155e75', '#6d28d9', '#92400e'], bpm: 144, root: 65.41, scale: [0, 3, 5, 7, 10, 12, 15] , music:{lead:'sine',bass:'sine',pad:'sine',hook:2,prog:1,hat:0.6,leadVol:1.5}},
+  { name: 'Violet Deep', theme: 'Mirror dark — wraiths, summoners, splitters', roster: ['wraith','summoner','splitter'], ground: 'void', bg: '#0a0618', bg2: '#1e1145', accent: '#a78bfa', accent2: '#d4af37', nebula: ['#6d28d9', '#0f766e', '#312e81', '#b45309'], bpm: 148, root: 82.41, scale: [0, 2, 5, 7, 9, 12, 14] , music:{lead:'sawtooth',bass:'sine',pad:'triangle',hook:1,prog:2,hat:0.8,leadVol:0.55}},
+  { name: 'Ember Crown', theme: 'Bomb beetles and tanks on lava', roster: ['beetle','tank','dasher'], ground: 'lava', bg: '#120806', bg2: '#2b1408', accent: '#e7c873', accent2: '#2dd4bf', nebula: ['#b45309', '#7f1d1d', '#5b21b6', '#0f766e'], bpm: 152, root: 87.31, scale: [0, 2, 4, 7, 9, 12, 14] , music:{lead:'square',bass:'sawtooth',pad:'sawtooth',hook:3,prog:0,hat:1.2,leadVol:0.9}},
+  { name: 'Dawn Halo', theme: 'Bright ice — phalanx walls, wardens, snipers', roster: ['phalanx','warden','sniper'], light: true, tint: 'rgba(186,230,253,0.34)', ground: 'ice', bg: '#7fb6d9', bg2: '#cfe9f7', accent: '#7dd3fc', accent2: '#d4af37', nebula: ['#0369a1', '#6d28d9', '#0f766e', '#92400e'], bpm: 156, root: 77.78, scale: [0, 3, 5, 7, 10, 12, 15] , music:{lead:'triangle',bass:'triangle',pad:'sine',hook:2,prog:1,hat:0.5,leadVol:1.4}},
+  { name: 'Crimson Eclipse', theme: 'Fast red horde — dashers, beetles, splitters', roster: ['dasher','beetle','splitter'], ground: 'lava', bg: '#140408', bg2: '#330a16', accent: '#fb7185', accent2: '#e7c873', nebula: ['#9f1239', '#5b21b6', '#7f1d1d', '#0f766e'], bpm: 160, root: 69.30, scale: [0, 2, 5, 7, 9, 12, 14] , music:{lead:'sawtooth',bass:'square',pad:'sawtooth',hook:1,prog:2,hat:1.4,leadVol:0.5}},
+  { name: 'Abyssal Choir', theme: 'Summoners guarded by healers and shooters', roster: ['summoner','healer','shooter'], ground: 'void', bg: '#040d12', bg2: '#0a2436', accent: '#22d3ee', accent2: '#a78bfa', nebula: ['#155e75', '#4c1d95', '#0d9488', '#7f1d1d'], bpm: 164, root: 61.74, scale: [0, 3, 5, 7, 10, 12, 15] , music:{lead:'sine',bass:'sine',pad:'triangle',hook:0,prog:2,hat:0.4,leadVol:1.6}},
+  { name: 'Gilded Ruin', theme: 'Sunlit ruins — tanks, phalanx, burrowers', roster: ['tank','phalanx','burrower'], light: true, tint: 'rgba(251,191,36,0.30)', ground: 'stone', bg: '#8a6d3b', bg2: '#d9b878', accent: '#e7c873', accent2: '#2dd4bf', nebula: ['#b45309', '#713f12', '#5b21b6', '#115e59'], bpm: 168, root: 92.50, scale: [0, 2, 4, 7, 9, 12, 14] , music:{lead:'triangle',bass:'square',pad:'triangle',hook:3,prog:1,hat:0.9,leadVol:1.2}},
+  { name: 'Event Horizon', theme: 'Blink and snipe — wraiths, snipers, summoners', roster: ['wraith','sniper','summoner'], ground: 'void', bg: '#030308', bg2: '#0d0d2b', accent: '#c084fc', accent2: '#fb7185', nebula: ['#4c1d95', '#9f1239', '#164e63', '#92400e'], bpm: 172, root: 58.27, scale: [0, 3, 5, 7, 10, 12, 15] , music:{lead:'square',bass:'sine',pad:'sawtooth',hook:1,prog:2,hat:1.1,leadVol:0.8}},
+  { name: 'Eternal Void', theme: 'Every special at once', roster: ['dasher','wraith','beetle','sniper','burrower','healer'], ground: 'grass', bg: '#02030a', bg2: '#101736', accent: '#e7c873', accent2: '#a78bfa', nebula: ['#0f766e', '#6d28d9', '#b45309', '#1e3a8a'], bpm: 176, root: 98.00, scale: [0, 3, 5, 7, 10, 12, 15] , music:{lead:'sawtooth',bass:'sawtooth',pad:'triangle',hook:3,prog:0,hat:1.5,leadVol:0.55}},
 ];
 const tierOf = t => Math.floor(t / TIER_TIME) + 1;
 const sectorOf = t => tierOf(t);
@@ -610,7 +610,19 @@ const AudioSys = {
     const def = (mode === 'playing' && run) ? tierDef(run.t) : TIERS[0];
     const density = run ? Math.min(1, (enemies ? enemies.length : 0) / 160) : 0;
     this.intensity = mode === 'menu' ? 0.45 : clamp(0.55 + density * 0.35 + (run && run.boss ? 0.25 : 0) + (run && run.burstT > 0 ? 0.3 : 0), 0, 1.25);
-    const bpm = mode === 'menu' ? 150 : def.bpm + 18 + density * 6 + (run && run.boss ? 14 : 0) + (run && run.burstT > 0 ? 8 : 0);
+    const targetBpm = mode === 'menu' ? 150 : def.bpm + 18 + density * 6 + (run && run.boss ? 14 : 0) + (run && run.burstT > 0 ? 8 : 0);
+    // Smooth sector transition: tempo/root glide, gain dips and returns.
+    if (this.curBpm == null) { this.curBpm = targetBpm; this.curRoot = def.root; this.curSector = def.name; }
+    if (mode === 'playing' && this.curSector !== def.name) {
+      this.curSector = def.name;
+      const g = this.musicGain.gain, now = this.ctx.currentTime;
+      g.cancelScheduledValues(now); g.setValueAtTime(g.value, now);
+      g.linearRampToValueAtTime(0.35, now + 0.45); g.linearRampToValueAtTime(0.95, now + 1.5);
+    }
+    const glide = Math.min(1, dt * 0.55);
+    this.curBpm += (targetBpm - this.curBpm) * glide;
+    this.curRoot += (def.root - this.curRoot) * glide;
+    const bpm = this.curBpm;
     const stepDur = 60 / clamp(isFinite(bpm) ? bpm : 150, 60, 220) / 4;
     const now = this.ctx.currentTime;
     if (!this.nextStepAt || this.nextStepAt < now - 0.25) this.nextStepAt = now + 0.06;
@@ -633,38 +645,41 @@ const AudioSys = {
     const stems = this.stems();
     const boss = !!(run && run.boss && !run.boss.dead);
     // i - VI - III - VII - i - VI - iv - V (semitone roots), boss: i i bII i...
-    const prog = boss ? [0, 0, 1, 0, -2, -2, 1, 3][bar] : [0, -4, 3, -2, 0, -4, 5, 7][bar];
+    const progs = [[0,-4,3,-2,0,-4,5,7],[0,5,-2,7,0,5,3,-4],[0,1,-2,0,3,1,-4,-2]];
+    const prog = boss ? [0, 0, 1, 0, -2, -2, 1, 3][bar] : progs[(def.music||{}).prog || 0][bar];
     const minor = [1,3,6].includes(bar) || boss;
-    const root = def.root * Math.pow(2, prog / 12);
+    const root = (this.curRoot || def.root) * Math.pow(2, prog / 12);
+    const mus = def.music || { lead:'square', bass:'triangle', pad:'triangle', hook:0, prog:0, hat:1, leadVol:1 };
     const mg = this.musicGain;
     // Drums
     if (s16 % 4 === 0) this.tone(150, 0.11, 'sine', 0.34 * soft, 44, mg, delay);
     if ((boss || inten > 0.9) && (s16 === 6 || s16 === 14)) this.tone(150, 0.09, 'sine', 0.24 * soft, 48, mg, delay);
     if (s16 === 4 || s16 === 12) this.noise(0.09, 0.105 * soft, 1800, 'bandpass', mg, delay);
-    if (s16 % 2 === 0) this.noise(0.03, 0.026 * soft, 8200, 'highpass', mg, delay);
+    if (s16 % 2 === 0) this.noise(0.03, 0.026 * soft * ((def.music||{}).hat || 1), 8200, 'highpass', mg, delay);
     else if (inten > 0.6 || stems.hats) this.noise(0.02, 0.015 * soft, 9000, 'highpass', mg, delay);
     if (s16 === 14 && inten > 0.75) this.noise(0.16, 0.045 * soft, 6800, 'highpass', mg, delay);
     // Gallop bass following chord root, fifth/octave accents
     const gallop = [0,-1,0,0,-1,0,12,0, 0,-1,0,0,7,0,10,12];
     if (gallop[s16] >= 0)
-      this.tone(root * Math.pow(2, gallop[s16] / 12), stepDur * 1.55, 'triangle', 0.19 * soft, null, mg, delay);
+      this.tone(root * Math.pow(2, gallop[s16] / 12), stepDur * 1.55, mus.bass, mus.bass === 'sawtooth' ? 0.09 * soft : 0.19 * soft, null, mg, delay);
     // Pad chord at bar start: root + third + fifth (triangle, soft)
     if (s16 === 0 && (stems.pad || stems.warm || mode === 'menu' || inten > 0.7)) {
       const third = minor ? 3 : 4;
       [12, 12 + third, 19].forEach(semi =>
-        this.tone(root * Math.pow(2, semi / 12), stepDur * 15, 'triangle', 0.032 * soft, null, mg, delay));
+        this.tone(root * Math.pow(2, semi / 12), stepDur * 15, mus.pad, mus.pad === 'sawtooth' ? 0.014 * soft : 0.032 * soft, null, mg, delay));
     }
     // Lead hook: 2-bar call, 2-bar answer, rises in bars 5-8
     const hookA = [12,-1,15,19,-1,17,15,12,-1,10,12,-1,15,-1,-1,-1];
     const hookB = [17,-1,15,12,-1,10,12,15,-1,-1,19,-1,17,15,12,-1];
     const hookC = [19,-1,22,19,-1,17,19,22,-1,24,-1,22,19,17,15,-1];
     const hookBoss = [12,12,-1,13,12,-1,12,10,12,12,-1,13,18,-1,17,13];
-    const hook = boss ? hookBoss : bar < 2 ? hookA : bar < 4 ? hookB : bar < 6 ? hookA : hookC;
+    const hooks = [hookA, hookB, hookC, hookB];
+    const hook = boss ? hookBoss : hooks[((mus.hook || 0) + Math.floor(bar / 2)) % hooks.length];
     if (hook[s16] >= 0 && (mode !== 'menu' || s16 % 2 === 0)) {
       const f = root * 2 * Math.pow(2, hook[s16] / 12);
-      this.tone(f, stepDur * 1.8, 'square', 0.040 * soft, null, mg, delay);
+      this.tone(f, stepDur * 1.8, mus.lead, 0.040 * soft * (mus.leadVol || 1), null, mg, delay);
       if (stems.pad || inten > 1.0) // harmony a third/fifth up at high intensity
-        this.tone(f * Math.pow(2, 7 / 12), stepDur * 1.8, 'square', 0.016 * soft, null, mg, delay);
+        this.tone(f * Math.pow(2, 7 / 12), stepDur * 1.8, mus.lead, 0.016 * soft * (mus.leadVol || 1), null, mg, delay);
     }
     // Arp layer: broken chord, gated by stems/intensity
     if (stems.arp || inten > 0.92) {
