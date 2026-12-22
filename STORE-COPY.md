@@ -22,8 +22,11 @@ growing horde across 10 sectors that lap forever, harder every time.
 - BONK KNOCKBACK power-up + BONK FORCE upgrade; Helios burns nearby
   enemies with a permanent Radiant Aura and hurls them back
 - Every enemy type looks and fights differently: distinct pixel silhouettes,
-  animated appendages and a unique telegraphed pressure ability (encircle,
-  slow, pull, block, drain) — challenging, always fair
+  animated appendages, smart movement, and fun throwables (bottles, shoes,
+  bullets, rackets) from some enemies — challenging, always fair
+- Risk shrines, elite hunts, combo timer and arena events (Meteor Shower,
+  Gold Rush); spell evolutions visibly transform your hero
+- Daily Speed Race: same seed for everyone — kill Agent Raka fastest
 - 25 strong power-ups including 10 extremely powerful rares, unlocked permanently in the shop
 - 100 achievements with progress and coin rewards
 - Downloadable score card + challenge-a-friend seeded links
@@ -34,13 +37,13 @@ growing horde across 10 sectors that lap forever, harder every time.
   Mythical rarities — Legendary pieces can't be bought, only earned
   through near-impossible feats
 - Daily quests, achievements, chests and a daily seed run
-- Global leaderboard: one best score per player, worldwide
+- Global + daily leaderboards: one best score per player, worldwide, with your TOP X% standing
 
 Survive. Evolve. Bonk the void.
 
 ## Controls
 - WASD / Arrow keys — move
-- Space — dash
+- Space — dash (2s cooldown)
 - E — hero power
 - P / Esc — pause
 - M — mute

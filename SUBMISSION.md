@@ -10,6 +10,15 @@ developer docs at submission time. One rule everywhere: **never publish a
 build that phones home to services the platform forbids, and never fake
 metrics, reviews, or approvals.**
 
+CrazyGames package status (audited 23 Dec 2026): `bonk-the-void-crazygames.zip`
+is upload-ready — game files at zip root, relative paths, well under 50 MB
+and 1,500 files, SDK v3 hooks guarded (init, loading start/finished,
+gameplay start/stop, rewarded ad at revive; leaderboard submit activates
+only with a portal encryption key). Covers + 18s preview videos refreshed
+from the current build. **Not submitted** — new-developer submissions are
+paused 21 Dec 2026–10 Jan 2027 per CrazyGames email; a draft can be saved
+meanwhile, submission only on the developer's go.
+
 Assets already in this folder: `cover-1920x1080.png`, `cover-800x1200.png`,
 `cover-800x800.png`, `poki-thumbnail-1024.png` (no text), `icon-192.png`,
 `icon-512.png`, `icon-maskable-512.png`, `manifest.webmanifest`, `sw.js`.

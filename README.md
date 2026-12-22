@@ -11,11 +11,10 @@ Pure HTML/CSS/JS canvas. No external assets — every sprite is a
 hand-defined sprite map drawn in code, all sound is synthesized with
 WebAudio (original chiptune-metal). Total game size well under 1 MB.
 
-## Art direction — smooth detailed
+## Art direction — pixel art
 
-- Full-resolution rendering: the canvas backing store is **1280×720** with
-  anti-aliasing; sprites are supersampled with shading and a softening pass
-  for a painted vector/pixel-hybrid look (not chunky pixels).
+- True pixel art: the canvas backing store is **960×540**, upscaled
+  nearest-neighbour with smoothing off (logical space 1280×720).
 - Hand-defined sprite maps (string grids) for the **12 heroes**,
   **27 enemy types** (skeleton, bat, ghost wolf, ogre, stone golem, slime,
   cultist, necromancer, goblin, demon knight, stinger, weaver, bulwark,
@@ -53,9 +52,10 @@ golden pillars + dust) are calm showcase sectors with normal monsters
 
 ## Spells
 
-12 auto-cast spells: Fireball Barrage, Frost Nova, Lightning Storm,
+13 auto-cast spells: Fireball Barrage, Frost Nova, Lightning Storm,
 Arcane Missiles, Poison Cloud, Holy Lance, Meteor Call, Shadow Blades,
-Radial Barrage, Spiral Nova, Crossfire and Bullet Halo.
+Radial Barrage, Spiral Nova, Crossfire, Bullet Halo and BONK NOVA
+(ultimate radial knockback, cooldown 10s → 8s by level).
 Spell orbs drop in the world (also from elites/bosses); level-up cards
 can learn/upgrade spells to level 5, where each evolves (Inferno
 Barrage, Godstorm, Extinction Event…). Max 5 spells per run; HUD shows
@@ -90,18 +90,13 @@ the single-file `BONK-THE-VOID-play.html` playtest build, or serve the folder:
 - **Knockback:** BONK FORCE upgrade card, BONK KNOCKBACK power-up pickup,
   and Helios with a permanent Radiant Aura + very strong knockback;
   Solar Flare fires radial sun spears with a rotating solar cross.
-- **Enemy design + abilities:** every enemy type has a distinct pixel
-  silhouette and animated signature appendages (bat wings, wolf tail,
-  golem rune, slime minis, cultist crossbow, necromancer runes, goblin
-  coin sack, knight cape/sword, worm segments, wraith cloak, beetle
-  fuse, phalanx spear/shield, sniper laser, plague-doctor cross,
-  burrower claws). Each type also has a unique pressure ability —
-  pack encircle/surge, swoops and feint charges, quake/slow craters,
-  bullet-blocking domes and shield walls, encircling spawns, latch +
-  Resonance drain, suppression/pull/drain zones, coin snatch, elite
-  commands, slime trails, dread blinks, marked ground and sanctuaries.
-  Every ability is fairly telegraphed (0.55s crouch, "!" and shrinking
-  ring, max 5 warnings at once) and dash escapes slow/pull/latch.
+- **Enemy design + attacks:** every enemy type has a distinct pixel
+  silhouette and animated signature appendages. Only some enemies attack
+  at range, with fun throwables — bottles, shoes, bullets and rackets;
+  the rest are melee/charge/support. No ability zones or big circles.
+  Quality enemies (stinger, weaver, bulwark, hexer, raider, mirage,
+  pikeman, reaver, dreadnought) move smart: predictive intercept,
+  flanking, strafing bands and bullet dodges, with telegraphed lunges.
 - **Fair damage:** per-hit and rolling-window caps plus i-frames after
   every landed hit; the end screen names what felled you.
 
@@ -111,8 +106,8 @@ the single-file `BONK-THE-VOID-play.html` playtest build, or serve the folder:
   zones), Agent Saka (royal charges), Agent Taka (spiral queen),
   Master Zaka (slam titan), SERAPH OF RUIN (mirror clones), KAIZAROTH
   (portal summons), MOTHER OF THORNS (gravity pull + thorn lines) and
-  THE LAST ECLIPSE (darkness arena), VORATH THE UNSEEN (teleport blink + fake-out charges), SABLE SERPENT (zigzag venom), ORBITAL WIDOW (orbit strafe) and PHASELESS SAINT (phase-shift immunity). Red telegraphs resolve into real
-  damage zones — leave the marked area. Phase 3 enrages every boss.
+  THE LAST ECLIPSE (darkness arena), VORATH THE UNSEEN (teleport blink + fake-out charges), SABLE SERPENT (zigzag venom), ORBITAL WIDOW (orbit strafe) and PHASELESS SAINT (phase-shift immunity). Telegraphs (beam + charging orb, rune circles, shockwaves, meteor
+  shadows) deal real dodgeable damage. Phase 3 enrages every boss.
 - **12 heroes** (not ships), each with a distinct sprite, stat
   profile (SPD/ARM/DMG/MAG) and a unique **E-key power**: BONKER, LANCER,
   AEGIS, HELIOS, WRAITH, BUZZKILL, PYRE, GLACIA, TEMPEST, UMBRA, ORACLE,
@@ -134,8 +129,18 @@ the single-file `BONK-THE-VOID-play.html` playtest build, or serve the folder:
 - **100 achievements** across Survival, Kills, Bosses, Sectors, Mastery, Collection,
   Wealth and Legends, each with progress, coin reward and unlock toast; the menu list
   scrolls and filters by search/category/status. Past lifetime progress counts.
-- Dash is a 2s fixed-direction burst, damaging with i-frames; clones orbit where they are drawn and
-  visibly auto-fire violet bolts. Level cards are arched/shield/crystal shaped by rarity.
+- Dash is a snappy 0.35s fixed-direction burst (2s cooldown, Lancer 1.2s),
+  damaging with i-frames; clones orbit where they are drawn and visibly
+  auto-fire violet bolts. Level cards are square pixel cards with a royal
+  golden frame; every hit visibly knocks enemies back a little.
+- **Risk shrines** (Blood / Greed / Haste altars), **elite hunts**
+  (marked elite = spell orb + 100 coins), a **combo timer** with coin
+  milestones, and **arena events** (Meteor Shower, Gold Rush).
+- **Evolution look:** each level-5 spell evolution adds aura, orbiting
+  runes, wings and a crown to the hero.
+- **Daily Speed Race:** same seed for everyone, kill Agent Raka fastest;
+  splits, live race clock and today's best on the home screen, alongside
+  the daily + global leaderboards with TOP X% standing.
 - **Share hooks:** downloadable score-card image, challenge-a-friend seeded link
   (`?seed=N` — same run), prominent daily seed, near-rank taunt on the end screen.
 - **Rewards:** coins from kills, sector bonuses, bosses/elites, chests,

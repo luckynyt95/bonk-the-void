@@ -472,7 +472,7 @@ const POWERUPS = {
   bomb:     { icon: '●', name: 'VOID BOMB!', color: '#ff6b81', w: 0.9, cost: 0, desc:'Massive blast around you' },
   heart:    { icon: '♥', name: 'FULL HEART!', color: '#ff6b81', w: 0.95, cost: 0, desc:'Restore 55% HP' },
   overclock:{ icon: '»', name: 'OVERCLOCK!', color: '#2dd4bf', w: 0.9, cost: 0, desc:'+45% speed, +90% fire rate, 12s' },
-  doubledmg:{ icon: '⚔', name: 'DOUBLE DAMAGE!', color: '#ff4757', w: 0.85, cost: 5000, desc:'TRIPLE weapon damage for 12s' },
+  doubledmg:{ icon: '⚔', name: 'TRIPLE DAMAGE!', color: '#ff4757', w: 0.85, cost: 5000, desc:'TRIPLE weapon damage for 12s' },
   invincible:{ icon: '⛨', name: 'INVINCIBLE!', color: '#7dd3fc', w: 0.8, cost: 5000, desc:'Invulnerable + speed burst for 8s' },
   timestop: { icon: '◷', name: 'TIME STOP!', color: '#a5f3fc', w: 0.75, cost: 6000, desc:'Freeze the horde for 5s' },
   clone:    { icon: '♟', name: 'CLONE!', color: '#a78bfa', w: 0.7, cost: 7000, desc:'Two clones fight beside you for 24s' },
