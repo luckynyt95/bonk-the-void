@@ -2912,10 +2912,10 @@ function updateFx(dt) {
   compact(bubbles, b => b.life > 0);
   compact(rings, r => r.life > 0);
 }
-// Level-need formula: exactly 4x the original (not 10x):
-//   need(L) = 4 * (8 + 6L + L^1.65)
-// Cumulative: LV10 ~1,956 · LV50 ~77,686 · LV100 ~419,163.
-function xpNeedFor(level) { return Math.round((8 + level * 6 + Math.pow(level, 1.65)) * 4); }
+// Level-need formula: exactly 3x the original (not 10x):
+//   need(L) = 3 * (8 + 6L + L^1.65)
+// Cumulative: LV10 ~1,467 · LV50 ~58,263 · LV100 ~314,361.
+function xpNeedFor(level) { return Math.round((8 + level * 6 + Math.pow(level, 1.65)) * 3); }
 function gainXp(v) {
   if (!isFinite(v) || v <= 0 || !player || player.dead) return;
   player.xp += Math.min(v, 5000);
