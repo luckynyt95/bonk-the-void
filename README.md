@@ -1,5 +1,8 @@
 # BONK THE VOID
 
+**Play online:** https://luckynyt95.github.io/bonk-the-void/
+**Repository:** https://github.com/luckynyt95/bonk-the-void
+
 Endless arena-survivor roguelike for web game portals. Weapons
 auto-fire; you position, collect XP gems, evolve your build, and survive
 escalating sectors of the void.

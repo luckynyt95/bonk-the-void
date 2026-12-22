@@ -1,5 +1,8 @@
 # BONK THE VOID — submission guide per platform
 
+Play online: https://luckynyt95.github.io/bonk-the-void/
+Repository: https://github.com/luckynyt95/bonk-the-void
+
 Honest status: BONK THE VOID is **not submitted or approved anywhere yet**. Every
 platform below has its own review; nothing here is a guarantee of acceptance,
 featuring, or revenue. Requirements change — re-check each platform's

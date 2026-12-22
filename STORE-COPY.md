@@ -1,5 +1,8 @@
 # BONK THE VOID — store copy (paste-ready)
 
+Play online: https://luckynyt95.github.io/bonk-the-void/
+Repository: https://github.com/luckynyt95/bonk-the-void
+
 ## Title
 BONK THE VOID
 
