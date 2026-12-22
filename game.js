@@ -3938,7 +3938,7 @@ function render() {
     ctx.textAlign = 'center';
     for (const d of dmgNums) {
       ctx.globalAlpha = clamp(d.life * 1.8, 0, 1);
-      ctx.font = d.crit ? 'bold 24px monospace' : 'bold 16px monospace';
+      const pop = 1 + Math.max(0, d.life - 0.55) * 0.9; ctx.font = 'bold ' + Math.round((d.crit ? 32 : 21) * pop) + 'px monospace';
       ctx.fillStyle = '#14101f';
       ctx.fillText(d.val, px(d.x) + 2, px(d.y) + 2);
       ctx.fillStyle = d.crit ? '#ffd166' : '#f3efff';
