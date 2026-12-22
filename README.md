@@ -47,15 +47,9 @@ golden pillars + dust) are calm showcase sectors with normal monsters
 
 ## Spells
 
-22 auto-cast spells. The original 12 (Fireball Barrage, Frost Nova,
-Lightning Storm, Arcane Missiles, Poison Cloud, Holy Lance, Meteor Call,
-Shadow Blades, Radial Barrage, Spiral Nova, Crossfire, Bullet Halo) plus
-10 mechanically distinct spells: Void Anchor (drag + implode), Prism Wall
-(blocks enemy fire), Sentry Bloom (stationary turrets), Doom Mark (delayed
-execution), Phase Swap (swap places with a strong enemy), Soul Siphon
-(drain tethers that heal), Rune Mines (armed traps), Echo Disc (out-and-
-return disc), Stasis Bubble (near-stops a zone) and Gem Nova (detonates
-nearby XP gems, keeps half the XP).
+12 auto-cast spells: Fireball Barrage, Frost Nova, Lightning Storm,
+Arcane Missiles, Poison Cloud, Holy Lance, Meteor Call, Shadow Blades,
+Radial Barrage, Spiral Nova, Crossfire and Bullet Halo.
 Spell orbs drop in the world (also from elites/bosses); level-up cards
 can learn/upgrade spells to level 5, where each evolves (Inferno
 Barrage, Godstorm, Extinction Event…). Max 5 spells per run; HUD shows
@@ -85,10 +79,11 @@ the single-file `BONK-THE-VOID-play.html` playtest build, or serve the folder:
 
 - **Ultra-wide camera:** ~4000x2250 world units visible, so the horde
   is seen approaching from far across the arena.
-- **22 spells** from pickups + level-up cards, incl. radial bullet
-  spells and 10 unique-mechanic spells (anchor, wall, sentries, doom
-  marks, phase swap, siphon, mines, echo disc, stasis, gem nova), each
-  level 1-5 with an evolution at level 5.
+- **12 spells** from pickups + level-up cards, incl. radial bullet
+  spells, each level 1-5 with an evolution at level 5.
+- **Knockback:** BONK FORCE upgrade card, BONK KNOCKBACK power-up pickup,
+  and Helios with a permanent Radiant Aura + very strong knockback;
+  Solar Flare fires radial sun spears with a rotating solar cross.
 - **Enemy design + abilities:** every enemy type has a distinct pixel
   silhouette and animated signature appendages (bat wings, wolf tail,
   golem rune, slime minis, cultist crossbow, necromancer runes, goblin

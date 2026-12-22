@@ -17,14 +17,14 @@ growing horde across 10 sectors that lap forever, harder every time.
 
 - 12 heroes to unlock, each with a unique power (Void Nova, Time
   Dilation, Event Collapse and more) — the best cost up to 100,000 coins
-- 22 spells found in pickups and level-up cards, upgradeable to level 5
-  evolutions — radial barrages, gravity anchors, prism walls, sentries,
-  doom marks, phase swaps, soul siphons, rune mines, echo discs, stasis
-  bubbles and gem novas
+- 12 spells found in pickups and level-up cards, upgradeable to level 5
+  evolutions — radial barrages, spiral novas, crossfire and bullet halos
+- BONK KNOCKBACK power-up + BONK FORCE upgrade; Helios burns nearby
+  enemies with a permanent Radiant Aura and hurls them back
 - Every enemy type looks and fights differently: distinct pixel silhouettes,
   animated appendages and a unique telegraphed pressure ability (encircle,
   slow, pull, block, drain) — challenging, always fair
-- 24 strong power-ups including 10 extremely powerful rares, unlocked permanently in the shop
+- 25 strong power-ups including 10 extremely powerful rares, unlocked permanently in the shop
 - 100 achievements with progress and coin rewards
 - Downloadable score card + challenge-a-friend seeded links
 - A boss duel from 1:30, then every 2:00 — the arena seals, it's you vs the boss:
