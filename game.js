@@ -461,10 +461,10 @@ const STEM_OF = {}; UPGRADES.forEach(u => { STEM_OF[u.id] = u.stem; });
 
 // ---------------- Power-up drops ----------------
 const POWERUPS = {
+  bonk:     { icon: '🔨', name: 'BONK KNOCKBACK!', color: '#ffd166', w: 0.85, cost: 0, desc:'Massive radial BONK: damage + huge knockback + stun' },
   vacuum:   { icon: '🧲', name: 'MAGNET!', color: '#22d3ee', w: 1.5, cost: 0, desc:'Every XP gem on the field flies to you' },
   chest:    { icon: '▣', name: 'VOID CHEST!', color: '#ffd166', w: 0, cost: 0, rare: true, desc:'VERY RARE void spawn — open it for 10 card picks in a row' },
   bomb:     { icon: '●', name: 'VOID BOMB!', color: '#ff6b81', w: 0.9, cost: 0, desc:'Massive blast around you' },
-  bonk:     { icon: '🔨', name: 'BONK KNOCKBACK!', color: '#ffd166', w: 0.85, cost: 0, desc:'Massive radial BONK: damage + huge knockback + stun' },
   heart:    { icon: '♥', name: 'FULL HEART!', color: '#ff6b81', w: 0.95, cost: 0, desc:'Restore 55% HP' },
   overclock:{ icon: '»', name: 'OVERCLOCK!', color: '#2dd4bf', w: 0.9, cost: 0, desc:'+45% speed, +90% fire rate, 12s' },
   doubledmg:{ icon: '⚔', name: 'DOUBLE DAMAGE!', color: '#ff4757', w: 0.85, cost: 5000, desc:'TRIPLE weapon damage for 12s' },
@@ -5819,11 +5819,12 @@ function renderShop() {
     for (const id of Object.keys(POWERUPS)) {
       const def = POWERUPS[id], owned = powerUnlocked(id);
       const item = document.createElement('div');
-      item.className = 'shop-item' + (owned ? ' unlocked' : '');
+      item.className = 'shop-item' + (owned ? ' unlocked' : '') + (id === 'bonk' ? ' power-highlight' : '');
+      item.dataset.powerId = id;
       item.innerHTML = '<div class="si-icon"><img class="px-icon shop-px" alt="" src="' + pixelIconUrl(id, def.color) + '"></div>' +
-        '<div class="si-name">' + def.name.replace('!','') + '</div>' +
+        '<div class="si-name">' + def.name.replace('!','') + (id === 'bonk' ? ' <span class="si-new">NEW</span>' : '') + '</div>' +
         '<div class="si-desc">' + def.desc + '</div>' +
-        '<div class="si-cost">' + (id === 'chest' ? '✓ VERY RARE IN THE VOID' : owned ? '✓ IN DROP POOL' : '🔒 ' + def.cost.toLocaleString() + ' coins') + '</div>';
+        '<div class="si-cost">' + (id === 'chest' ? '✓ VERY RARE IN THE VOID' : id === 'bonk' ? '✓ FREE • IN DROP POOL' : owned ? '✓ IN DROP POOL' : '🔒 ' + def.cost.toLocaleString() + ' coins') + '</div>';
       const btn = document.createElement('button');
       btn.textContent = owned ? 'Unlocked' : 'Unlock — 🪙 ' + def.cost.toLocaleString();
       btn.disabled = owned || meta.coins < def.cost;
