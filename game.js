@@ -8,6 +8,7 @@ const WORLD_W = 6400, WORLD_H = 4600;      // vast endless void arena
 const VIEW_SCALE = 0.47;                   // v15: zoom in just a little from v14 0.423
 const TIER_TIME = 120;                     // tier up every 2:00
 const BOSS_EVERY = 120;                    // named boss every 2:00 (first at 1:30)
+const DASH_TIME = 2.0;                     // dash effect window: 2 seconds, steerable
 const $ = id => document.getElementById(id);
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const dist2 = (ax, ay, bx, by) => { const dx = ax - bx, dy = ay - by; return dx * dx + dy * dy; };
@@ -1881,9 +1882,12 @@ function tryDash() {
   if (l < 0.1) { dx = Math.cos(player.angle); dy = Math.sin(player.angle); }
   else { dx /= l; dy /= l; }
   player.dashX = dx; player.dashY = dy;
-  player.dashT = 0.26; player.dashCd = run.character === 'lancer' ? 1.0 : 1.6; player.dashHit = new Set();
+  // 2s dash window. Balanced speed: strong burst tapering to a glide
+  // (see movement), steerable with input, cooldown outlasts the dash so
+  // it cannot chain forever: 2s dash + ~1.2s recovery (Lancer faster).
+  player.dashT = DASH_TIME; player.dashCd = run.character === 'lancer' ? 2.7 : 3.2; player.dashHit = new Set();
   player.hurtCd = Math.max(player.hurtCd, 0.45); // i-frames through the dash
-  player.vx = dx * 1450; player.vy = dy * 1450;
+  player.vx = dx * 920; player.vy = dy * 920;
   AudioSys.dash();
   addParticles(player.x, player.y, heroOf(run.character).trail, 30, 340, 0.5, 4.2); shake = Math.max(shake, 3);
   rings.push({ x: player.x, y: player.y, r: 6, maxR: 110, life: 0.35, color: heroOf(run.character).trail });
@@ -2318,7 +2322,20 @@ function update(dt) {
   const accel = ml > 0.05 ? 10.5 : 7; // snappy start, glidey stop
   const moveSpeed = stats.speed * (run.cloakT > 0 ? 1.6 : 1) * (run.overclockT > 0 ? 1.45 : 1) * (run.ghostT > 0 ? 1.3 : 1);
   if (!isFinite(player.vx + player.vy)) { player.vx = 0; player.vy = 0; }
-  if (player.dashT > 0) { player.vx = player.dashX * 1450; player.vy = player.dashY * 1450; }
+  if (player.dashT > 0) {
+    // Steerable 2s dash: direction bends toward input, speed tapers
+    // 920 -> 500 over the window (avg ~710, ~1.4k px if held straight).
+    if (ml > 0.3) {
+      const k = Math.min(1, dt * 3.2);
+      player.dashX += (mx - player.dashX) * k;
+      player.dashY += (my - player.dashY) * k;
+      const dl = Math.hypot(player.dashX, player.dashY) || 1;
+      player.dashX /= dl; player.dashY /= dl;
+    }
+    const dashSpeed = 500 + 420 * (player.dashT / DASH_TIME);
+    player.vx = player.dashX * dashSpeed; player.vy = player.dashY * dashSpeed;
+    if (Math.random() < 0.55) addParticles(player.x, player.y, heroOf(run.character).trail, 2, 120, 0.4, 3.6);
+  }
   else {
     player.vx += (mx * moveSpeed - player.vx) * Math.min(1, dt * accel);
     player.vy += (my * moveSpeed - player.vy) * Math.min(1, dt * accel);
@@ -2338,7 +2355,7 @@ function update(dt) {
       if (e.dead || player.dashHit.has(e.id)) continue;
       if (dist2(player.x, player.y, e.x, e.y) < (e.r + 72) * (e.r + 72)) {
         player.dashHit.add(e.id);
-        damageEnemy(e, effDmg() * 1.6 + 20, player.dashX * 520, player.dashY * 520);
+        damageEnemy(e, effDmg() * 1.25 + 16, player.dashX * 520, player.dashY * 520);
       }
     }
   }
@@ -4575,7 +4592,7 @@ function updateHud(force) {
       : 'E — ' + hero.power + ' READY';
     if (ab) ab.classList.toggle('ready', player.abilityCd <= 0);
     const db = $('dash-line');
-    if (db) db.textContent = player.dashCd > 0 ? 'Dash ' + player.dashCd.toFixed(1) + 's' : 'Space — Dash READY';
+    if (db) db.textContent = player.dashT > 0 ? 'DASHING ' + player.dashT.toFixed(1) + 's' : player.dashCd > 0 ? 'Dash ' + player.dashCd.toFixed(1) + 's' : 'Space — Dash READY';
   }
   hudSet('timer','textContent', fmtTime(run.t));
   const def = tierDef(run.t);
