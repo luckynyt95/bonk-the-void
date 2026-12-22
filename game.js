@@ -2117,13 +2117,56 @@ function spawnEncircle(n, type, radius) {
                      clamp(player.y + Math.sin(a) * radius, 40, WORLD_H - 40));
   }
 }
-// Only SOME enemies throw projectiles (shooter, sniper, tank, worm,
-// burrower, summoner). Everyone else is melee / charge / support. No zones.
-function throwProjectile(e, speed, dmg, color, size, spread) {
+// Only SOME enemies throw things, each with its own pixel throwable:
+// shooter/sniper = bullets, worm/summoner = bottles, tank/burrower = shoes,
+// goblin = racket. Everyone else is melee / charge / support. No zones.
+function throwProjectile(e, speed, dmg, color, size, spread, kind) {
   const a = Math.atan2(player.y - e.y, player.x - e.x) + (spread || 0);
   pushEBullet({ x:e.x, y:e.y - 10, vx:Math.cos(a) * speed, vy:Math.sin(a) * speed,
-    life:3.4, dmg:Math.round(dmg), color, r:size || 9, thrown:true });
+    life:3.4, dmg:Math.round(dmg), color, r:size || 9, thrown:true, kind:kind || 'bullet' });
   addParticles(e.x, e.y - 14, color, 8, 160, 0.3, 3.4);
+}
+// Pixel throwables, drawn tumbling: bottle / shoe / racket / bullet.
+function drawThrowable(b) {
+  const kind = b.kind || 'bullet';
+  const ang = Math.atan2(b.vy, b.vx);
+  ctx.save(); ctx.translate(b.x, b.y);
+  if (kind !== 'bullet') ctx.scale(1.4, 1.4);
+  if (kind === 'bullet') {
+    ctx.rotate(ang);
+    ctx.fillStyle = 'rgba(255,209,102,0.35)'; ctx.fillRect(-26, -3, 18, 6); // tracer
+    ctx.fillStyle = '#ffd166'; ctx.fillRect(-10, -4, 14, 8);
+    ctx.fillStyle = '#fff7d6'; ctx.fillRect(4, -3, 7, 6);
+    ctx.fillStyle = '#b45309'; ctx.fillRect(-13, -4, 4, 8);
+  } else if (kind === 'bottle') {
+    ctx.rotate(ang + globalT * 7);
+    ctx.fillStyle = b.color || '#22c55e';
+    ctx.fillRect(-7, -13, 14, 22);            // body
+    ctx.fillRect(-4, -20, 8, 8);              // neck
+    ctx.fillStyle = '#d6a35c'; ctx.fillRect(-4, -24, 8, 5); // cork
+    ctx.fillStyle = '#fef9c3'; ctx.fillRect(-7, -4, 14, 8); // label
+    ctx.fillStyle = 'rgba(255,255,255,0.75)'; ctx.fillRect(-5, -11, 3, 16); // shine
+    ctx.fillStyle = '#14532d'; ctx.fillRect(-7, 6, 14, 3);
+  } else if (kind === 'shoe') {
+    ctx.rotate(ang + globalT * 9);
+    ctx.fillStyle = b.color || '#f4842c';
+    ctx.fillRect(-16, -8, 24, 10);            // upper
+    ctx.fillRect(4, -4, 13, 6);               // toe
+    ctx.fillRect(-16, -14, 9, 7);             // heel/ankle
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(-17, 2, 35, 5); // sole
+    ctx.fillStyle = '#1f2937'; ctx.fillRect(-17, 7, 35, 3);
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(-6, -11, 3, 5); ctx.fillRect(0, -10, 3, 5); // laces
+  } else if (kind === 'racket') {
+    ctx.rotate(ang + globalT * 11);
+    ctx.strokeStyle = b.color || '#38bdf8'; ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.ellipse(6, 0, 17, 13, 0, 0, TAU); ctx.stroke(); // frame
+    ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 1.6;
+    for (const o of [-8, -3, 2, 7, 12]) { ctx.beginPath(); ctx.moveTo(6 + o, -11); ctx.lineTo(6 + o, 11); ctx.stroke(); }
+    for (const o of [-7, -2, 3, 8]) { ctx.beginPath(); ctx.moveTo(-9, o); ctx.lineTo(21, o); ctx.stroke(); }
+    ctx.fillStyle = '#92400e'; ctx.fillRect(-24, -3, 15, 6); // handle
+    ctx.fillStyle = '#451a03'; ctx.fillRect(-24, -3, 4, 6);
+  }
+  ctx.restore();
 }
 function fireEnemyAbility(e) {
   const dx = player.x - e.x, dy = player.y - e.y, d = Math.hypot(dx, dy) || 1;
@@ -2152,7 +2195,7 @@ function fireEnemyAbility(e) {
       e.chargeT = 0.45; e.chargeX = Math.cos(a); e.chargeY = Math.sin(a);
       break; }
     case 'tank': // BOULDER THROW: one big slow rock at the hero
-      throwProjectile(e, 255, e.dmg * 0.95, '#f4842c', 17);
+      throwProjectile(e, 255, e.dmg * 0.95, '#f4842c', 17, 0, 'shoe'); // tank hurls a shoe
       shake = Math.max(shake, 4);
       break;
     case 'warden': // AEGIS PULSE: ally shields + shove (no dome)
@@ -2174,17 +2217,18 @@ function fireEnemyAbility(e) {
     case 'shooter': // THROWN FAN: projectiles only, no zones
       for (const off of [-0.35, -0.17, 0, 0.17, 0.35]) {
         const a = Math.atan2(dy, dx) + off;
-        pushEBullet({ x:e.x, y:e.y, vx:Math.cos(a) * 300, vy:Math.sin(a) * 300, life:3.2,
+        pushEBullet({ x:e.x, y:e.y, vx:Math.cos(a) * 300, vy:Math.sin(a) * 300, life:3.2, kind:'bullet', color:'#ffd166',
           dmg:Math.round(15 * (1 + run.t / 420)) });
       }
       break;
     case 'summoner': // SUMMON + one thrown magic bolt
-      throwProjectile(e, 300, 16 * (1 + run.t / 420), '#a78bfa', 10);
+      throwProjectile(e, 300, 16 * (1 + run.t / 420), '#a78bfa', 11, 0, 'bottle'); // summoner throws a potion bottle
       if (!run.arena) spawnEncircle(2, 'mini', 360);
       break;
     case 'goblin': { // COIN SNATCH: steals run coins, flees faster
       const steal = Math.min(35, Math.max(0, run.coins));
       if (steal > 0) { addCoins(-steal, 'kills'); subtoast('GOBLIN SNATCHED ' + steal + ' COINS — catch it!'); }
+      throwProjectile(e, 380, 17 * (1 + run.t / 420), '#38bdf8', 14, 0, 'racket'); // goblin throws a racket
       e.abBoostT = 3;
       break; }
     case 'elite': // COMMAND: roar buffs the horde, ring closes in
@@ -2198,7 +2242,7 @@ function fireEnemyAbility(e) {
       AudioSys.horn(); shake = Math.max(shake, 8);
       break;
     case 'worm': // SLIME SPIT: thrown glob
-      throwProjectile(e, 285, 15 * (1 + run.t / 420), '#84cc16', 11);
+      throwProjectile(e, 285, 15 * (1 + run.t / 420), '#22c55e', 11, 0, 'bottle'); // worm spits a slime bottle
       break;
     case 'wraith': { // DREAD: blink behind hero
       addParticles(e.x, e.y, e.color, 28, 300, 0.45, 4);
@@ -2217,11 +2261,11 @@ function fireEnemyAbility(e) {
       if (d < 300 && player.dashT <= 0) { player.vx -= ux * 520; player.vy -= uy * 520; }
       break;
     case 'sniper': // THROWN BOLT: one fast, heavy projectile
-      throwProjectile(e, 640, 30 * (1 + run.t / 430), '#e879f9', 8);
+      throwProjectile(e, 640, 30 * (1 + run.t / 430), '#e879f9', 8, 0, 'bullet'); // sniper bullet
       AudioSys.tone(880, 0.15, 'square', 0.03, 440);
       break;
     case 'burrower': // ROCK THROW: three rocks in a spread
-      for (const off of [-0.22, 0, 0.22]) throwProjectile(e, 345, e.dmg * 0.55, '#d97706', 12, off);
+      for (const off of [-0.22, 0, 0.22]) throwProjectile(e, 345, e.dmg * 0.55, '#ef4444', 13, off, 'shoe'); // burrower throws shoes
       break;
     case 'healer': // SANCTUARY: heal + cleanse + shield allies (no dome)
       for (const o of enemies) if (!o.dead && dist2(o.x, o.y, e.x, e.y) < 480 * 480) {
@@ -3197,7 +3241,7 @@ function update(dt) {
       if (e.shootCd <= 0 && d < 480 && !player.dead) {
         e.shootCd = 2.4;
         const a = Math.atan2(dy, dx);
-        [-0.22,0,0.22].forEach(off=>{const aa=a+(run.t>240?off:0); pushEBullet({ x: e.x, y: e.y, vx: Math.cos(aa) * 285, vy: Math.sin(aa) * 285, life: 3.2, dmg: Math.round(16*(1+run.t/400)) });});
+        [-0.22,0,0.22].forEach(off=>{const aa=a+(run.t>240?off:0); pushEBullet({ x: e.x, y: e.y, vx: Math.cos(aa) * 285, vy: Math.sin(aa) * 285, life: 3.2, kind:'bullet', color:'#ffd166', dmg: Math.round(16*(1+run.t/400)) });});
         AudioSys.tone(430, 0.12, 'sine', 0.028, 190);
       }
     }
@@ -3239,7 +3283,7 @@ function update(dt) {
       else if (e.under) { wantX*=2.1; wantY*=2.1;
         if (Math.random()<0.5) addParticles(e.x,e.y,'#92400e',2,90,0.4,4);
         if (e.burrowCd<=0 || d<90) { e.under=false; e.burrowCd=rr(2.6,3.8);
-          for (const off of [-0.25,0,0.25]) throwProjectile(e, 330, 20*(1+run.t/430), '#d97706', 12, off);
+          for (const off of [-0.25,0,0.25]) throwProjectile(e, 330, 20*(1+run.t/430), '#ef4444', 13, off, 'shoe');
           addParticles(e.x,e.y,'#f59e0b',40,380,0.6,4.5); shake=Math.max(shake,6); } } }
     if (e.type === 'healer') { // stays mid-range, heals wounded allies, flees hero
       if (d < 420) { wantX = -wantX; wantY = -wantY; }
@@ -4680,6 +4724,7 @@ function render() {
     for (const e of vis) drawEnemy(e);
     // Enemy orbs: glowing spheres
     for (const b of ebullets) {
+      if (b.kind) { drawThrowable(b); continue; }
       const br = b.r ? b.r + 3 : 13;
       const og = ctx.createRadialGradient(b.x - 2, b.y - 2, 1, b.x, b.y, br * 0.7);
       og.addColorStop(0, '#ffffff'); og.addColorStop(0.4, b.color || '#f472b6'); og.addColorStop(1, 'rgba(232,67,147,0.15)');
