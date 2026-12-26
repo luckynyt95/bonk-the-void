@@ -9,7 +9,7 @@ const VIEW_SCALE = 0.47;                   // v15: zoom in just a little from v1
 const TIER_TIME = 120;                     // tier up every 2:00
 const BOSS_EVERY = 120;                    // named boss every 2:00 (first at 1:30)
 const DASH_TIME = 0.35;                    // fixed-direction dash burst; cooldown is 2s
-const BUILD_STAMP = 'v22-legendary-2026-12-27';
+const BUILD_STAMP = 'v23-halo-input-fix-2026-12-27';
 const $ = id => document.getElementById(id);
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const dist2 = (ax, ay, bx, by) => { const dx = ax - bx, dy = ay - by; return dx * dx + dy * dy; };
@@ -1424,8 +1424,11 @@ function toLogical(clientX, clientY) {
   const r = canvas.getBoundingClientRect();
   return { x: (clientX - r.left) / r.width * W, y: (clientY - r.top) / r.height * H };
 }
+function clearInput() { for (const k in keys) keys[k] = false; joy.active = false; joy.id = null; joy.dx = joy.dy = 0; mouse.down = false; }
+const KEY_BY_CODE = { KeyW:'w', KeyA:'a', KeyS:'s', KeyD:'d', ArrowUp:'arrowup', ArrowDown:'arrowdown', ArrowLeft:'arrowleft', ArrowRight:'arrowright', Space:' ', ShiftLeft:'shift', ShiftRight:'shift', KeyE:'e', KeyP:'p', KeyM:'m', Escape:'escape', Digit1:'1', Digit2:'2', Digit3:'3' };
+const keyOf = e => KEY_BY_CODE[e.code] || (e.key || '').toLowerCase();
 window.addEventListener('keydown', e => {
-  const k = e.key.toLowerCase();
+  const k = keyOf(e);
   if (!keys[k]) keyAt[k] = ++keySeq; // last-pressed wins per axis (stuck opposite key can't cancel movement)
   keys[k] = true;
   if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k)) e.preventDefault();
@@ -1437,8 +1440,9 @@ window.addEventListener('keydown', e => {
   if ((k === ' ' || k === 'shift') && state === 'playing') tryDash();
   if (k === 'e' && state === 'playing') useAbility();
 });
-window.addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
-window.addEventListener('blur', () => { for (const k in keys) keys[k] = false; joy.active = false; joy.dx = joy.dy = 0; });
+window.addEventListener('keyup', e => { keys[keyOf(e)] = false; });
+window.addEventListener('blur', clearInput);
+document.addEventListener('mouseleave', () => { mouse.down = false; });
 canvas.addEventListener('mousemove', e => {
   const p = toLogical(e.clientX, e.clientY);
   mouse.x = p.x; mouse.y = p.y; mouse.aimUntil = performance.now() + 2500;
@@ -1451,6 +1455,7 @@ canvas.addEventListener('touchstart', e => {
   const nowTap = performance.now();
   if (state === 'playing' && nowTap - lastTapAt < 320) tryDash(); // double-tap dash
   lastTapAt = nowTap;
+  if (joy.active) { e.preventDefault(); return; } // one steering finger only
   const t = e.changedTouches[0], p = toLogical(t.clientX, t.clientY);
   joy.active = true; joy.id = t.identifier; joy.ox = p.x; joy.oy = p.y; joy.dx = 0; joy.dy = 0;
   e.preventDefault();
@@ -1467,12 +1472,12 @@ canvas.addEventListener('touchmove', e => {
   e.preventDefault();
 }, { passive: false });
 const endTouch = e => {
-  for (const t of e.changedTouches) if (t.identifier === joy.id) { joy.active = false; joy.dx = 0; joy.dy = 0; }
+  for (const t of e.changedTouches) if (t.identifier === joy.id) { joy.active = false; joy.id = null; joy.dx = 0; joy.dy = 0; }
 };
 canvas.addEventListener('touchend', endTouch);
 canvas.addEventListener('touchcancel', endTouch);
 ['pointerdown','keydown','touchstart'].forEach(ev=>document.addEventListener(ev,()=>AudioSys.init(),{passive:true}));
-document.addEventListener('visibilitychange', () => { if (document.hidden && state === 'playing') pauseGame(); });
+document.addEventListener('visibilitychange', () => { clearInput(); if (document.hidden && state === 'playing') pauseGame(); });
 
 // ---------------- Game state ----------------
 let state = 'menu'; // menu | playing | levelup | paused | dying | end
@@ -1555,7 +1560,7 @@ function startRun(daily) {
     race: daily ? { splits: {}, finish: null } : null,
     overclockT: 0, tauntCd: 14, bossPhase: 0, submitted: false, rewards:{}, bonusCoins:0,
     meteorT:0, meteorCd:0, stormT:0, stormCd:0, ghostT:0, critT:0,
-    spells:{}, heroSlowT:0, heroSlowF:1, latchT:0, spellDropCd: 26, chestCd: rr(180, 360), chestsOpened: 0, haloT:0, haloLvl:0, haloAngle:0, dmgWindowT:0, dmgWindow:0, deathCause:null, lastHitSource:null, lastHitAt:-99,
+    spells:{}, heroSlowT:0, heroSlowF:1, latchT:0, spellDropCd: 26, chestCd: rr(180, 360), chestsOpened: 0, haloT:0, haloLvl:0, haloAngle:0, impulseCd:0, dmgWindowT:0, dmgWindow:0, deathCause:null, lastHitSource:null, lastHitAt:-99,
   };
   pendingLevels = 0; chestCardsLeft = 0; shake = 0; hitFlash = 0; pulseT = 0.35;
   cam.x = player.x; cam.y = player.y;
@@ -2199,6 +2204,16 @@ function drawThrowable(b) {
   }
   ctx.restore();
 }
+// External shove/pull on the hero: one capped impulse at a time, never
+// stacking from a whole pack in the same frame (that read as the hero
+// moving by itself late-run). Dash still escapes everything.
+function shovePlayer(vx, vy) {
+  if (!player || player.dead || player.dashT > 0 || (run && run.impulseCd > 0)) return;
+  const m = Math.hypot(vx, vy), cap = 560;
+  if (m > cap) { vx = vx / m * cap; vy = vy / m * cap; }
+  player.vx += vx; player.vy += vy;
+  if (run) run.impulseCd = 0.45;
+}
 function fireEnemyAbility(e) {
   const dx = player.x - e.x, dy = player.y - e.y, d = Math.hypot(dx, dy) || 1;
   const ux = dx / d, uy = dy / d;
@@ -2233,7 +2248,7 @@ function fireEnemyAbility(e) {
       for (const o of enemies) if (!o.dead && o !== e && dist2(o.x, o.y, e.x, e.y) < 420 * 420) {
         o.shield = Math.max(o.shield || 0, o.maxHp * 0.14); o.maxShield = Math.max(o.maxShield || 0, o.shield);
       }
-      if (d < 330 && player.dashT <= 0) { player.vx -= ux * 560; player.vy -= uy * 560; }
+      if (d < 330) shovePlayer(-ux * 560, -uy * 560);
       rings.push({ x:e.x, y:e.y, r:14, maxR:190, life:0.5, color:'#14b8a6' });
       break;
     case 'splitter': // SPIT: launch minis to encircle the hero
@@ -2289,7 +2304,7 @@ function fireEnemyAbility(e) {
       for (const o of enemies) if (!o.dead && o !== e && dist2(o.x, o.y, e.x, e.y) < 380 * 380) {
         o.shield = Math.max(o.shield || 0, o.maxHp * 0.12); o.maxShield = Math.max(o.maxShield || 0, o.shield);
       }
-      if (d < 300 && player.dashT <= 0) { player.vx -= ux * 520; player.vy -= uy * 520; }
+      if (d < 300) shovePlayer(-ux * 520, -uy * 520);
       break;
     case 'sniper': // THROWN BOLT: one fast, heavy projectile
       throwProjectile(e, 640, 30 * (1 + run.t / 430), '#e879f9', 8, 0, 'bullet'); // sniper bullet
@@ -2383,7 +2398,7 @@ function fireEnemyAbility(e) {
       e.x = clamp(player.x - ux*340, 40, WORLD_W-40); e.y = clamp(player.y - uy*340, 40, WORLD_H-40);
       break;
     case 'gravemaw': { // EVENT HORIZON BITE: vacuum pull then slam where you stand
-      if (player.dashT <= 0 && d < 720) { player.vx += ux*620; player.vy += uy*620; }
+      if (d < 720) shovePlayer(ux * 620, uy * 620);
       telegraphs.push({ kind:'slam', x:player.x, y:player.y, r:150, t:0.95, max:0.95, dmg:e.dmg, color:'#f43f5e' });
       rings.push({ x:e.x, y:e.y, r:16, maxR:340, life:0.55, color:'#f43f5e' });
       shake = Math.max(shake,7); subtoast('GRAVEMAW — it pulls you in'); break; }
@@ -3028,6 +3043,7 @@ function update(dt) {
   run.flareT = Math.max(0, (run.flareT || 0) - dt);
   if (run.flareT > 0) run.flareA += dt * 2.35; // rotating solar cross
   run.contactCd = Math.max(0, run.contactCd - dt);
+  run.impulseCd = Math.max(0, (run.impulseCd || 0) - dt);
   run.heroSlowT = Math.max(0, (run.heroSlowT || 0) - dt);
   if (run.heroSlowT <= 0) run.heroSlowF = 1;
   run.latchT = Math.max(0, (run.latchT || 0) - dt);
@@ -3117,6 +3133,13 @@ function update(dt) {
     }
   }
 
+  // GRAVITY SHIFT mutator: gentle drift, applied ONCE per update.
+  // (v22 bug: this sat inside the per-enemy loop, so ~200 enemies applied
+  // it ~200x per frame from Sector 8 / ~14:00 — the hero steered itself.)
+  if (hasMutator('gravity') && !player.dead && player.dashT <= 0) {
+    player.vx += Math.sin(run.t * 0.7) * 240 * dt;
+    player.vy += Math.cos(run.t * 0.55) * 240 * dt;
+  }
   // --- Player movement: buttery acceleration + lean ---
   let mx = 0, my = 0;
   const axis = (neg, pos) => {
@@ -3144,6 +3167,12 @@ function update(dt) {
   else {
     player.vx += (mx * moveSpeed - player.vx) * Math.min(1, dt * accel);
     player.vy += (my * moveSpeed - player.vy) * Math.min(1, dt * accel);
+    // hands off = friction (accel 7) stops the hero in well under a second;
+    // no deadzone snap, so the gentle Gravity Shift drift can still act.
+    { // hard cap outside dash: stacked forces can never launch the hero
+      const sp = Math.hypot(player.vx, player.vy), cap = Math.max(moveSpeed * 1.35, 620);
+      if (sp > cap) { player.vx = player.vx / sp * cap; player.vy = player.vy / sp * cap; }
+    }
     // Movement guarantee: input always produces real velocity along its
     // direction — no external force/collision state can pin the hero.
     if (ml > 0.3 && !player.dead) {
@@ -3804,7 +3833,7 @@ function update(dt) {
           else if (roll < 0.75) { slamAt(player.x,player.y,190,0.9); slamAt(player.x+rr(-320,320),player.y+rr(-240,240),155,1.05); }
           else lineAtk(Math.atan2(dy,dx), 840, 92, 0.55);
         } else if (kind === 'voidmaw') {
-          if (player.dashT <= 0 && d < 900) { player.vx += dx/d*520; player.vy += dy/d*520; }
+          if (d < 900) shovePlayer(dx / d * 520, dy / d * 520);
           if (roll < 0.5) slamAt(player.x,player.y,215,0.95);
           else if (roll < 0.8) telegraphs.push({ kind:'summon', x:e.x, y:e.y, r:125, t:0.8, max:0.8, boss:true, color:'#f43f5e' });
           else lineAtk(Math.atan2(dy,dx), 800, 120, 0.6);
@@ -3935,7 +3964,6 @@ function update(dt) {
       const wl = Math.hypot(wantX, wantY) || 1; wantX /= wl; wantY /= wl;
       if (d < 235 && e.cyclePhase !== 'attack') { wantX = -rx; wantY = -ry; } // hard back-off outside attack window
     }
-    if (hasMutator('gravity') && !player.dead) { player.vx += Math.sin(run.t * 0.7) * 55 * dt; player.vy += Math.cos(run.t * 0.55) * 55 * dt; }
     // Anti-overlap separation: chaotic horde, but bodies don't stack into
     // one unreadable blob. No formations — just personal space.
     gridNear(e.x, e.y, e.r + 95, o => {
@@ -5847,11 +5875,15 @@ function drawPlayer() {
   }
   ctx.globalAlpha = 1;
   ctx.save(); ctx.translate(px(player.x), px(player.y));
-  const magnetR = Math.min(260, stats.magnet);
-  ctx.fillStyle = 'rgba(126,240,212,0.35)';
-  for (let i = 0; i < 28; i++) {
-    const a = i / 28 * TAU + globalT * 0.6;
-    ctx.fillRect(px(Math.cos(a) * magnetR - 2), px(Math.sin(a) * magnetR - 2), 4, 4);
+  // No permanent magnet ring: it read as a mystery halo around the hero.
+  // The dotted ring only shows while MAGNET vacuum is actually running.
+  if (run.vacuumT > 0) {
+    const magnetR = Math.min(260, stats.magnet);
+    ctx.fillStyle = 'rgba(126,240,212,0.5)';
+    for (let i = 0; i < 28; i++) {
+      const a = i / 28 * TAU + globalT * 0.6;
+      ctx.fillRect(px(Math.cos(a) * magnetR - 2), px(Math.sin(a) * magnetR - 2), 4, 4);
+    }
   }
   if (run.character === 'helios' && !player.dead) { // Radiant Aura boundary
     ctx.fillStyle = 'rgba(251,191,36,0.75)';
@@ -5864,12 +5896,7 @@ function drawPlayer() {
   }
   if (run.shieldT > 0) pxRing(0, 0, player.r + 19 + Math.sin(globalT * 7) * 2, 'rgba(125,211,252,0.95)', 6);
   if (stats.orbit > 0) {
-    const orbitR = 78;
-    ctx.fillStyle = 'rgba(255,209,102,0.4)';
-    for (let i = 0; i < 24; i++) {
-      const a = i / 24 * TAU;
-      ctx.fillRect(px(Math.cos(a) * orbitR - 2), px(Math.sin(a) * orbitR - 2), 4, 4);
-    }
+    const orbitR = 78; // orbit blades only, no guide ring (halo clutter)
     for (let i = 0; i < stats.orbit; i++) {
       const a = player.orbitAngle + i / stats.orbit * TAU;
       const bx = Math.cos(a) * orbitR, by = Math.sin(a) * orbitR;
@@ -6183,7 +6210,7 @@ function cardDelta(u) {
 }
 function openLevelUp() {
   if ((state !== 'playing' && state !== 'levelup') || !player || player.dead || pendingLevels <= 0) return;
-  state = 'levelup';
+  state = 'levelup'; clearInput(); player.vx = player.vy = 0;
   const _lt=document.querySelector('.levelup-title'); if(_lt)_lt.textContent=chestCardsLeft>0?'▣ VOID CHEST — PICK '+(11-Math.min(10,chestCardsLeft))+' / 10':'LEVEL UP!'+(pendingLevels>1?'  ('+pendingLevels+' queued)':'');
   CG.gameplayStop();
   AudioSys.levelup();
@@ -6396,6 +6423,7 @@ function renderAchievements() {
 }
 function pauseGame() {
   if (state !== 'playing') return;
+  clearInput();
   state = 'paused';
   CG.gameplayStop();
   showOnly('pause');
