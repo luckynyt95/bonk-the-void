@@ -9,7 +9,7 @@ const VIEW_SCALE = 0.47;                   // v15: zoom in just a little from v1
 const TIER_TIME = 120;                     // tier up every 2:00
 const BOSS_EVERY = 120;                    // named boss every 2:00 (first at 1:30)
 const DASH_TIME = 0.35;                    // fixed-direction dash burst; cooldown is 2s
-const BUILD_STAMP = 'v33-daily-rift-trials-2026-12-27';
+const BUILD_STAMP = 'v34-poki-audit-2026-12-27';
 const $ = id => document.getElementById(id);
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const finiteOr = (v, fallback) => Number.isFinite(Number(v)) ? Number(v) : fallback;
@@ -2115,7 +2115,7 @@ async function startRun(daily) {
   $('boss-bar').classList.add('hidden');
   $('objective').textContent = daily ? dailyTrialHudText()
     : run.challenge !== null && run.challenge !== undefined ? '⚔ CHALLENGE SEED ' + run.seed + ' — beat your friend!'
-    : 'BONK THE VOID — v33';
+    : 'BONK THE VOID — v34';
   if (dailyTrialDef && dailyTrialDef.id === 'sigil') spawnDailySigil();
   state = 'playing';
   CG.gameplayStart();
@@ -5500,6 +5500,7 @@ const ICON_MOTIFS = {
   bonk:m=>{m.R(2,2,9,5);m.R(3,3,7,1,'W');m.R(6,7,3,7,'D');for(let i=0;i<6;i++){const a=i/6*Math.PI*2;m.P(Math.round(12+Math.cos(a)*3),Math.round(8+Math.sin(a)*5),'W');}},
   vacuum:m=>{m.C(8,8,6);m.C(8,8,3,'W');m.P(8,8,'D');m.L(8,1,8,4,'W');m.L(1,8,4,8,'W');m.L(12,8,15,8,'W');},
   chest:m=>{m.R(2,4,12,9);m.R(2,4,12,2,'D');m.R(7,7,3,4,'W');m.P(8,9,'K');m.L(2,7,14,7,'K');},
+  sigil:m=>{m.D(8,8,6);m.D(8,8,3,'W');m.P(8,8,'K');m.P(8,1,'W');m.P(8,14,'W');m.P(1,8,'W');m.P(14,8,'W');},
   bomb:m=>{m.C(8,10,5,'A',true);m.R(6,7,3,3,'W');m.L(10,5,13,2,'D');m.P(14,1,'W');m.P(12,1,'D');m.P(14,4,'D');},
   heart:m=>{m.C(5,6,3,'A',true);m.C(11,6,3,'A',true);m.D(8,10,5);m.R(4,4,2,2,'W');m.L(6,9,10,9,'D');},
   overclock:m=>{m.L(10,1,5,8);m.L(5,8,9,8,'W');m.L(9,8,4,14);m.C(12,12,2,'D');m.P(3,3,'W');},
