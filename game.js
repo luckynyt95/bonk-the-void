@@ -9,7 +9,7 @@ const VIEW_SCALE = 0.47;                   // v15: zoom in just a little from v1
 const TIER_TIME = 120;                     // tier up every 2:00
 const BOSS_EVERY = 120;                    // named boss every 2:00 (first at 1:30)
 const DASH_TIME = 0.35;                    // fixed-direction dash burst; cooldown is 2s
-const BUILD_STAMP = 'v38-tiny5-font-2026-12-27';
+const BUILD_STAMP = 'v39-daily-board-old-lb-thin-font-2026-12-27';
 const $ = id => document.getElementById(id);
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const finiteOr = (v, fallback) => Number.isFinite(Number(v)) ? Number(v) : fallback;
@@ -500,7 +500,7 @@ function migrateIdentityEntries() {
     // Re-dedupe by identity + UTC day after migration, keeping the best.
     const byKey = new Map();
     for (const e of q) {
-      const dk = entryKey(e) + '|' + (e.dailySeed || '');
+      const dk = entryKey(e) + '|' + (e.daily ? 'daily:' : 'global:') + (e.dailySeed || '');
       if (!byKey.has(dk) || e.score > byKey.get(dk).score) byKey.set(dk, e);
     }
     GlobalBoard.saveQueue([...byKey.values()]);
@@ -1483,6 +1483,13 @@ const todaySeed = () => new Date().toISOString().slice(0, 10); // UTC day, same 
 // Ronnie's 4:16 run was already near it. Never reject a finished run here.
 const SCORE_CAP = 10000000;
 const scoreSane = score => Number.isFinite(score) && score >= 0 && score <= SCORE_CAP;
+// A Daily entry is ONLY a 5-minute kill race: score must equal kills and
+// time must fit the race. This rejects global-score docs that landed in a
+// daily collection under older builds (e.g. 922,990 pts / 16:34 shown as
+// a Daily entry) instead of displaying them on the Daily board.
+const isDailyKillsEntry = e => !!e && scoreSane(e.score) && e.score > 0 &&
+  Math.floor(e.score) === Math.floor(e.kills || 0) &&
+  Number(e.time || 0) <= DAILY_SECONDS + 15;
 const SCORE_QUEUE_KEY = 'voidborn_score_queue_v1';
 function fetchWithTimeout(url, options, ms) {
   const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
@@ -1583,6 +1590,8 @@ const GlobalBoard = {
   async submitNow(entry) {
     if (!globalBoardConfigured()) return { ok: false, error: 'Leaderboard not configured' };
     try {
+      if (entry.daily && !isDailyKillsEntry(entry))
+        return { ok: true, kept: true, best: 0, dailyOk: false }; // poisoned/legacy queue entry: drop, never write to Daily
       // Boards are separate: Daily Trial scores go ONLY to today's daily
       // board, normal runs ONLY to the global board. Never both.
       const res = entry.daily
@@ -1716,12 +1725,12 @@ const GlobalBoard = {
       if (!dailyOnly) throw e;
       rows = []; // today's daily collection may not exist yet
     }
-    return this.dedupe(rows);
+    return this.dedupe(dailyOnly ? rows.filter(isDailyKillsEntry) : rows);
   },
   async fetchTop(force) {
     if (!globalBoardConfigured()) return null;
     const now = Date.now();
-    if (!force && this.cache && now - this.cacheTs < 60000) return this.cache;
+    if (!force && this.cache && now - this.cacheTs < 60000) { this.cache.daily = (this.cache.daily || []).filter(isDailyKillsEntry); return this.cache; }
     if (this.fetchPromise) return this.fetchPromise;
     const work = (async () => {
       try {
@@ -1736,7 +1745,7 @@ const GlobalBoard = {
         if (this.cache) { this.cache.stale = true; return this.cache; }
         try {
           const raw = localStorage.getItem('voidborn_global_cache');
-          if (raw) { const c = JSON.parse(raw); this.cache = { all: c.all || [], daily: c.daily || [], stale: true }; return this.cache; }
+          if (raw) { const c = JSON.parse(raw); this.cache = { all: c.all || [], daily: (c.daily || []).filter(isDailyKillsEntry), stale: true }; return this.cache; }
         } catch (e2) {}
         return null;
       }
@@ -1773,7 +1782,7 @@ async function ownPercentiles() {
     const jobs = [];
     if (gScore > 0) jobs.push(GlobalBoard.percentileFor(gScore, 'scores')
       .then(r => { out.global = r; }).catch(() => {}));
-    if (dOwn && dOwn.score > 0) jobs.push(
+    if (dOwn && isDailyKillsEntry(dOwn)) jobs.push(
       GlobalBoard.percentileFor(dOwn.score, GlobalBoard.dailyCollection(null))
         .then(r => { out.daily = r; }).catch(() => {}));
     await Promise.all(jobs);
@@ -1997,7 +2006,7 @@ async function startRun(daily) {
   $('boss-bar').classList.add('hidden');
   $('objective').textContent = daily ? dailyTrialHudText()
     : run.challenge !== null && run.challenge !== undefined ? '⚔ CHALLENGE SEED ' + run.seed + ' — beat your friend!'
-    : 'BONK THE VOID — v38';
+    : 'BONK THE VOID — v39';
     state = 'playing';
   CG.gameplayStart();
   toast(daily ? 'DAILY — MOST KILLS IN 5:00' : 'BONK THE VOID', '#ffd166');
@@ -5631,7 +5640,7 @@ function render() {
         ctx.fillStyle = '#6b5636'; ctx.fillRect(-13, -52, 26, 78);
         ctx.fillStyle = '#8a6d3b'; ctx.fillRect(-18, -62, 36, 11); ctx.fillRect(-18, 18, 36, 10);
         ctx.shadowColor = 'rgba(231,200,115,0.5)'; ctx.shadowBlur = lowFx ? 0 : (10 * pulse);
-        ctx.fillStyle = '#e7c873'; ctx.font = 'bold 25px "Tiny5", monospace'; ctx.textAlign = 'center'; ctx.fillText('✦', 0, -14);
+        ctx.fillStyle = '#e7c873'; ctx.font = '400 25px "Tiny5", monospace'; ctx.textAlign = 'center'; ctx.fillText('✦', 0, -14);
       }
       ctx.restore();
     }
@@ -5665,7 +5674,7 @@ function render() {
         ctx.strokeStyle = tg.color; ctx.shadowColor = tg.color; ctx.shadowBlur = lowFx ? 0 : (12);
         ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(0, 0, tg.r, 0, TAU); ctx.stroke();
         ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, 0, tg.r * 0.78, 0, TAU); ctx.stroke();
-        ctx.shadowBlur = lowFx ? 0 : (0); ctx.fillStyle = '#fecdd3'; ctx.font = 'bold 25px "Tiny5", monospace'; ctx.textAlign = 'center';
+        ctx.shadowBlur = lowFx ? 0 : (0); ctx.fillStyle = '#fecdd3'; ctx.font = '400 25px "Tiny5", monospace'; ctx.textAlign = 'center';
         const runes = 'ᚱᚨᚦᚱᚨᚦᚱᚨᚦᚱᚨᚦ';
         for (let i = 0; i < 12; i++) { const a = globalT * 0.9 + i / 12 * TAU;
           ctx.fillText(runes[i], Math.cos(a) * tg.r * 0.89, Math.sin(a) * tg.r * 0.89 + 6); }
@@ -5781,7 +5790,7 @@ function render() {
       const ispr = cachedSprite('icon:spell:' + p.spell, ICON_MAPS['spell:' + p.spell] || ICON_MAPS.chest,
         { K: '#14101f', A: def.color, W: '#ffffff', D: '#ffd166' }, false);
       ctx.imageSmoothingEnabled = false; ctx.drawImage(ispr, -27, -27, 54, 54);
-      ctx.font = 'bold 16px "Tiny5", monospace'; ctx.fillStyle = '#ffffff';
+      ctx.font = '400 16px "Tiny5", monospace'; ctx.fillStyle = '#ffffff';
       ctx.fillText('SPELL', 0, 44);
       ctx.restore();
     }
@@ -5792,9 +5801,9 @@ function render() {
         const spr = cachedSprite('prop:ruin', PROP_MAPS.ruin.rows, PROP_MAPS.ruin.pal, false);
         drawPx(spr, run.shrine.x, run.shrine.y + Math.sin(globalT * 3) * 5, 84, 84);
         pxRing(run.shrine.x, run.shrine.y, 62 + Math.sin(globalT * 5) * 7, kind.color, 6);
-        ctx.fillStyle = kind.color; ctx.font = 'bold 23px "Tiny5", monospace'; ctx.textAlign = 'center';
+        ctx.fillStyle = kind.color; ctx.font = '400 23px "Tiny5", monospace'; ctx.textAlign = 'center';
         ctx.fillText('⛩ ' + kind.name, run.shrine.x, run.shrine.y + 66);
-        ctx.fillStyle = '#ffffff'; ctx.font = 'bold 17px "Tiny5", monospace';
+        ctx.fillStyle = '#ffffff'; ctx.font = '400 17px "Tiny5", monospace';
         ctx.fillText(kind.desc, run.shrine.x, run.shrine.y + 84);
       }
     }
@@ -5817,7 +5826,7 @@ function render() {
     for (const e of vis) drawEnemy(e);
     if (run.huntElite && !run.huntElite.dead) { // ELITE HUNT marker
       const h = run.huntElite, bobH = Math.sin(globalT * 6) * 6;
-      ctx.fillStyle = '#e84393'; ctx.font = 'bold 44px "Tiny5", monospace'; ctx.textAlign = 'center';
+      ctx.fillStyle = '#e84393'; ctx.font = '400 44px "Tiny5", monospace'; ctx.textAlign = 'center';
       ctx.fillText('🎯', h.x, h.y - h.r - 34 + bobH);
       pxRing(h.x, h.y, h.r + 26 + Math.sin(globalT * 6) * 5, 'rgba(232,67,147,0.85)', 5);
     }
@@ -5954,7 +5963,7 @@ function render() {
     ctx.textAlign = 'center';
     for (const d of dmgNums) { if (!inView(d.x, d.y, 60)) continue;
       ctx.globalAlpha = clamp(d.life * 1.8, 0, 1);
-      const pop = 1 + Math.max(0, d.life - 0.55) * 0.9; ctx.font = 'bold ' + Math.round((d.crit ? 32 : 21) * pop) + 'px monospace';
+      const pop = 1 + Math.max(0, d.life - 0.55) * 0.9; ctx.font = '400 ' + Math.round((d.crit ? 32 : 21) * pop) + 'px monospace';
       ctx.fillStyle = '#14101f';
       ctx.fillText(d.val, px(d.x) + 2, px(d.y) + 2);
       ctx.fillStyle = d.crit ? '#ffd166' : '#f3efff';
@@ -5965,7 +5974,7 @@ function render() {
     ctx.textAlign = 'center';
     for (const b of bubbles) { if (!inView(b.e.x, b.e.y, 160)) continue;
       const bx = b.e.x, by = b.e.y - (b.e.r || 20) - 56;
-      ctx.font = 'bold 22px "Tiny5", monospace';
+      ctx.font = '400 22px "Tiny5", monospace';
       const tw = ctx.measureText(b.text).width + 26;
       ctx.globalAlpha = clamp(Math.min(b.life, b.max - b.life + 0.4) * 2.2, 0, 1);
       ctx.fillStyle = '#0d0a1e';
@@ -6042,7 +6051,7 @@ function drawSpellHud() {
   const ids = Object.keys(run.spells);
   const x0 = 16, y0 = H - 76, sz = 52;
   ctx.save();
-  ctx.font = 'bold 16px "Tiny5", monospace'; ctx.textAlign = 'left'; ctx.fillStyle = 'rgba(243,239,255,0.85)';
+  ctx.font = '400 16px "Tiny5", monospace'; ctx.textAlign = 'left'; ctx.fillStyle = 'rgba(243,239,255,0.85)';
   ctx.fillText(ids.length ? 'SPELLS' : 'SPELLS — find a spell orb', x0, y0 - 8);
   for (let i = 0; i < MAX_SPELLS; i++) {
     const x = x0 + i * (sz + 8), id = ids[i];
@@ -6061,7 +6070,7 @@ function drawSpellHud() {
     ctx.imageSmoothingEnabled = false; ctx.drawImage(ispr, x + 7, y0 + 4, sz - 14, sz - 14);
     if (frac > 0.02) { ctx.fillStyle = 'rgba(3,2,12,0.68)';
       ctx.fillRect(x, y0, sz, sz * frac);
-      ctx.font = 'bold 20px "Tiny5", monospace'; ctx.fillStyle = '#ffffff';
+      ctx.font = '400 20px "Tiny5", monospace'; ctx.fillStyle = '#ffffff';
       ctx.fillText(sp.cd.toFixed(1), x + sz / 2, y0 + 30); }
     // level pips
     for (let k = 0; k < 5; k++) {
@@ -6120,7 +6129,7 @@ function drawPowerup(p) {
   ctx.strokeStyle = def.color; ctx.lineWidth = 4;
   ctx.strokeRect(-37, -37, 74, 74);
   if (def.rare) { ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 3; ctx.strokeRect(-44, -44, 88, 88);
-    ctx.fillStyle = '#ffd166'; ctx.font = 'bold 19px "Tiny5", monospace'; ctx.textAlign = 'center';
+    ctx.fillStyle = '#ffd166'; ctx.font = '400 19px "Tiny5", monospace'; ctx.textAlign = 'center';
     ctx.fillText(p.type === 'chest' ? '▣ VOID CHEST — 10 CARDS ▣' : p.type === 'sigil' ? '◆ VOID SIGIL ◆' : '★ RARE ★', 0, -52); }
   if (p.type === 'chest') { const pu = 50 + Math.sin(globalT * 4) * 7;
     ctx.strokeStyle = 'rgba(255,209,102,0.75)'; ctx.lineWidth = 3;
@@ -6128,7 +6137,7 @@ function drawPowerup(p) {
   const spr = cachedSprite('icon:' + p.type, ICON_MAPS[p.type] || ICON_MAPS.chest,
     { K: '#14101f', A: def.color, W: '#ffffff', D: '#ffd166' }, false);
   ctx.imageSmoothingEnabled = false; const ib = Math.sin(globalT * 4 + p.t) * 4; ctx.drawImage(spr, -28, -28 + ib, 56, 56);
-  if (p.type !== 'chest') { ctx.fillStyle = def.color; ctx.font = 'bold 17px "Tiny5", monospace';
+  if (p.type !== 'chest') { ctx.fillStyle = def.color; ctx.font = '400 17px "Tiny5", monospace';
     ctx.textAlign = 'center'; ctx.fillText(def.name.replace(/!$/, ''), 0, 54); }
   ctx.restore();
 }
@@ -6280,13 +6289,13 @@ function drawEnemy(e) {
     ctx.shadowColor = '#ff2d40'; ctx.shadowBlur = lowFx ? 0 : (14);
     ctx.beginPath(); ctx.arc(e.x, e.y, e.r * 1.5 + wf * 46, 0, TAU); ctx.stroke();
     ctx.shadowBlur = lowFx ? 0 : (0);
-    ctx.font = 'bold 44px "Tiny5", monospace'; ctx.textAlign = 'center';
+    ctx.font = '400 44px "Tiny5", monospace'; ctx.textAlign = 'center';
     ctx.fillStyle = '#14101f'; ctx.fillText('!', px(e.x) + 2, px(e.y - e.r - 30) + 2);
     ctx.fillStyle = '#ff2d40'; ctx.fillText('!', px(e.x), px(e.y - e.r - 30));
   }
   if (e.name) {
     const isBoss = e.type === 'boss';
-    ctx.font = 'bold ' + (isBoss ? 46 : 16) + 'px monospace';
+    ctx.font = '400 ' + (isBoss ? 46 : 16) + 'px monospace';
     ctx.textAlign = 'center';
     const ny = e.y - e.r - (isBoss ? 104 : 34);
     if (isBoss) { // dark name plate so it reads over any horde/background
@@ -7649,7 +7658,7 @@ function renderLeaderboard() {
       if (rows.some(e => isMyRow(e, idn))) return null;
       try { // outside top 100: one doc read + one count query, no scan
         const own = await GlobalBoard.fetchOwn(collection, idn.key);
-        if (own && own.score > 0)
+        if (own && own.score > 0 && (collection === 'scores' || isDailyKillsEntry(own)))
           return Object.assign({}, own, { rank: (await GlobalBoard.countAbove(own.score, collection)) + 1 });
       } catch (e) {}
       return null;
@@ -7696,14 +7705,13 @@ function renderLbTable(rows, emptyMsg, ownRow) {
       '<td>' + (e.tier || 1) + '</td>' +
       '<td>' + dateStr + '</td></tr>';
   };
-  const podium = shown.slice(0,3).map((e,i)=>'<div class="lb-podium p'+(i+1)+'"><div class="lb-medal">'+medals[i]+'</div><div class="lb-pname">'+escapeHtml(e.name)+'</div><div class="lb-pscore">'+e.score.toLocaleString()+'</div><div class="lb-pmeta">'+escapeHtml(displayHeroName(e))+' • '+fmtTime(e.time)+' • '+(e.kills||0).toLocaleString()+' kills</div></div>').join('');
-  let html = '<div class="lb-podiums">'+podium+'</div><table><thead><tr><th>RANK</th><th>PLAYER</th><th>HERO</th><th>SCORE</th><th>TIME</th>' +
+  let html = '<table><thead><tr><th>RANK</th><th>PLAYER</th><th>HERO</th><th>SCORE</th><th>TIME</th>' +
              '<th>KILLS</th><th>BOSSES</th><th>LEVEL</th><th>SECTOR</th><th>DATE</th></tr></thead><tbody>';
   shown.forEach((e, i) => { html += rowHtml(e, i, false); });
   html += '</tbody>';
-  // Pinned your-rank footer: shown even when you are inside the top 50,
-  // so your standing is always one glance away (sticky while scrolling).
-  const mine = myIdx >= 0 ? rows[myIdx] : ownRow;
+  // Pinned your-rank footer ONLY when your row is not already visible in
+  // the table above — otherwise the same player appears twice.
+  const mine = myIdx >= shown.length ? rows[myIdx] : (myIdx < 0 ? ownRow : null);
   if (mine) html += '<tfoot>' + rowHtml(mine, myIdx >= 0 ? myIdx : (mine.rank || 1) - 1, true) + '</tfoot>';
   wrap.innerHTML = html + '</table>';
 }
@@ -7733,23 +7741,23 @@ function downloadScoreCard() {
     x.globalAlpha = 0.25 + (i % 5) * 0.12; x.fillRect((i * 173) % 1080, (i * 311) % 1350, 8, 8); }
   x.globalAlpha = 1; x.strokeStyle = '#ffd166'; x.lineWidth = 14; x.strokeRect(28, 28, 1024, 1294);
   x.textAlign = 'center'; x.fillStyle = '#f3efff';
-  x.font = 'bold 92px "Tiny5", monospace'; x.fillText('BONK', 540, 190);
+  x.font = '400 92px "Tiny5", monospace'; x.fillText('BONK', 540, 190);
   x.fillStyle = '#ff4757'; x.fillText('THE VOID', 540, 292);
-  x.fillStyle = '#8b85b3'; x.font = 'bold 34px "Tiny5", monospace';
+  x.fillStyle = '#8b85b3'; x.font = '400 34px "Tiny5", monospace';
   x.fillText(identity().name + '  •  ' + heroOf(run.character).name, 540, 372);
-  x.fillStyle = '#ffd166'; x.font = 'bold 150px "Tiny5", monospace';
+  x.fillStyle = '#ffd166'; x.font = '400 150px "Tiny5", monospace';
   x.fillText(computeScore().toLocaleString(), 540, 560);
-  x.fillStyle = '#7ef0d4'; x.font = 'bold 40px "Tiny5", monospace'; x.fillText('SCORE', 540, 622);
+  x.fillStyle = '#7ef0d4'; x.font = '400 40px "Tiny5", monospace'; x.fillText('SCORE', 540, 622);
   const rows = [['🪙 COINS', (run.coins || 0).toLocaleString()], ['☠ KILLS', run.kills.toLocaleString()],
     ['⏱ SURVIVED', fmtTime(run.t)], ['⭐ LEVEL', player.level], ['👑 BOSSES', run.bossesBonked],
     ['🌀 SECTOR', run.tier]];
-  x.font = 'bold 46px "Tiny5", monospace';
+  x.font = '400 46px "Tiny5", monospace';
   rows.forEach((r, i) => { const y = 730 + i * 78;
     x.textAlign = 'left'; x.fillStyle = '#b9b3d9'; x.fillText(r[0], 190, y);
     x.textAlign = 'right'; x.fillStyle = '#f3efff'; x.fillText(String(r[1]), 890, y); });
-  x.textAlign = 'center'; x.fillStyle = '#ff8fa3'; x.font = 'italic bold 36px "Tiny5", monospace';
+  x.textAlign = 'center'; x.fillStyle = '#ff8fa3'; x.font = 'italic 400 36px "Tiny5", monospace';
   x.fillText(run.deathCause ? 'Fell to ' + run.deathCause : 'The void bonked back.', 540, 1242);
-  x.fillStyle = '#8b85b3'; x.font = 'bold 28px "Tiny5", monospace';
+  x.fillStyle = '#8b85b3'; x.font = '400 28px "Tiny5", monospace';
   x.fillText('Beat this run — challenge seed ' + (run.seed ?? ''), 540, 1296);
   const a = document.createElement('a');
   a.download = 'bonk-the-void-' + computeScore() + '.png';

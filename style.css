@@ -767,11 +767,11 @@ button{font-size:17px}.daily-btn{font-size:20px}.daily-btn small{font-size:15px;
 .daily-btn small{font-size:14px!important;line-height:1.25}
 
 
-.lb-podiums{display:grid;grid-template-columns:1fr 1.15fr 1fr;gap:10px;margin:8px 0 14px;align-items:end}
-.lb-podium{background:#17122b;border:3px solid #45455c;padding:12px 8px;text-align:center;box-shadow:4px 4px 0 #000;font-family:'Tiny5',monospace}
-.lb-podium.p1{order:2;border-color:#ffd166;background:#2a2008;padding-top:20px}.lb-podium.p2{order:1;border-color:#cbd5e1}.lb-podium.p3{order:3;border-color:#f0b27a}
-.lb-medal{font-size:28px}.lb-pname{font-size:19px;color:#fff;overflow:hidden;text-overflow:ellipsis}.lb-pscore{font-size:24px;color:#7ef0d4}.p1 .lb-pscore{color:#ffd166}.lb-pmeta{font-size:14px;color:#b9b3d9}
-#lb-table-wrap td,#lb-table-wrap th{font-family:'Tiny5',monospace}#lb-table-wrap td{font-size:15px;padding:5px 9px}#lb-table-wrap th{font-size:13px}
-#lb-table-wrap tbody tr:hover td{background:#1d1740}
-.menu-lb-row .tm{line-height:1.25}
-@media(max-width:700px){.lb-podiums{grid-template-columns:1fr}.lb-podium.p1{order:1}.lb-podium.p2{order:2}.lb-podium.p3{order:3}}
+
+/* v39 thinner font + old leaderboard table style */
+#hud,#objective,#toast,#subtoast,#boss-bar,#hint,.big-btn,.menu-btn,button,h1,h2,h3,.card,.levelup-title,.daily-btn,.lb-tab,#lb-table-wrap td,#lb-table-wrap th{font-weight:400!important}
+#lb-table-wrap table{width:100%;border-collapse:collapse}
+#lb-table-wrap th{color:#8b85b3;letter-spacing:1px;text-align:left;padding:6px 9px;border-bottom:2px solid #2e2a4a}
+#lb-table-wrap td{border-bottom:1px solid #211c3d;color:#e8e4ff}
+#lb-table-wrap tr.top1 td{color:#ffd166}#lb-table-wrap tr.top2 td{color:#e2e8f0}#lb-table-wrap tr.top3 td{color:#f0b27a}
+#lb-table-wrap tr.me td{background:#122b2a;color:#7ef0d4}
