@@ -9,7 +9,7 @@ const VIEW_SCALE = 0.47;                   // v15: zoom in just a little from v1
 const TIER_TIME = 120;                     // tier up every 2:00
 const BOSS_EVERY = 120;                    // named boss every 2:00 (first at 1:30)
 const DASH_TIME = 0.35;                    // fixed-direction dash burst; cooldown is 2s
-const BUILD_STAMP = 'v31-pixel-ui-achfix-2026-12-27';
+const BUILD_STAMP = 'v32-ui-undo-achfix-2026-12-27';
 const $ = id => document.getElementById(id);
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const finiteOr = (v, fallback) => Number.isFinite(Number(v)) ? Number(v) : fallback;
@@ -1981,7 +1981,7 @@ async function startRun(daily) {
   $('boss-bar').classList.add('hidden');
   $('objective').textContent = daily ? '🏁 DAILY — ' + dailyInfo.label + ' — kill Agent Raka fastest'
     : run.challenge !== null && run.challenge !== undefined ? '⚔ CHALLENGE SEED ' + run.seed + ' — beat your friend!'
-    : 'BONK THE VOID — v31';
+    : 'BONK THE VOID — v32';
   state = 'playing';
   CG.gameplayStart();
   toast(daily ? '🏁 ' + dailyInfo.label : 'BONK THE VOID', daily ? dailyInfo.rules[0].color : '#ffd166');
