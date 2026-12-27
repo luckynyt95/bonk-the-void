@@ -1087,3 +1087,37 @@ h3{font-weight:800!important;letter-spacing:1.2px}
 /* v58: Portal O logo (logo3-04) */
 .logo-img{width:min(400px,92vw);height:auto;display:block;image-rendering:pixelated;filter:drop-shadow(3px 3px 0 #000)}
 @media(max-width:700px){.logo-img{width:min(320px,94vw)}}
+
+
+/* Version 1.1: tiny-pixel top heading/time (moderate weight, not broad/thin),
+   semantic pixel icon per toast heading, visible version label. */
+@font-face{font-family:'Bonk Tiny Pixel';src:url(data:font/woff2;base64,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) format('woff2');font-weight:400;font-style:normal;font-display:swap}
+#timer,#tier-line,#objective,#toast,#boss-name{
+ font-family:'Bonk Tiny Pixel',ui-monospace,monospace!important;
+ font-weight:400!important;font-style:normal!important;letter-spacing:0!important;
+ text-transform:uppercase;-webkit-font-smoothing:none;text-rendering:optimizeSpeed}
+#timer{font-size:32px;line-height:1;color:#fff;text-shadow:3px 3px 0 #6d28d9,5px 5px 0 #000!important}
+#tier-line{font-size:16px;line-height:1.15;color:#7ef0d4;text-shadow:2px 2px 0 #000!important}
+#objective{font-size:16px;line-height:1.15;color:#ffd166;text-shadow:2px 2px 0 #000!important}
+#toast{font-size:32px;line-height:1.05;transform:translateX(-50%)!important;
+ text-shadow:3px 3px 0 #6d28d9,5px 5px 0 #000!important}
+#boss-name{font-size:24px;line-height:1.1;letter-spacing:0!important;text-shadow:2px 2px 0 #7f1d1d,4px 4px 0 #000!important}
+.toast-px-icon{width:32px;height:32px;vertical-align:-6px;margin-right:8px;image-rendering:pixelated;filter:drop-shadow(2px 2px 0 #000)}
+.version-label{margin-top:8px;font-size:12px;font-weight:800;letter-spacing:1.5px;color:#8b85b3;text-align:center;text-transform:uppercase}
+@media(max-width:700px){
+ #timer{font-size:24px}#tier-line,#objective{font-size:14px;line-height:1.1}
+ #toast{font-size:24px;max-width:96vw;white-space:normal}
+ #boss-name{font-size:24px}
+ .toast-px-icon{width:24px;height:24px;vertical-align:-4px;margin-right:6px}
+}
+
+.menu-panel{position:relative}
+.menu-version{position:absolute;top:8px;right:10px;margin:0;padding:3px 7px;background:#120e26;border:2px solid #45455c;color:#ffd166;z-index:3}
+@media(max-width:700px){#toast{top:34%}#subtoast{top:calc(34% + 34px)}}
+
+@media(max-width:700px){
+ #hud-center{width:min(64vw,420px)}
+ #tier-line,#objective{font-size:11px}
+ #toast{top:42%;width:max-content;max-width:96vw;white-space:nowrap}
+ #subtoast{top:calc(42% + 34px);width:max-content;max-width:96vw;white-space:normal}
+}

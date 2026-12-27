@@ -4,7 +4,7 @@ Play online: https://luckynyt95.github.io/bonk-the-void/
 Repository: https://github.com/luckynyt95/bonk-the-void
 
 ## Title
-BONK THE VOID (v35 — 15 heroes · 16 bosses · 30 enemies · 111 achievements · 168 costumes)
+BONK THE VOID (Version 1.1 — 15 heroes · 16 bosses · 30 enemies · 111 achievements · 168 costumes)
 
 ## Short description
 Pixel-art arena roguelike. Dodge the swarm, stack spells and

@@ -1,4 +1,4 @@
-# BONK THE VOID
+# BONK THE VOID — Version 1.1
 
 **Play online:** https://luckynyt95.github.io/bonk-the-void/
 **Repository:** https://github.com/luckynyt95/bonk-the-void

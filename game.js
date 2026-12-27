@@ -9,7 +9,8 @@ const VIEW_SCALE = 0.47;                   // v15: zoom in just a little from v1
 const TIER_TIME = 120;                     // tier up every 2:00
 const BOSS_EVERY = 120;                    // named boss every 2:00 (first at 1:30)
 const DASH_TIME = 0.35;                    // fixed-direction dash burst; cooldown is 2s
-const BUILD_STAMP = 'v58-portal-o-logo-2026-12-27';
+const BUILD_STAMP = '1.1';
+const VERSION_NAME = '1.1';
 const $ = id => document.getElementById(id);
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const finiteOr = (v, fallback) => Number.isFinite(Number(v)) ? Number(v) : fallback;
@@ -818,6 +819,7 @@ const POWERUPS = {
   thundercathedral:{ icon: 'ϟϟ', name: 'THUNDER CATHEDRAL!', color: '#fde047', w: 0.04, cost: 26000, rare: true, desc:'RARE — Relentless cathedral lightning for 14s' },
   gemtempest:{ icon: '◆', name: 'GEM TEMPEST!', color: '#22d3ee', w: 0.045, cost: 20000, rare: true, desc:'RARE — Vacuum + triple gem XP for 10s' },
   dawnward:{ icon: '⛨', name: 'DAWNWARD AEGIS!', color: '#ffe9a8', w: 0.04, cost: 23000, rare: true, desc:'RARE — 12s invulnerable dawn aura that burns enemies' },
+
   staticheart:{ icon: '♥', name: 'HEART OF STATIC!', color: '#ff6b81', w: 0.03, cost: 32000, rare: true, desc:'RARE — Resonance Wave 12s (double XP/coins) + triple damage 12s' },
 };
 // ---------------- Spells (run build: pickups + level-up cards) ----------------
@@ -2016,11 +2018,82 @@ async function startRun(daily) {
 
 const OVERLAYS = ['menu', 'howto', 'shop', 'costumes', 'levelup', 'pause', 'end', 'leaderboard', 'achievements', 'spells'];
 function showOnly(id) { OVERLAYS.forEach(o => $(o).classList.toggle('hidden', o !== id)); }
+function headingIconKey(text) {
+  const t = String(text || '').toUpperCase().replace(/\s+/g, ' ').trim();
+  const bare = t.replace(/[!]+$/g, '').trim();
+  // Exact game objects first: every heading gets the icon for what it names.
+  for (const [id, def] of Object.entries(POWERUPS))
+    if (bare === def.name.replace(/!+$/g, '') || t.startsWith(def.name)) return id;
+  for (const [id, def] of Object.entries(SPELLS))
+    if (t.includes(def.name) || t.includes(def.evo)) return 'spell:' + id;
+  const heroPowerIcons = { vessel:'up:nova', lancer:'ghostdash', aegis:'blackhole', helios:'solaranthem',
+    wraith:'timestop', hornet:'clone', pyre:'meteor', glacia:'spell:frostnova', tempest:'lightning',
+    umbra:'spell:shadow', oracle:'sigil', eclipse:'head:eclipse', aurelion:'dawnward',
+    nyxar:'requiem', chronarch:'chronobloom' };
+  for (const hero of CHARACTERS) if (t === hero.power) return heroPowerIcons[hero.id] || 'sigil';
+  const bossKindIcons = { beam:'spell:holylance', charger:'head:charger', spiral:'spell:spiralnova',
+    slam:'bomb', mirror:'mirrorlegion', summoner:'sigil', gravity:'blackhole', eclipse:'head:eclipse',
+    blink:'ghostdash', zigzag:'spell:shadow', orbit:'spell:bullethalo', phase:'head:phase',
+    frost:'spell:frostnova', voidmaw:'head:maw', stormking:'thundercathedral', chrono:'chronobloom' };
+  for (const boss of BOSSES) if (t.includes(boss.name.toUpperCase())) {
+    if (/DOWN|BONKED/.test(t)) return 'head:down';
+    if (/PHASE|ENRAGED|FINAL FURY/.test(t)) return 'head:phase';
+    return bossKindIcons[boss.kind] || 'head:boss';
+  }
+  if (ELITE_NAMES.some(name => t.includes(name))) return 'head:elite';
+  for (const item of COSTUMES) if (t === item.name.toUpperCase() || t.startsWith(item.name.toUpperCase() + ' '))
+    return 'head:' + item.slot;
+  if (t.startsWith('EVOLUTION')) { for (const def of EVOLUTIONS) if (t.includes(def.name)) return { storm:'up:multi', saw:'up:orbit', tempest:'up:bolt', core:'up:nova', horizon:'up:magnet' }[def.id] || 'head:evolution'; return 'head:evolution'; }
+  const achievementIcons = { Survival:'heart', Kills:'head:elite', Bosses:'voidcrown', Sectors:'head:sector',
+    Mastery:'head:trophy', Wealth:'head:gold', Legends:'overclock', Collection:'chest' };
+  for (const ach of ACHIEVEMENTS) if (t.startsWith(ach.name.toUpperCase()))
+    return achievementIcons[ach.cat] || 'head:trophy';
+  for (const def of ENDLESS.concat(FUSIONS, SYNERGIES))
+    if (t.startsWith(def.name)) return def.icon;
+  for (const def of UPGRADES) if (t.startsWith(def.name.toUpperCase())) return 'up:' + def.id;
+  for (const def of EVOLUTIONS) if (t.includes(def.name))
+    return { storm:'up:multi', saw:'up:orbit', tempest:'up:bolt', core:'up:nova', horizon:'up:magnet' }[def.id] || 'head:evolution';
+  for (const def of SHOP) if (t.startsWith(def.name.toUpperCase())) return def.icon;
+  if (t.includes('BLOOD SHRINE')) return 'head:blood';
+  if (t.includes('GREED SHRINE')) return 'head:greed';
+  if (t.includes('HASTE SHRINE')) return 'head:haste';
+  if (t.includes('DAILY')) return 'head:daily';
+  if (t.includes('OVERDRIVE')) return 'overclock';
+  if (/^SECTOR \d+/.test(t)) return 'head:sector';
+  if (t.includes('AMBUSH')) return 'head:ambush';
+  if (t.includes('ELITE HUNT') || t.includes('HUNT COMPLETE')) return 'head:elite';
+  if (t.includes('SOMETHING HUGE')) return 'head:huge';
+  if (t.includes('INCOMING WAVE')) return 'head:wave';
+  if (t.includes('SHRINE') && t.includes('APPEARED')) return 'head:shrine';
+  if (t.includes('METEOR SHOWER')) return 'spell:meteor';
+  if (t.includes('GOLD RUSH')) return 'head:gold';
+  if (t.includes('VOID CHEST')) return 'chest';
+  if (t.includes('ALL SIGILS') || t.includes('GUARDIAN')) return 'sigil';
+  if (t.includes('RESONANCE WAVE')) return 'head:resonance';
+  if (t.includes('LOOT GOBLIN')) return 'head:goblin';
+  if (t.includes('PHOENIX') || t.includes('DEATH CANCELLED')) return 'phoenixledger';
+  if (t.includes('MIRRORS RISE')) return 'mirrorlegion';
+  if (t.includes('PHASELESS') || t.includes('PHASES')) return 'head:phase';
+  if (t.includes('LEVELS MERGED')) return 'up:xp';
+  if (t.includes('BANISHED')) return 'head:banish';
+  if (t.includes('EVOLUTION') || t.includes('EVOLVED') || t.includes('UNLEASHED')) return 'head:evolution';
+  if (t.includes('LOCKED')) return 'head:locked';
+  if (t.includes('UNLOCKED')) return 'head:unlock';
+  if (t.includes('AD UNAVAILABLE')) return 'head:ad';
+  if (t.includes('REVIVED')) return 'head:revive';
+  if (t.includes('CHALLENGE LINK')) return 'head:challenge';
+  if (t.includes('SCORE CARD')) return 'head:scorecard';
+  if (t.includes('LOGIN STREAK')) return 'head:streak';
+  if (t.includes('DOWN')) return 'head:down';
+  if (t.includes('BONK THE VOID')) return 'bonk';
+  return 'sigil';
+}
 function toast(msg, color) {
   const el = $('toast');
-  const clean = String(msg).replace(/[\u{1F000}-\u{1FAFF}\u2600-\u27BF\uFE0F]/gu, '').replace(/\s+/g, ' ').trim();
-  el.innerHTML = '<img class="toast-px-icon" alt="" src="' + pixelIconUrl('spell:bonknova', color || '#ffd166') + '"> ' +
-    escapeHtml(clean) + ' <img class="toast-px-icon" alt="" src="' + pixelIconUrl('spell:bonknova', color || '#ffd166') + '">';
+  const clean = String(msg).replace(/[\u{1F000}-\u{1FAFF}\u2600-\u27BF\uFE0F]/gu, '').replace(/\s+/g, ' ').trim().replace(/^[^\p{L}\p{N}+]+/u, '').replace(/[^\p{L}\p{N}!+]+$/u, '');
+  const iconKey = headingIconKey(clean);
+  el.innerHTML = '<img class="toast-px-icon" alt="" src="' + pixelIconUrl(iconKey, color || '#ffd166') + '">' +
+    '<span>' + escapeHtml(clean) + '</span>';
   el.style.color = color || '#ff6b81';
   el.classList.remove('hidden');
   el.style.animation = 'none'; void el.offsetWidth; el.style.animation = '';
@@ -5421,6 +5494,44 @@ const ICON_MOTIFS = {
   'perm:greed':m=>{m.C(8,8,6,'A',true);m.C(8,8,4,'D');m.R(7,5,2,6,'W');m.P(6,6,'W');m.P(10,10,'W');m.P(3,3,'D');m.P(13,4,'D');},
   'perm:mag':m=>{m.R(3,1,4,9);m.R(9,1,4,9);m.R(3,9,10,4);m.R(3,1,4,3,'W');m.R(9,1,4,3,'W');m.R(7,10,2,2,'D');m.P(1,14,'D');m.P(14,14,'D');m.P(8,15,'W');},
   'perm:arm':m=>{m.R(4,1,8,3);m.R(3,4,10,6);m.L(3,10,8,15);m.L(13,10,8,15);m.R(7,3,2,8,'W');m.D(8,7,2,'D');m.P(5,5,'W');m.P(11,5,'W');},
+  // heading icons (Version 1.1): one semantic pixel icon per heading type
+  'head:daily':m=>{m.R(2,3,12,11);m.R(2,3,12,3,'D');m.R(4,1,2,4,'W');m.R(10,1,2,4,'W');m.P(5,9,'K');m.P(10,9,'K');m.R(6,12,4,1,'W');},
+  'head:sector':m=>{m.C(8,8,6);m.C(8,8,3,'D');m.P(8,8,'W');m.L(8,8,11,3,'W');m.P(12,2,'D');m.P(3,13,'W');},
+  'head:ambush':m=>{m.L(8,1,14,13);m.L(14,13,2,13);m.L(2,13,8,1);m.C(8,9,2,'W',true);m.P(8,9,'K');m.P(8,4,'W');},
+  'head:elite':m=>{m.C(8,9,5);m.C(8,9,2,'D');m.P(8,9,'W');m.L(3,3,5,1,'D');m.L(8,4,8,1,'D');m.L(13,3,11,1,'D');m.R(4,4,8,1,'D');},
+  'head:boss':m=>{m.R(4,5,8,6);m.R(5,11,6,3);m.P(6,8,'K');m.P(10,8,'K');m.L(2,4,4,1,'D');m.L(8,4,8,1,'D');m.L(14,4,12,1,'D');m.R(4,4,8,1,'D');},
+  'head:huge':m=>{m.C(8,8,6,'W',true);m.C(8,8,3);m.P(8,8,'K');m.L(2,2,4,4,'D');m.L(14,2,12,4,'D');m.L(2,14,4,12,'D');m.L(14,14,12,12,'D');},
+  'head:wave':m=>{[2,7,12].forEach((x,i)=>{m.C(x,6+(i%2)*2,2,'A',true);m.R(x-2,9+(i%2)*2,5,4);m.P(x-1,6+(i%2)*2,'K');m.P(x+1,6+(i%2)*2,'K');});m.L(1,14,15,14,'D');},
+  'head:shrine':m=>{m.R(1,2,14,2);m.R(3,5,10,1,'D');m.R(3,5,2,9);m.R(11,5,2,9);m.R(7,8,2,6,'W');m.P(8,6,'D');},
+  'head:blood':m=>{m.D(8,10,5);m.L(8,5,8,1,'W');m.R(6,8,2,4,'W');m.P(11,12,'D');},
+  'head:greed':m=>{m.R(5,5,7,9);m.R(6,3,5,3,'D');m.C(8,9,3,'W');m.R(7,7,2,5,'D');m.P(3,13,'D');m.P(13,13,'D');},
+  'head:haste':m=>{m.R(3,4,4,7);m.R(3,10,9,3);m.R(10,11,4,2,'D');m.L(1,3,6,3,'W');m.L(1,7,5,7,'D');m.P(14,5,'W');},
+  'head:gold':m=>{m.C(6,10,4,'A',true);m.C(10,6,4,'D',true);m.R(5,9,2,3,'W');m.R(9,5,2,3,'W');m.P(13,12,'W');},
+  'head:resonance':m=>{m.C(8,8,2,'W',true);m.C(8,8,4);m.C(8,8,6,'D');m.P(8,1,'W');m.P(8,14,'W');m.P(1,8,'W');m.P(14,8,'W');},
+  'head:phase':m=>{m.C(8,8,6,'W',true);m.R(8,2,6,12);m.C(8,8,3,'D');m.P(5,6,'K');m.P(11,10,'W');},
+  'head:goblin':m=>{m.L(1,5,5,7);m.L(15,5,11,7);m.C(8,8,5,'A',true);m.P(6,7,'K');m.P(10,7,'K');m.R(6,11,5,1,'W');m.R(6,13,5,2,'D');},
+  'head:down':m=>{m.L(2,5,4,2,'D');m.L(7,5,8,2,'D');m.L(12,5,14,2,'D');m.R(3,5,10,3);m.L(5,8,8,11,'K');m.L(11,8,8,11,'K');m.R(5,13,7,1,'W');},
+  'head:trophy':m=>{m.R(4,2,8,6);m.C(3,5,2,'D');m.C(13,5,2,'D');m.R(7,8,2,4,'D');m.R(4,12,8,2);m.P(8,5,'W');},
+  'head:unlock':m=>{m.R(4,7,8,7);m.C(8,7,4,'D');m.R(10,3,4,5,'K');m.P(8,10,'W');m.R(7,10,2,3,'W');},
+  'head:locked':m=>{m.R(4,7,8,7);m.C(8,7,4,'D');m.P(8,10,'K');m.R(7,10,2,3,'K');m.P(5,8,'W');},
+  'head:banish':m=>{m.R(3,2,10,12);m.L(5,4,11,12,'W');m.L(11,4,5,12,'W');m.R(6,1,4,1,'D');},
+  'head:evolution':m=>{m.L(8,14,8,4,'W');m.L(8,2,4,6);m.L(8,2,12,6);m.L(4,10,1,7,'D');m.L(12,10,15,7,'D');m.P(8,11,'D');},
+  'head:challenge':m=>{m.L(3,13,11,3);m.L(13,13,5,3,'D');m.R(2,12,3,2,'W');m.R(11,12,3,2,'W');m.P(8,8,'K');},
+  'head:scorecard':m=>{m.R(3,2,10,12);m.R(5,4,6,1,'W');m.R(5,7,6,1,'D');m.R(5,10,4,1,'W');m.P(11,11,'D');},
+  'head:streak':m=>{m.D(8,10,5);m.D(8,7,3,'D');m.P(8,2,'W');m.R(7,9,2,3,'W');m.L(3,14,13,14,'D');},
+  'head:ad':m=>{m.R(2,3,12,10);m.D(9,8,3,'W');m.L(6,14,10,14,'D');m.P(12,5,'D');},
+  'head:revive':m=>{m.R(3,4,3,1);m.R(10,4,3,1);m.R(2,5,12,3);m.R(4,8,8,2);m.R(6,10,4,2);m.R(7,12,2,2);m.L(3,6,1,3,'D');m.L(13,6,15,3,'D');m.P(8,7,'W');},
+  'head:eclipse':m=>{m.C(8,8,6,'D',true);m.C(10,7,5,'K',true);m.P(4,4,'W');m.P(13,12,'W');},
+  'head:maw':m=>{m.C(8,8,6,'A',true);m.R(4,7,8,4,'K');[4,6,8,10].forEach(x=>{m.P(x,7,'W');m.P(x+1,10,'W');});m.P(5,4,'W');m.P(11,4,'W');},
+  'head:charger':m=>{m.L(2,3,5,6,'D');m.L(14,3,11,6,'D');m.R(5,5,6,7);m.P(6,8,'K');m.P(10,8,'K');m.R(7,11,2,3,'W');m.L(2,14,6,14,'W');m.L(10,14,14,14,'W');},
+  'head:hat':m=>{m.R(5,2,6,7);m.R(2,9,12,2);m.R(5,7,6,2,'D');m.P(8,4,'W');},
+  'head:cape':m=>{m.R(6,2,4,3,'D');m.L(6,5,3,14);m.L(10,5,13,14);m.R(6,5,4,8);m.P(8,8,'W');},
+  'head:armor':m=>{m.R(4,2,8,3);m.R(3,5,10,5);m.L(3,10,8,14);m.L(13,10,8,14);m.D(8,7,2,'W');},
+  'head:gloves':m=>{m.R(4,6,7,7);m.R(4,2,2,5);m.R(7,1,2,6);m.R(10,3,2,5);m.R(11,7,3,4,'D');m.P(7,10,'W');},
+  'head:boots':m=>{m.R(4,2,5,8);m.R(4,9,10,4);m.R(11,11,3,2,'D');m.R(5,3,2,5,'W');},
+  'head:aura':m=>{m.C(8,8,6,'D');m.C(8,8,3);m.P(8,8,'W');m.P(3,3,'W');m.P(13,3,'W');m.P(3,13,'W');m.P(13,13,'W');},
+  'head:trail':m=>{m.L(2,13,6,9,'D');m.L(5,10,9,6);m.L(9,7,13,3,'W');m.P(14,2,'D');m.P(3,12,'W');},
+  'head:pet':m=>{m.C(8,9,4,'A',true);m.L(5,6,4,2);m.L(11,6,12,2);m.P(6,8,'K');m.P(10,8,'K');m.R(7,11,2,1,'W');m.L(12,11,15,9,'D');},
   staticheart:m=>{m.R(3,2,3,1);m.R(10,2,3,1);m.R(2,3,5,1);m.R(9,3,5,1);m.R(2,4,12,2);m.R(3,6,10,2);m.R(4,8,8,1);m.R(5,9,6,1);m.R(6,10,4,1);m.R(7,11,2,2);m.R(3,4,2,2,'W');m.P(5,3,'W');m.R(11,6,2,2,'D');m.R(9,8,2,1,'D');m.P(8,10,'D');m.L(9,4,7,8,'W');m.L(7,8,9,8,'W');m.L(9,8,7,12,'K');},
 };
 const ICON_MAPS = {};
@@ -7943,4 +8054,4 @@ if (_testMode) window.__VOIDBORN_TEST__ = { startRun, update, get run(){return r
   get bullets(){return bullets;}, updateEnemyAbilities, fireEnemyAbility, drawEnemyGear, get particles(){return particles;}, tryDash, useAbility,
   applyPowerup, dropPowerup, spawnVoidChest, get powerups(){return powerups;}, get chestCardsLeft(){return chestCardsLeft;}, openLevelUp, gainXp, get telegraphs(){return telegraphs;}, setState(v){state=v;},
   identity, ensureIdentity, dailyTrialFor, dailyRulesFor, DAILY_TRIALS, updateDailyTrial, completeDailyTrial, spawnDailySigil, Poki, CG, GD, portalKind, spellCooldown, sanitizeMeta, flushPendingSubmit, revive, setPlatformUsers(p,c){pokiUser=p;cgUser=c; refreshIdentityUI();}, finalizeRun, computeScore, heroSprite, enemyPxSprite,   BOSSES, hurtPlayer, SPELLS, grantSpell, castSpell, dropSpell, get ebullets(){return ebullets;}, get spellPickups(){return spellPickups;},
-  ENEMY_TYPES, ENEMY_MAPS, ENEMY_WINDOW, TIERS, tierDef, pickType, fmtTopPct, percentileLine, ownPercentiles, renderLeaderboard, renderLbTable, HERO_MAP, ICON_MAPS, tileSprite, VIEW_SCALE, pixelIconUrl, COSTUMES, COSTUME_SLOTS, RARITIES, LEGENDARY_FEATS, legendaryProgress, evaluateLegendary, buyCostume, equipCostume, equippedCostume, renderCostumes, openCostumes, get meta(){return meta;}, get pendingLevels(){return pendingLevels;}, finishRun, powerUnlocked, evaluateAchievements, renderAchievements, achProgress, ACH_CATEGORIES, clonePos, downloadScoreCard, challengeLink, copyChallenge, ensureQuests, questDef, claimLoginStreak, addCoins, PIXEL_W, PIXEL_H, SHRINE_KINDS, killEnemy, get lowFx(){return lowFx;}, CHARACTERS, BOSSES, BUILD_STAMP };
+  ENEMY_TYPES, ENEMY_MAPS, ENEMY_WINDOW, TIERS, tierDef, pickType, fmtTopPct, percentileLine, ownPercentiles, renderLeaderboard, renderLbTable, HERO_MAP, ICON_MAPS, tileSprite, VIEW_SCALE, pixelIconUrl, headingIconKey, VERSION_NAME, COSTUMES, COSTUME_SLOTS, RARITIES, LEGENDARY_FEATS, legendaryProgress, evaluateLegendary, buyCostume, equipCostume, equippedCostume, renderCostumes, openCostumes, get meta(){return meta;}, get pendingLevels(){return pendingLevels;}, finishRun, powerUnlocked, evaluateAchievements, renderAchievements, achProgress, ACH_CATEGORIES, clonePos, downloadScoreCard, challengeLink, copyChallenge, ensureQuests, questDef, claimLoginStreak, addCoins, PIXEL_W, PIXEL_H, SHRINE_KINDS, killEnemy, get lowFx(){return lowFx;}, CHARACTERS, BOSSES, BUILD_STAMP };
