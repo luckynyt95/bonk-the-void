@@ -5,8 +5,8 @@ const CACHE_VERSION = 'bonk-the-void-v34';
 const APP_SHELL = [
   './',
   './index.html',
-  './style.css?v=25',
-  './game.js?v=25',
+  './style.css?v=26',
+  './game.js?v=26',
   './manifest.webmanifest',
   './icon.svg',
   './privacy.html',
