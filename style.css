@@ -1083,3 +1083,7 @@ h3{font-weight:800!important;letter-spacing:1.2px}
 .play-row #btn-play{flex:1.45!important;min-height:48px;padding:10px 12px!important;font-size:22px!important;letter-spacing:1.8px!important}
 #menu-meta{text-align:left!important}
 @media(max-width:700px){.play-row #btn-play{font-size:20px!important;min-height:46px}}
+
+/* v58: Portal O logo (logo3-04) */
+.logo-img{width:min(400px,92vw);height:auto;display:block;image-rendering:pixelated;filter:drop-shadow(3px 3px 0 #000)}
+@media(max-width:700px){.logo-img{width:min(320px,94vw)}}
