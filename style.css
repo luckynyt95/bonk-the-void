@@ -962,3 +962,7 @@ h3{font-weight:800!important;letter-spacing:1.2px}
 .daily-btn{font-weight:900!important}
 #stats-line,#tier-line,#hp-text,#res-text,#ability-line,#dash-line{font-weight:800!important}
 @media(max-width:700px){#timer{font-size:24px}#objective{font-size:13.5px}#toast{font-size:24px}.levelup-title{font-size:26px}.panel h2,h2{font-size:20px}}
+
+/* v49 pixel skull/coin HUD icons */
+.hud-px-icon{width:21px;height:18px;vertical-align:-4px;image-rendering:pixelated;filter:drop-shadow(2px 2px 0 #000)}
+@media(max-width:700px){.hud-px-icon{width:18px;height:16px}}
