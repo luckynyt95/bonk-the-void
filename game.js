@@ -9,7 +9,7 @@ const VIEW_SCALE = 0.47;                   // v15: zoom in just a little from v1
 const TIER_TIME = 120;                     // tier up every 2:00
 const BOSS_EVERY = 120;                    // named boss every 2:00 (first at 1:30)
 const DASH_TIME = 0.35;                    // fixed-direction dash burst; cooldown is 2s
-const BUILD_STAMP = 'v30-banish-fix-2026-12-27';
+const BUILD_STAMP = 'v31-pixel-ui-achfix-2026-12-27';
 const $ = id => document.getElementById(id);
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const finiteOr = (v, fallback) => Number.isFinite(Number(v)) ? Number(v) : fallback;
@@ -123,12 +123,26 @@ const DAILY_RULES = [
  {id:'apexday',name:'APEX DAY',color:'#e879f9',desc:'Elite/apex enemies far more common, +60% coins',apply:(st,m)=>{m.eliteMul*=2.6;m.coinMul*=1.6;m.enemyHpMul*=1.15;}},
 ];
 const DAILY_FAVORED = [['dasher','stinger','raider'],['tank','bulwark','phalanx'],['sniper','hexer','weaver'],['splitter','mini','beetle'],['wraith','mirage','reaver'],['summoner','healer','warden']];
+// Rules that fight each other on the same stat never pair up
+// (e.g. TANK DAY +60% HP with GLASS CANNON -40% HP read as nonsense).
+const DAILY_CONFLICTS = {
+  glass:['tankday','spellstorm'], tankday:['glass','dashday'],
+  dashday:['tankday','slowvoid'], slowvoid:['dashday','magnetstorm'],
+  magnetstorm:['slowvoid'], spellstorm:['glass'],
+  swarm:['bonkchaos','apexday'], bonkchaos:['swarm'],
+  apexday:['swarm','goldrush'], goldrush:['apexday'],
+};
 function dailyRulesFor(dateStr) {
   const mix = x => { x ^= x >>> 16; x = Math.imul(x, 2246822519); x ^= x >>> 13; x = Math.imul(x, 3266489917); x ^= x >>> 16; return x >>> 0; };
   const h1 = mix(hashStr('daily-rules-' + dateStr)), h2 = mix(hashStr('twist:' + dateStr + ':void'));
   const a = DAILY_RULES[h1 % DAILY_RULES.length];
-  let b = DAILY_RULES[h2 % DAILY_RULES.length];
-  if (b.id === a.id) b = DAILY_RULES[(h2 + 5) % DAILY_RULES.length];
+  const banned = new Set([a.id, ...(DAILY_CONFLICTS[a.id] || [])]);
+  let b = null;
+  for (let i = 0; i < DAILY_RULES.length; i++) {
+    const cand = DAILY_RULES[(h2 + i * 5) % DAILY_RULES.length];
+    if (!banned.has(cand.id)) { b = cand; break; }
+  }
+  if (!b) b = DAILY_RULES.find(r => r.id !== a.id);
   return { rules:[a,b], favored: DAILY_FAVORED[(h1 ^ h2) % DAILY_FAVORED.length],
            label: a.name + ' + ' + b.name, desc: a.desc + ' • ' + b.desc };
 }
@@ -297,6 +311,21 @@ const ACHIEVEMENTS = [
   achDef('coins_1m','Wealth','Ten-Million Empire','Hold 10,000,000 coins',150000,m=>m.coins||0,10000000),
 ];
 const ACH_CATEGORIES = [...new Set(ACHIEVEMENTS.map(a=>a.cat))];
+// Stored unlocks are NEVER trusted on their own: an achievement only
+// counts while its current target is actually met. Runs on every save
+// load/save and every evaluation, so raising targets (or spending the
+// coins a wealth achievement needs) truly relocks it. Rewards already
+// paid stay paid via achRewarded — no double-pay on re-earn.
+function reconcileAchievements() {
+  if (!meta.achievements || typeof meta.achievements !== 'object') meta.achievements = {};
+  const valid = new Set(ACHIEVEMENTS.map(a => a.id));
+  for (const k of Object.keys(meta.achievements))
+    if (!valid.has(k) || !meta.achievements[k]) delete meta.achievements[k];
+  for (const a of ACHIEVEMENTS)
+    if (meta.achievements[a.id] && !a.test(meta)) delete meta.achievements[a.id];
+  return ACHIEVEMENTS.filter(a => meta.achievements[a.id]).length;
+}
+const achDoneCount = () => ACHIEVEMENTS.filter(a => meta.achievements[a.id] && a.test(meta)).length;
 
 // ---------------- Persistent meta (coins, shop, records) ----------------
 const SAVE_KEY = 'voidborn_meta_v1';
@@ -325,6 +354,7 @@ function sanitizeMeta() {
   for (const k of Object.keys(meta.costumesOwned)) if (k.startsWith('face_') || k.startsWith('weapon_')) delete meta.costumesOwned[k];
   if (meta.quests && (!Array.isArray(meta.quests.items) || typeof meta.quests.date !== 'string')) meta.quests = null;
   if (meta.dailyRace && (!Number.isFinite(Number(meta.dailyRace.best)) || typeof meta.dailyRace.date !== 'string')) meta.dailyRace = null;
+  reconcileAchievements();
   return meta;
 }
 try {
@@ -1951,7 +1981,7 @@ async function startRun(daily) {
   $('boss-bar').classList.add('hidden');
   $('objective').textContent = daily ? '🏁 DAILY — ' + dailyInfo.label + ' — kill Agent Raka fastest'
     : run.challenge !== null && run.challenge !== undefined ? '⚔ CHALLENGE SEED ' + run.seed + ' — beat your friend!'
-    : 'BONK THE VOID — v30';
+    : 'BONK THE VOID — v31';
   state = 'playing';
   CG.gameplayStart();
   toast(daily ? '🏁 ' + dailyInfo.label : 'BONK THE VOID', daily ? dailyInfo.rules[0].color : '#ffd166');
@@ -6630,7 +6660,7 @@ function renderProfile() {
       : idn.source === 'crazygames' ? 'CRAZYGAMES ACCOUNT' : 'GUEST'; }
   const st = $('profile-stats');
   if (st) {
-    const ach = Object.keys(meta.achievements || {}).filter(k => meta.achievements[k]).length;
+    const ach = achDoneCount();
     st.innerHTML = 'Best score <b>' + (meta.bestScore || 0).toLocaleString() + '</b>' +
       ' • Runs <b>' + (meta.totalRuns || 0) + '</b>' +
       ' • Kills <b>' + (meta.totalKills || 0).toLocaleString() + '</b>' +
@@ -7005,8 +7035,7 @@ function checkEvolutions() {
   }
 }
 function evaluateAchievements() {
-  if (!meta.achHardV29) { meta.achHardV29 = true; for (const a of ACHIEVEMENTS) if (meta.achievements[a.id] && !a.test(meta)) delete meta.achievements[a.id]; }
-  if (!meta.achHardV25) { meta.achHardV25 = true; for (const a of ACHIEVEMENTS) if (meta.achievements[a.id] && !a.test(meta)) delete meta.achievements[a.id]; }
+  meta.achHardV31 = true; reconcileAchievements();
   const fresh=[];
   meta.achRewarded = meta.achRewarded || {};
   for (let pass = 0; pass < 6; pass++) {
@@ -7087,7 +7116,7 @@ function renderCharacters() {
   const od = $('btn-overdrive'); if (od) od.textContent = 'Overdrive: ' + (meta.overdrive ? 'On (+50% score, cap 10,000,000)' : 'Off');
 }
 function achProgress(a) {
-  const done = !!(meta.achievements && meta.achievements[a.id]);
+  const done = !!(meta.achievements && meta.achievements[a.id] && a.test(meta));
   const raw = Math.max(0, Math.floor(a.value ? a.value(meta) || 0 : 0));
   const val = done ? a.target : Math.min(raw, a.target);
   const fmt = v => a.fmt === 'time' ? fmtTime(v) : v.toLocaleString();
@@ -7107,10 +7136,10 @@ function renderAchievements() {
   const q = (($('ach-search') && $('ach-search').value) || '').trim().toLowerCase();
   const cat = ($('ach-cat') && $('ach-cat').value) || 'all';
   const status = ($('ach-status') && $('ach-status').value) || 'all';
-  const doneCount = ACHIEVEMENTS.filter(a => meta.achievements[a.id]).length;
+  const doneCount = achDoneCount();
   const sum = $('ach-summary');
   if (sum) sum.textContent = doneCount + ' / ' + ACHIEVEMENTS.length + ' unlocked  •  ' +
-    ACH_CATEGORIES.map(c => c + ' ' + ACHIEVEMENTS.filter(a => a.cat === c && meta.achievements[a.id]).length +
+    ACH_CATEGORIES.map(c => c + ' ' + ACHIEVEMENTS.filter(a => a.cat === c && meta.achievements[a.id] && a.test(meta)).length +
       '/' + ACHIEVEMENTS.filter(a => a.cat === c).length).join('  •  ');
   const rows = ACHIEVEMENTS.filter(a => {
     const p = achProgress(a);
