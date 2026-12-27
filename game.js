@@ -9,7 +9,7 @@ const VIEW_SCALE = 0.47;                   // v15: zoom in just a little from v1
 const TIER_TIME = 120;                     // tier up every 2:00
 const BOSS_EVERY = 120;                    // named boss every 2:00 (first at 1:30)
 const DASH_TIME = 0.35;                    // fixed-direction dash burst; cooldown is 2s
-const BUILD_STAMP = 'v49-pixel-hud-icons-2026-12-27';
+const BUILD_STAMP = 'v50-oracle-logo-golden-id-2026-12-27';
 const $ = id => document.getElementById(id);
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const finiteOr = (v, fallback) => Number.isFinite(Number(v)) ? Number(v) : fallback;
@@ -2018,7 +2018,9 @@ const OVERLAYS = ['menu', 'howto', 'shop', 'costumes', 'levelup', 'pause', 'end'
 function showOnly(id) { OVERLAYS.forEach(o => $(o).classList.toggle('hidden', o !== id)); }
 function toast(msg, color) {
   const el = $('toast');
-  el.textContent = msg;
+  const clean = String(msg).replace(/[\u{1F000}-\u{1FAFF}\u2600-\u27BF\uFE0F]/gu, '').replace(/\s+/g, ' ').trim();
+  el.innerHTML = '<img class="toast-px-icon" alt="" src="' + pixelIconUrl('spell:bonknova', color || '#ffd166') + '"> ' +
+    escapeHtml(clean) + ' <img class="toast-px-icon" alt="" src="' + pixelIconUrl('spell:bonknova', color || '#ffd166') + '">';
   el.style.color = color || '#ff6b81';
   el.classList.remove('hidden');
   el.style.animation = 'none'; void el.offsetWidth; el.style.animation = '';
@@ -6068,10 +6070,16 @@ function drawSpellHud() {
     const ispr = cachedSprite('icon:spell:' + id, ICON_MAPS['spell:' + id] || ICON_MAPS.chest,
       { K: '#14101f', A: def.color, W: '#ffffff', D: '#ffd166' }, false);
     ctx.imageSmoothingEnabled = false; ctx.drawImage(ispr, x + 7, y0 + 4, sz - 14, sz - 14);
-    if (frac > 0.02) { ctx.fillStyle = 'rgba(3,2,12,0.68)';
+    if (frac > 0.02) { // light veil only — icon stays bright, timer small + centred
+      ctx.fillStyle = 'rgba(255,209,102,0.16)';
       ctx.fillRect(x, y0, sz, sz * frac);
-      ctx.font = '800 20px system-ui, sans-serif'; ctx.fillStyle = '#ffffff';
-      ctx.fillText(sp.cd.toFixed(1), x + sz / 2, y0 + 30); }
+      ctx.fillStyle = def.color; ctx.fillRect(x, y0 + sz - 3, sz * (1 - frac), 3);
+      ctx.font = '800 13px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(10,6,20,0.9)';
+      ctx.strokeText(sp.cd.toFixed(1), x + sz / 2, y0 + sz / 2);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillText(sp.cd.toFixed(1), x + sz / 2, y0 + sz / 2);
+      ctx.textBaseline = 'alphabetic'; }
     // level pips
     for (let k = 0; k < 5; k++) {
       ctx.fillStyle = k < sp.lvl ? (sp.lvl >= 5 ? '#ffd166' : def.color) : 'rgba(255,255,255,0.22)';
@@ -6295,7 +6303,7 @@ function drawEnemy(e) {
   }
   if (e.name) {
     const isBoss = e.type === 'boss';
-    ctx.font = '800 ' + (isBoss ? 46 : 16) + 'px monospace';
+    ctx.font = (isBoss ? '54px' : '20px') + ' BonkManuscript, Georgia, serif';
     ctx.textAlign = 'center';
     const ny = e.y - e.r - (isBoss ? 104 : 34);
     if (isBoss) { // dark name plate so it reads over any horde/background
@@ -6728,13 +6736,10 @@ function refreshMenuMeta() { renderCharacters(); renderProfile(); renderQuests()
 // global only; offline shows a connection-required message.
 let menuLbSeq = 0;
 function isMyRow(e, idn) {
-  if (e.playerId && e.playerId === idn.playerId) return true;
-  // Legacy named doc from before guest IDs: mine if it carries the old
-  // custom name saved on this device (display only; new scores use g_ key).
-  const legacy = cleanName(meta.playerName || '');
-  return idn.source === 'guest' && legacy && legacy !== 'YOU' &&
-    cleanName(e.name) === legacy &&
-    !/^(cg_|p_|g_)/.test(String(e.playerId || ''));
+  // ONLY the current playing identity (this device's Guest key or the
+  // signed-in platform ID) is ever highlighted golden. Legacy named rows
+  // from before guest IDs never match, even on the same device.
+  return !!(e && e.playerId && idn && idn.playerId && e.playerId === idn.playerId);
 }
 function menuLbRowsHtml(rows, emptyMsg) {
   if (!rows.length) return '<div class="menu-lb-empty">' + emptyMsg + '</div>';
