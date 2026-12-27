@@ -1121,3 +1121,12 @@ h3{font-weight:800!important;letter-spacing:1.2px}
  #toast{top:42%;width:max-content;max-width:96vw;white-space:nowrap}
  #subtoast{top:calc(42% + 34px);width:max-content;max-width:96vw;white-space:normal}
 }
+
+/* Pixel icons inline (non-home emoji replacement): same pixel art everywhere */
+.inline-px-icon{width:20px;height:20px;vertical-align:-4px;margin-right:5px;image-rendering:pixelated;image-rendering:crisp-edges;filter:drop-shadow(2px 2px 0 #000)}
+.inline-px-icon.px-sm{width:16px;height:16px;vertical-align:-3px;margin-right:3px}
+.inline-px-icon.px-lg{width:26px;height:26px;vertical-align:-6px;margin-right:7px}
+.inline-px-icon.px-medal{width:24px;height:24px;vertical-align:-6px;margin-right:2px}
+.panel h2 .inline-px-icon{width:30px;height:30px;vertical-align:-7px}
+#boss-name .inline-px-icon{width:30px;height:30px;vertical-align:-7px}
+#end-stats .hud-px-icon,#shop .hud-px-icon,#costumes .hud-px-icon,.ach-row .hud-px-icon{width:19px;height:17px;vertical-align:-3px;animation:none}

@@ -530,12 +530,12 @@ function refreshIdentityUI() {
   if (el) el.textContent = 'Leaderboard: ' + identity().name;
 }
 const SHOP = [
-  { id: 'vit',   icon: 'perm:vit', color: '#ff6b81', name: 'Void Heart',   desc: '+15 max HP every run',        max: 5, base: 250 },
-  { id: 'pow',   icon: 'perm:pow', color: '#fb923c', name: 'Dark Power',   desc: '+8% damage every run',        max: 5, base: 300 },
-  { id: 'swift', icon: 'perm:swift', color: '#7dd3fc', name: 'Phase Boots',  desc: '+4% move speed every run',    max: 5, base: 200 },
-  { id: 'greed', icon: 'perm:greed', color: '#ffd166', name: 'Greed Sigil',  desc: '+15% coin gains per rank (stacks with other bonuses)',        max: 5, base: 350 },
-  { id: 'mag',   icon: 'perm:mag', color: '#22d3ee', name: 'Void Magnet',  desc: '+16 XP pickup radius per rank (base radius max 214; cards cap at 260)',        max: 4, base: 200 },
-  { id: 'arm',   icon: 'perm:arm', color: '#a78bfa', name: 'Aegis Plating',desc: '+1 armor (less damage taken)',max: 4, base: 400 },
+  { id: 'vit',   icon: 'up:vit', color: '#ff6b81', name: 'Void Heart',   desc: '+15 max HP every run',        max: 5, base: 250 },
+  { id: 'pow',   icon: 'up:pow', color: '#fb923c', name: 'Dark Power',   desc: '+8% damage every run',        max: 5, base: 300 },
+  { id: 'swift', icon: 'up:swift', color: '#7dd3fc', name: 'Phase Boots',  desc: '+4% move speed every run',    max: 5, base: 200 },
+  { id: 'greed', icon: 'up:greed', color: '#ffd166', name: 'Greed Sigil',  desc: '+15% coin gains per rank (stacks with other bonuses)',        max: 5, base: 350 },
+  { id: 'mag',   icon: 'up:mag', color: '#22d3ee', name: 'Void Magnet',  desc: '+16 XP pickup radius per rank (base radius max 214; cards cap at 260)',        max: 4, base: 200 },
+  { id: 'arm',   icon: 'up:arm', color: '#a78bfa', name: 'Aegis Plating',desc: '+1 armor (less damage taken)',max: 4, base: 400 },
 ];
 const shopLvl = id => meta.shop[id] || 0;
 const shopCost = def => Math.round(def.base * Math.pow(1.75, shopLvl(def.id)));
@@ -710,27 +710,27 @@ function addCoins(amount, source) {
 // passives/shop/evolutions can cap a stat before any card is taken).
 // A maxed/capped upgrade NEVER appears in level-up cards again.
 const UPGRADES = [
-  { id: 'dmg',    icon: '💥', name: 'Void Damage',  stem: '🎸 ARP',      desc: '+30% weapon damage',            max: 12, capped: s => s.dmg >= 430, apply: s => { s.dmg = Math.min(430, s.dmg * 1.30); } },
-  { id: 'rate',   icon: '🔥', name: 'Rapid Fire',   stem: '🥁 HATS',     desc: '+25% fire rate',                max: 8, capped: s => s.fireRate >= 11, apply: s => { s.fireRate = Math.min(11, s.fireRate * 1.25); } },
-  { id: 'multi',  icon: '✨', name: 'Multishot',    stem: '🥁 HATS',     desc: '+1 projectile per shot',        rare: true, max: 11, capped: s => s.projectiles >= 12, apply: s => { s.projectiles = Math.min(12, s.projectiles + 1); } },
-  { id: 'pierce', icon: '🏹', name: 'Piercing Bolts',stem: '🎹 PLUCK',   desc: 'Bolts pierce +1 enemy',         max: 10, apply: s => { s.pierce += 1; } },
-  { id: 'orbit',  icon: '🪐', name: 'Orbit Blade',  stem: '🌌 PAD',      desc: '+1 blade orbiting you, shredding enemies', rare: true, max: 8, apply: s => { s.orbit += 1; } },
-  { id: 'bolt',   icon: '⚡', name: 'Chain Lightning',stem: '🌌 PAD',    desc: 'Lightning strikes +1 target, harder', rare: true, max: 8, apply: s => { s.lightning += 1; } },
-  { id: 'nova',   icon: '💫', name: 'Void Nova',    stem: '🌌 PAD',      desc: 'Periodic shockwave blasts nearby enemies', max: 8, apply: s => { s.nova += 1; } },
-  { id: 'knockback', icon: '🔨', name: 'BONK FORCE', stem: '🎸 ARP', desc: '+35% knockback on every hit', max: 8, capped: s => s.knockback >= 4.2, apply: s => { s.knockback = Math.min(4.2, s.knockback * 1.35); } },
-  { id: 'speed',  icon: '👟', name: 'Phase Stride', stem: '🪇 SHAKER',   desc: '+12% move speed',               max: 10, capped: s => s.speed >= 820, apply: s => { s.speed = Math.min(820, Math.max(s.speed * 1.12, s.speed + 22)); } },
-  { id: 'magnet', icon: '🧲', name: 'Gem Magnet',   stem: '🪇 SHAKER',   desc: '+18% XP pickup radius',         max: 6, capped: s => s.magnet >= 260, apply: s => { s.magnet = Math.min(260, s.magnet * 1.18); } },
-  { id: 'regen',  icon: '💚', name: 'Regeneration', stem: '🎻 WARM PAD', desc: '+0.8 HP regenerated / second',  max: 7, capped: s => s.regen >= 6, apply: s => { s.regen = Math.min(6, s.regen + 0.8); } },
-  { id: 'crit',   icon: '🎯', name: 'Critical Core',stem: '🎸 ARP',      desc: '+12% crit chance (3x damage)',  max: 6, capped: s => s.crit >= 0.75, apply: s => { s.crit = Math.min(0.75, s.crit + 0.12); } },
-  { id: 'armor',  icon: '🛡️', name: 'Void Armor',   stem: '🎻 WARM PAD', desc: '+2 armor, take less damage',    max: 12, apply: s => { s.armor += 2; } },
-  { id: 'hp',     icon: '❤️', name: 'Max HP',     stem: '🎻 WARM PAD', desc: '+25 max HP and heal 25',        max: 20, apply: (s, p) => { s.maxHp += 25; p.hp = Math.min(s.maxHp, p.hp + 25); } },
-  { id: 'xp',     icon: '🔮', name: 'XP Amplifier', stem: '🎹 PLUCK',    desc: '+25% XP from gems',             max: 7, capped: s => s.xpMul >= 4, apply: s => { s.xpMul = Math.min(4, s.xpMul * 1.25); } },
+  { id: 'dmg',    icon: 'up:dmg', name: 'Void Damage',  stem: 'ARP',      desc: '+30% weapon damage',            max: 12, capped: s => s.dmg >= 430, apply: s => { s.dmg = Math.min(430, s.dmg * 1.30); } },
+  { id: 'rate',   icon: 'up:rate', name: 'Rapid Fire',   stem: 'HATS',     desc: '+25% fire rate',                max: 8, capped: s => s.fireRate >= 11, apply: s => { s.fireRate = Math.min(11, s.fireRate * 1.25); } },
+  { id: 'multi',  icon: 'up:multi', name: 'Multishot',    stem: 'HATS',     desc: '+1 projectile per shot',        rare: true, max: 11, capped: s => s.projectiles >= 12, apply: s => { s.projectiles = Math.min(12, s.projectiles + 1); } },
+  { id: 'pierce', icon: 'up:pierce', name: 'Piercing Bolts',stem: 'PLUCK',   desc: 'Bolts pierce +1 enemy',         max: 10, apply: s => { s.pierce += 1; } },
+  { id: 'orbit',  icon: 'up:orbit', name: 'Orbit Blade',  stem: 'PAD',      desc: '+1 blade orbiting you, shredding enemies', rare: true, max: 8, apply: s => { s.orbit += 1; } },
+  { id: 'bolt',   icon: 'up:bolt', name: 'Chain Lightning',stem: 'PAD',    desc: 'Lightning strikes +1 target, harder', rare: true, max: 8, apply: s => { s.lightning += 1; } },
+  { id: 'nova',   icon: 'up:nova', name: 'Void Nova',    stem: 'PAD',      desc: 'Periodic shockwave blasts nearby enemies', max: 8, apply: s => { s.nova += 1; } },
+  { id: 'knockback', icon: 'up:knockback', name: 'BONK FORCE', stem: 'ARP', desc: '+35% knockback on every hit', max: 8, capped: s => s.knockback >= 4.2, apply: s => { s.knockback = Math.min(4.2, s.knockback * 1.35); } },
+  { id: 'speed',  icon: 'up:speed', name: 'Phase Stride', stem: 'SHAKER',   desc: '+12% move speed',               max: 10, capped: s => s.speed >= 820, apply: s => { s.speed = Math.min(820, Math.max(s.speed * 1.12, s.speed + 22)); } },
+  { id: 'magnet', icon: 'up:magnet', name: 'Gem Magnet',   stem: 'SHAKER',   desc: '+18% XP pickup radius',         max: 6, capped: s => s.magnet >= 260, apply: s => { s.magnet = Math.min(260, s.magnet * 1.18); } },
+  { id: 'regen',  icon: 'up:regen', name: 'Regeneration', stem: 'WARM PAD', desc: '+0.8 HP regenerated / second',  max: 7, capped: s => s.regen >= 6, apply: s => { s.regen = Math.min(6, s.regen + 0.8); } },
+  { id: 'crit',   icon: 'up:crit', name: 'Critical Core',stem: 'ARP',      desc: '+12% crit chance (3x damage)',  max: 6, capped: s => s.crit >= 0.75, apply: s => { s.crit = Math.min(0.75, s.crit + 0.12); } },
+  { id: 'armor',  icon: 'up:armor', name: 'Void Armor',   stem: 'WARM PAD', desc: '+2 armor, take less damage',    max: 12, apply: s => { s.armor += 2; } },
+  { id: 'hp',     icon: 'up:hp', name: 'Max HP',     stem: 'WARM PAD', desc: '+25 max HP and heal 25',        max: 20, apply: (s, p) => { s.maxHp += 25; p.hp = Math.min(s.maxHp, p.hp + 25); } },
+  { id: 'xp',     icon: 'up:xp', name: 'XP Amplifier', stem: 'PLUCK',    desc: '+25% XP from gems',             max: 7, capped: s => s.xpMul >= 4, apply: s => { s.xpMul = Math.min(4, s.xpMul * 1.25); } },
 ];
 // Fallbacks so a fully-maxed build still gets 3 real choices, never dead cards.
 const FALLBACK_CARDS = [
-  { id: 'fb:heal', icon: '❤️', name: 'Field Repair', desc: 'Heal 10% of max HP now', apply: (s, p) => { p.hp = Math.min(s.maxHp, p.hp + Math.round(s.maxHp * 0.1)); } },
-  { id: 'fb:coins', icon: '🪙', name: 'Void Cache', desc: '+600 coins', apply: () => addCoins(600, 'chest') },
-  { id: 'fb:hull', icon: '🛡️', name: 'Reinforced HP', desc: '+40 max HP and heal 40', apply: (s, p) => { s.maxHp += 40; p.hp = Math.min(s.maxHp, p.hp + 40); } },
+  { id: 'fb:heal', icon: 'heart', name: 'Field Repair', desc: 'Heal 10% of max HP now', apply: (s, p) => { p.hp = Math.min(s.maxHp, p.hp + Math.round(s.maxHp * 0.1)); } },
+  { id: 'fb:coins', icon: 'head:gold', name: 'Void Cache', desc: '+600 coins', apply: () => addCoins(600, 'chest') },
+  { id: 'fb:hull', icon: 'invincible', name: 'Reinforced HP', desc: '+40 max HP and heal 40', apply: (s, p) => { s.maxHp += 40; p.hp = Math.min(s.maxHp, p.hp + 40); } },
 ];
 
 // ---- Endless scaling (v25): the addiction never caps. After the finite
@@ -794,8 +794,8 @@ const STEM_OF = {}; UPGRADES.forEach(u => { STEM_OF[u.id] = u.stem; });
 
 // ---------------- Power-up drops ----------------
 const POWERUPS = {
-  bonk:     { icon: '🔨', name: 'BONK KNOCKBACK!', color: '#ffd166', w: 0.85, cost: 0, desc:'Massive radial BONK: damage + huge knockback + stun' },
-  vacuum:   { icon: '🧲', name: 'MAGNET!', color: '#22d3ee', w: 1.5, cost: 0, desc:'Every XP gem on the field flies to you' },
+  bonk:     { icon: 'bonk', name: 'BONK KNOCKBACK!', color: '#ffd166', w: 0.85, cost: 0, desc:'Massive radial BONK: damage + huge knockback + stun' },
+  vacuum:   { icon: 'vacuum', name: 'MAGNET!', color: '#22d3ee', w: 1.5, cost: 0, desc:'Every XP gem on the field flies to you' },
   chest:    { icon: '▣', name: 'VOID CHEST!', color: '#ffd166', w: 0, cost: 0, rare: true, desc:'VERY RARE void spawn — open it for 10 card picks in a row' },
     bomb:     { icon: '●', name: 'VOID BOMB!', color: '#ff6b81', w: 0.9, cost: 0, desc:'Massive blast around you' },
   heart:    { icon: '♥', name: 'FULL HEART!', color: '#ff6b81', w: 0.95, cost: 0, desc:'Restore 55% HP' },
@@ -824,19 +824,19 @@ const POWERUPS = {
 };
 // ---------------- Spells (run build: pickups + level-up cards) ----------------
 const SPELLS = {
-  fireball:  { icon:'🔥', name:'FIREBALL BARRAGE', color:'#fb923c', cd:5.5, evo:'INFERNO BARRAGE', desc:'Explosive fireballs seek the horde' },
-  frostnova: { icon:'❄️', name:'FROST NOVA', color:'#a5f3fc', cd:7, evo:'ABSOLUTE WINTER', desc:'Freezing nova around you' },
-  lightning: { icon:'⚡', name:'LIGHTNING STORM', color:'#fde047', cd:6, evo:'GODSTORM', desc:'Lightning chains across enemies' },
-  missiles:  { icon:'✨', name:'ARCANE MISSILES', color:'#c084fc', cd:4.5, evo:'STARFALL MISSILES', desc:'Homing arcane missiles' },
-  poison:    { icon:'☠️', name:'POISON CLOUD', color:'#84cc16', cd:8, evo:'PLAGUE NEBULA', desc:'Toxic cloud melts and slows' },
-  holylance: { icon:'✝️', name:'HOLY LANCE', color:'#ffe9a8', cd:6.5, evo:'SERAPH LANCE', desc:'Piercing lance of light' },
-  meteor:    { icon:'☄️', name:'METEOR CALL', color:'#f97316', cd:8.5, evo:'EXTINCTION EVENT', desc:'Meteors crash on enemies' },
-  shadow:    { icon:'🗡️', name:'SHADOW BLADES', color:'#a78bfa', cd:5, evo:'THOUSAND BLADES', desc:'Radial shadow blades' },
-  radial:    { icon:'✳️', name:'RADIAL BARRAGE', color:'#ffd166', cd:5.2, evo:'SOLAR SUPERNOVA', desc:'Bullets burst in every direction' },
-  spiralnova:{ icon:'🌀', name:'SPIRAL NOVA', color:'#22d3ee', cd:6.2, evo:'GALAXY SPIRAL', desc:'Spiralling bullet arms sweep the arena' },
-  crossfire: { icon:'✚', name:'CROSSFIRE', color:'#fb7185', cd:4.6, evo:'OMEGA CROSSFIRE', desc:'Four-way piercing bullet cross' },
-  bullethalo:{ icon:'◎', name:'BULLET HALO', color:'#a78bfa', cd:11, evo:'VOID HALO', desc:'Orbiting bullets guard you' },
-  bonknova: { icon:'🔨', name:'BONK NOVA', color:'#ffd166', cd:10, evo:'VOID BONK', desc:'ULTIMATE knockback: radial blast hurls the horde far away (cooldown 10s at LV1 → 8s at LV5)' },
+  fireball:  { icon:'spell:fireball', name:'FIREBALL BARRAGE', color:'#fb923c', cd:5.5, evo:'INFERNO BARRAGE', desc:'Explosive fireballs seek the horde' },
+  frostnova: { icon:'spell:frostnova', name:'FROST NOVA', color:'#a5f3fc', cd:7, evo:'ABSOLUTE WINTER', desc:'Freezing nova around you' },
+  lightning: { icon:'spell:lightning', name:'LIGHTNING STORM', color:'#fde047', cd:6, evo:'GODSTORM', desc:'Lightning chains across enemies' },
+  missiles:  { icon:'spell:missiles', name:'ARCANE MISSILES', color:'#c084fc', cd:4.5, evo:'STARFALL MISSILES', desc:'Homing arcane missiles' },
+  poison:    { icon:'spell:poison', name:'POISON CLOUD', color:'#84cc16', cd:8, evo:'PLAGUE NEBULA', desc:'Toxic cloud melts and slows' },
+  holylance: { icon:'spell:holylance', name:'HOLY LANCE', color:'#ffe9a8', cd:6.5, evo:'SERAPH LANCE', desc:'Piercing lance of light' },
+  meteor:    { icon:'spell:meteor', name:'METEOR CALL', color:'#f97316', cd:8.5, evo:'EXTINCTION EVENT', desc:'Meteors crash on enemies' },
+  shadow:    { icon:'spell:shadow', name:'SHADOW BLADES', color:'#a78bfa', cd:5, evo:'THOUSAND BLADES', desc:'Radial shadow blades' },
+  radial:    { icon:'spell:radial', name:'RADIAL BARRAGE', color:'#ffd166', cd:5.2, evo:'SOLAR SUPERNOVA', desc:'Bullets burst in every direction' },
+  spiralnova:{ icon:'spell:spiralnova', name:'SPIRAL NOVA', color:'#22d3ee', cd:6.2, evo:'GALAXY SPIRAL', desc:'Spiralling bullet arms sweep the arena' },
+  crossfire: { icon:'spell:crossfire', name:'CROSSFIRE', color:'#fb7185', cd:4.6, evo:'OMEGA CROSSFIRE', desc:'Four-way piercing bullet cross' },
+  bullethalo:{ icon:'spell:bullethalo', name:'BULLET HALO', color:'#a78bfa', cd:11, evo:'VOID HALO', desc:'Orbiting bullets guard you' },
+  bonknova: { icon:'spell:bonknova', name:'BONK NOVA', color:'#ffd166', cd:10, evo:'VOID BONK', desc:'ULTIMATE knockback: radial blast hurls the horde far away (cooldown 10s at LV1 → 8s at LV5)' },
 };
 const MAX_SPELLS = 5;
 function spellCooldown(id, lvl) {
@@ -1434,7 +1434,7 @@ function refreshReviveButton() {
     (CG.hasRewardedAd() || Poki.hasRewardedAd() || GD.hasRewardedAd());
   b.classList.toggle('hidden', !can);
   b.disabled = false;
-  b.textContent = '🎬 WATCH AD — REVIVE AT 50% HP';
+  b.innerHTML = pxIcon('head:ad', '#ffd166') + 'WATCH AD — REVIVE AT 50% HP';
 }
 // ---------------- Platform leaderboard adapters (all guarded) ----------------
 // Reality check: CrazyGames' own board is invite-only (portal-drawn, no
@@ -1794,8 +1794,8 @@ async function ownPercentiles() {
 function percentileLine(pct) {
   const g = pct && pct.global, d = pct && pct.daily;
   if (!g && !d) return '';
-  return '🌍 GLOBAL ' + (g ? '<b>' + fmtTopPct(g) + '</b> (#' + g.rank + ' of ' + g.total.toLocaleString() + ')' : '—') +
-    ' &nbsp;•&nbsp; 📅 DAILY (UTC) ' + (d ? '<b>' + fmtTopPct(d) + '</b> (#' + d.rank + ' of ' + d.total.toLocaleString() + ')' : 'no score this UTC day');
+  return pxIcon('head:globe', '#2dd4bf') + 'GLOBAL ' + (g ? '<b>' + fmtTopPct(g) + '</b> (#' + g.rank + ' of ' + g.total.toLocaleString() + ')' : '—') +
+    ' &nbsp;•&nbsp; ' + pxIcon('head:daily', '#ffd166') + 'DAILY (UTC) ' + (d ? '<b>' + fmtTopPct(d) + '</b> (#' + d.rank + ' of ' + d.total.toLocaleString() + ')' : 'no score this UTC day');
 }
 
 // ---------------- Canvas & input ----------------
@@ -2007,11 +2007,11 @@ async function startRun(daily) {
   $('hint').classList.remove('hidden');
   $('boss-bar').classList.add('hidden');
   $('objective').textContent = daily ? dailyTrialHudText()
-    : run.challenge !== null && run.challenge !== undefined ? '⚔ CHALLENGE SEED ' + run.seed + ' — beat your friend!'
+    : run.challenge !== null && run.challenge !== undefined ? 'CHALLENGE SEED ' + run.seed + ' — beat your friend!'
     : 'BONK THE VOID';
     state = 'playing';
   CG.gameplayStart();
-  toast(daily ? 'DAILY — MOST KILLS IN 5:00' : run.overdrive ? '⚡ OVERDRIVE — +50% SCORE' : 'BONK THE VOID', '#ffd166');
+  toast(daily ? 'DAILY — MOST KILLS IN 5:00' : run.overdrive ? 'OVERDRIVE — +50% SCORE' : 'BONK THE VOID', '#ffd166');
   if (daily) subtoast(dailyInfo.label);
   updateHud(true);
 }
@@ -2102,7 +2102,8 @@ function toast(msg, color) {
 }
 function subtoast(msg) {
   const el = $('subtoast');
-  el.textContent = msg;
+  const clean = String(msg).replace(/[\u{1F000}-\u{1FAFF}\u2600-\u27BF\uFE0F]/gu, '').replace(/\s+/g, ' ').trim();
+  el.innerHTML = pxIcon(headingIconKey(clean), '#ffd166', 'px-sm') + '<span>' + escapeHtml(clean) + '</span>';
   el.classList.remove('hidden');
   clearTimeout(subtoastTimer);
   subtoastTimer = setTimeout(() => el.classList.add('hidden'), 2400);
@@ -2319,7 +2320,7 @@ function director(dt) {
     const name = ELITE_NAMES[(run.eliteCount - 1) % ELITE_NAMES.length];
       const hunt = spawnEnemy('elite', p.x, p.y, { name, hpMul: run.eliteCount === 1 ? 0.45 : 1 + (run.eliteCount - 1) * 0.5 });
     if (!hunt.capped) { hunt.hunt = true; run.huntElite = hunt; } // ELITE HUNT: marked, guaranteed spell orb
-    toast('🎯 ELITE HUNT — ' + name, '#e84393');
+    toast('ELITE HUNT — ' + name, '#e84393');
     subtoast('Kill it: guaranteed spell orb + 100 coins');
     say(enemies[enemies.length - 1], TAUNTS[Math.floor(rand() * TAUNTS.length)], 2.8);
     AudioSys.boss();
@@ -2370,7 +2371,7 @@ function director(dt) {
     subtoast(def.title + ' — ' + ({beam:'dodge the sweeping beam',charger:'bait the royal charge',spiral:'thread the spiral',slam:'leave every red circle',mirror:'destroy the mirrors',summoner:'close the portals by killing adds',gravity:'fight the pull, avoid thorn lines',eclipse:'stay in the light',blink:'it teleports — watch the afterimage',zigzag:'it never moves straight',orbit:'it strafes in circles',phase:'it phases through your fire',frost:'thread the frost fans',voidmaw:'escape the pull, leave the slam',stormking:'keep moving through lightning rain',chrono:'dodge the time-cross beams'}[def.kind] || 'survive'));
     run.boss.bossNum = run.bossCount; run.bossPhase = 1; run.bossDamageTaken = 0; bossSay('spawn');
     $('boss-bar').classList.remove('hidden');
-    $('boss-name').textContent = def.icon + ' ' + run.boss.name + ' ' + def.icon;
+    $('boss-name').innerHTML = pxIcon(headingIconKey(def.name), def.color, 'px-lg') + escapeHtml(run.boss.name);
     $('objective').textContent = def.name;
     toast(def.icon + ' ' + def.name + ' ' + def.icon, '#ff6b81');
     AudioSys.boss();
@@ -2442,7 +2443,7 @@ function director(dt) {
       } else {
         run.goldRushT = 30;
         for (let i = 0; i < 3; i++) { const gp = spawnPos(); spawnEnemy('goblin', gp.x, gp.y); }
-        toast('🪙 GOLD RUSH — COIN GAINS x3 30s (stacks)', '#ffd166');
+        toast('GOLD RUSH — COIN GAINS x3 30s (stacks)', '#ffd166');
         subtoast('Loot goblins loose — catch them!');
         AudioSys.coin();
       }
@@ -2625,7 +2626,7 @@ function castSpell(id, lvl) {
     }
     ebullets = []; // the blast clears enemy fire too
     AudioSys.bonk(); AudioSys.nova(); shake = Math.max(shake, 15);
-    toast('🔨 BONK NOVA!', def.color);
+    toast('BONK NOVA!', def.color);
   } else if (id === 'bullethalo') {
     run.haloT = 3.2 + lvl * 0.55 + (evo ? 1.4 : 0); run.haloLvl = lvl;
     toast('BULLET HALO ACTIVE', def.color); AudioSys.powerup();
@@ -3466,7 +3467,7 @@ function killEnemy(e) {
     shake = Math.max(shake, 7);
     if (e.hunt) { // ELITE HUNT complete: guaranteed spell orb
       if (run.huntElite === e) run.huntElite = null;
-      toast('🎯 HUNT COMPLETE — SPELL ORB!', '#e84393');
+      toast('HUNT COMPLETE — SPELL ORB!', '#e84393');
       addCoins(100, 'hunt');
       dropSpell(e.x + 70, e.y);
       if (rand() < 0.6) dropPowerup(e.x, e.y);
@@ -3728,19 +3729,19 @@ function update(dt) {
     if (kind.id === 'blood') {
       stats.dmg = Math.min(430, stats.dmg * 1.30); // shrine respects damage cap
       player.hp = Math.max(1, player.hp - Math.round(stats.maxHp * 0.25));
-      toast('🩸 BLOOD SHRINE — DAMAGE +30% (capped)', kind.color); subtoast('HP sacrificed');
+      toast('BLOOD SHRINE — DAMAGE +30% (capped)', kind.color); subtoast('HP sacrificed');
     } else if (kind.id === 'greed') {
       run.coinMulT = Math.max(run.coinMulT, 60);
       const p = spawnPos();
       const hunt = spawnEnemy('elite', p.x, p.y, { name: ELITE_NAMES[run.eliteCount % ELITE_NAMES.length], hpMul: 0.9 });
       if (!hunt.capped) { hunt.hunt = true; run.huntElite = hunt; }
-      toast('🪙 GREED SHRINE — COIN GAINS x2 60s (stacks)', kind.color);
-      subtoast(hunt.capped ? 'Elite cap reached — coins only' : '🎯 An elite hunts you — kill it for a spell orb');
+      toast('GREED SHRINE — COIN GAINS x2 60s (stacks)', kind.color);
+      subtoast(hunt.capped ? 'Elite cap reached — coins only' : 'An elite hunts you — kill it for a spell orb');
     } else {
       stats.speed = Math.min(820, stats.speed * 1.15);
       stats.fireRate = Math.min(11, stats.fireRate * 1.15);
       run.curseT = Math.max(run.curseT, 40);
-      toast('💨 HASTE SHRINE — SPEED +15% (capped)', kind.color); subtoast('The horde quickens too (40s)');
+      toast('HASTE SHRINE — SPEED +15% (capped)', kind.color); subtoast('The horde quickens too (40s)');
     }
   }
 
@@ -5532,6 +5533,8 @@ const ICON_MOTIFS = {
   'head:aura':m=>{m.C(8,8,6,'D');m.C(8,8,3);m.P(8,8,'W');m.P(3,3,'W');m.P(13,3,'W');m.P(3,13,'W');m.P(13,13,'W');},
   'head:trail':m=>{m.L(2,13,6,9,'D');m.L(5,10,9,6);m.L(9,7,13,3,'W');m.P(14,2,'D');m.P(3,12,'W');},
   'head:pet':m=>{m.C(8,9,4,'A',true);m.L(5,6,4,2);m.L(11,6,12,2);m.P(6,8,'K');m.P(10,8,'K');m.R(7,11,2,1,'W');m.L(12,11,15,9,'D');},
+  'head:globe':m=>{m.C(8,8,6,'A',true);m.L(8,2,8,14,'W');m.L(2,8,14,8,'W');m.L(4,4,12,4,'D');m.L(4,12,12,12,'D');m.P(5,6,'W');},
+  'head:medal':m=>{m.R(3,0,3,6);m.R(10,0,3,6,'D');m.L(4,5,7,8);m.L(11,5,9,8,'D');m.C(8,10,4,'A',true);m.C(8,10,2,'W',true);m.P(8,10,'K');m.P(6,8,'W');},
   staticheart:m=>{m.R(3,2,3,1);m.R(10,2,3,1);m.R(2,3,5,1);m.R(9,3,5,1);m.R(2,4,12,2);m.R(3,6,10,2);m.R(4,8,8,1);m.R(5,9,6,1);m.R(6,10,4,1);m.R(7,11,2,2);m.R(3,4,2,2,'W');m.P(5,3,'W');m.R(11,6,2,2,'D');m.R(9,8,2,1,'D');m.P(8,10,'D');m.L(9,4,7,8,'W');m.L(7,8,9,8,'W');m.L(9,8,7,12,'K');},
 };
 const ICON_MAPS = {};
@@ -5915,7 +5918,7 @@ function render() {
         drawPx(spr, run.shrine.x, run.shrine.y + Math.sin(globalT * 3) * 5, 84, 84);
         pxRing(run.shrine.x, run.shrine.y, 62 + Math.sin(globalT * 5) * 7, kind.color, 6);
         ctx.fillStyle = kind.color; ctx.font = '800 23px system-ui, sans-serif'; ctx.textAlign = 'center';
-        ctx.fillText('⛩ ' + kind.name, run.shrine.x, run.shrine.y + 66);
+        ctx.fillText(kind.name, run.shrine.x, run.shrine.y + 66);
         ctx.fillStyle = '#ffffff'; ctx.font = '800 17px system-ui, sans-serif';
         ctx.fillText(kind.desc, run.shrine.x, run.shrine.y + 84);
       }
@@ -5939,8 +5942,8 @@ function render() {
     for (const e of vis) drawEnemy(e);
     if (run.huntElite && !run.huntElite.dead) { // ELITE HUNT marker
       const h = run.huntElite, bobH = Math.sin(globalT * 6) * 6;
-      ctx.fillStyle = '#e84393'; ctx.font = '800 44px system-ui, sans-serif'; ctx.textAlign = 'center';
-      ctx.fillText('🎯', h.x, h.y - h.r - 34 + bobH);
+      const hspr = cachedSprite('icon:up:crit', ICON_MAPS['up:crit'], { K: '#14101f', A: '#e84393', W: '#ffffff', D: '#ffd166' }, false);
+      ctx.imageSmoothingEnabled = false; ctx.drawImage(hspr, px(h.x - 22), px(h.y - h.r - 56 + bobH), 44, 44);
       pxRing(h.x, h.y, h.r + 26 + Math.sin(globalT * 6) * 5, 'rgba(232,67,147,0.85)', 5);
     }
     // Enemy orbs: glowing spheres
@@ -6227,6 +6230,9 @@ function pixelIconUrl(key, color) {
   const rows = ICON_MAPS[key] || ICON_MAPS.chest;
   const spr = cachedSprite('icon:' + key + ':' + (color || ''), rows, { K: '#14101f', A: color || '#ffd166', W: '#ffffff', D: '#ffd166', B: '#7c3aed' }, false);
   return spr.toDataURL();
+}
+function pxIcon(key, color, cls) {
+  return '<img class="inline-px-icon' + (cls ? ' ' + cls : '') + '" alt="" src="' + pixelIconUrl(key, color || '#ffd166') + '">';
 }
 function drawPowerup(p) {
   const def = POWERUPS[p.type];
@@ -6761,33 +6767,33 @@ function updateHud(force) {
     : 'RESONANCE ' + Math.floor(run.resonance) + '%';
   if (run.resCooldown > 0) $('res-fill').style.width = ((24 - run.resCooldown) / 30 * 100) + '%';
   const timers = [];
-  if (run.haloT > 0) timers.push('HALO ' + run.haloT.toFixed(0));
-  if (run.shieldT > 0) timers.push('INVINCIBLE ' + Math.ceil(run.shieldT));
-  if (run.freezeT > 0) timers.push('TIME STOP ' + run.freezeT.toFixed(1));
-  if (run.vacuumT > 0) timers.push('🧲 MAGNET ' + run.vacuumT.toFixed(1));
-  if (run.cloneT > 0) timers.push('CLONE ' + Math.ceil(run.cloneT));
-  if (run.doubleT > 0) timers.push('TRIPLE DMG ' + Math.ceil(run.doubleT));
-  if (run.overclockT > 0) timers.push('OVERCLOCK ' + Math.ceil(run.overclockT));
-  if (run.gravityT > 0) timers.push('SINGULARITY ' + run.gravityT.toFixed(1));
-  if (run.cloakT > 0) timers.push('CLOAK ' + run.cloakT.toFixed(1));
-  if (run.dilationT > 0) timers.push('DILATION ' + run.dilationT.toFixed(1));
-  if (run.dronesT > 0) timers.push('DRONES ' + Math.ceil(run.dronesT));
-  if (run.flareT > 0) timers.push('SOLAR FLARE ' + run.flareT.toFixed(1));
-  if (run.character === 'helios') timers.push('☀ RADIANT AURA');
-  if (run.meteorT > 0) timers.push('METEORS ' + run.meteorT.toFixed(1));
-  if (run.stormT > 0) timers.push('STORM ' + run.stormT.toFixed(1));
-  if (run.ghostT > 0) timers.push('GHOST ' + run.ghostT.toFixed(1));
-  if (run.crownT > 0) timers.push('♛ CROWN ' + run.crownT.toFixed(0));
-  if (run.requiemT > 0) timers.push('REQUIEM ' + run.requiemT.toFixed(0));
-  if (run.phoenix) timers.push('♨ PHOENIX READY');
-  if (run.anthemT > 0) timers.push('☀ ANTHEM ' + run.anthemT.toFixed(0));
-  if (run.cathedralT > 0) timers.push('ϟ CATHEDRAL ' + run.cathedralT.toFixed(0));
-  if (run.gemT > 0) timers.push('◆ GEM ×3 ' + run.gemT.toFixed(0));
-  if (run.dawnT > 0) timers.push('DAWNWARD ' + run.dawnT.toFixed(0));
-  if (run.goldRushT > 0) timers.push('🪙 GOLD RUSH ' + Math.ceil(run.goldRushT));
-  if (run.coinMulT > 0) timers.push('2x COINS ' + Math.ceil(run.coinMulT));
-  if (run.curseT > 0) timers.push('HORDE FASTER ' + Math.ceil(run.curseT));
-  hudSet('power-timers','textContent', timers.join('   '));
+  if (run.haloT > 0) timers.push(pxIcon('spell:bullethalo', '#a78bfa', 'px-sm') + 'HALO ' + run.haloT.toFixed(0));
+  if (run.shieldT > 0) timers.push(pxIcon('invincible', '#7dd3fc', 'px-sm') + 'INVINCIBLE ' + Math.ceil(run.shieldT));
+  if (run.freezeT > 0) timers.push(pxIcon('timestop', '#a5f3fc', 'px-sm') + 'TIME STOP ' + run.freezeT.toFixed(1));
+  if (run.vacuumT > 0) timers.push(pxIcon('vacuum', '#22d3ee', 'px-sm') + 'MAGNET ' + run.vacuumT.toFixed(1));
+  if (run.cloneT > 0) timers.push(pxIcon('clone', '#a78bfa', 'px-sm') + 'CLONE ' + Math.ceil(run.cloneT));
+  if (run.doubleT > 0) timers.push(pxIcon('doubledmg', '#ff4757', 'px-sm') + 'TRIPLE DMG ' + Math.ceil(run.doubleT));
+  if (run.overclockT > 0) timers.push(pxIcon('overclock', '#2dd4bf', 'px-sm') + 'OVERCLOCK ' + Math.ceil(run.overclockT));
+  if (run.gravityT > 0) timers.push(pxIcon('blackhole', '#c084fc', 'px-sm') + 'SINGULARITY ' + run.gravityT.toFixed(1));
+  if (run.cloakT > 0) timers.push(pxIcon('ghostdash', '#e9d5ff', 'px-sm') + 'CLOAK ' + run.cloakT.toFixed(1));
+  if (run.dilationT > 0) timers.push(pxIcon('chronobloom', '#a5f3fc', 'px-sm') + 'DILATION ' + run.dilationT.toFixed(1));
+  if (run.dronesT > 0) timers.push(pxIcon('clone', '#a78bfa', 'px-sm') + 'DRONES ' + Math.ceil(run.dronesT));
+  if (run.flareT > 0) timers.push(pxIcon('solaranthem', '#fbbf24', 'px-sm') + 'SOLAR FLARE ' + run.flareT.toFixed(1));
+  if (run.character === 'helios') timers.push(pxIcon('solaranthem', '#fbbf24', 'px-sm') + 'RADIANT AURA');
+  if (run.meteorT > 0) timers.push(pxIcon('meteor', '#fb923c', 'px-sm') + 'METEORS ' + run.meteorT.toFixed(1));
+  if (run.stormT > 0) timers.push(pxIcon('lightning', '#fde047', 'px-sm') + 'STORM ' + run.stormT.toFixed(1));
+  if (run.ghostT > 0) timers.push(pxIcon('ghostdash', '#e9d5ff', 'px-sm') + 'GHOST ' + run.ghostT.toFixed(1));
+  if (run.crownT > 0) timers.push(pxIcon('voidcrown', '#ffd166', 'px-sm') + 'CROWN ' + run.crownT.toFixed(0));
+  if (run.requiemT > 0) timers.push(pxIcon('requiem', '#c084fc', 'px-sm') + 'REQUIEM ' + run.requiemT.toFixed(0));
+  if (run.phoenix) timers.push(pxIcon('phoenixledger', '#fb923c', 'px-sm') + 'PHOENIX READY');
+  if (run.anthemT > 0) timers.push(pxIcon('solaranthem', '#fbbf24', 'px-sm') + 'ANTHEM ' + run.anthemT.toFixed(0));
+  if (run.cathedralT > 0) timers.push(pxIcon('thundercathedral', '#fde047', 'px-sm') + 'CATHEDRAL ' + run.cathedralT.toFixed(0));
+  if (run.gemT > 0) timers.push(pxIcon('gemtempest', '#22d3ee', 'px-sm') + 'GEM ×3 ' + run.gemT.toFixed(0));
+  if (run.dawnT > 0) timers.push(pxIcon('dawnward', '#ffe9a8', 'px-sm') + 'DAWNWARD ' + run.dawnT.toFixed(0));
+  if (run.goldRushT > 0) timers.push(pxIcon('head:gold', '#ffd166', 'px-sm') + 'GOLD RUSH ' + Math.ceil(run.goldRushT));
+  if (run.coinMulT > 0) timers.push(pxIcon('head:gold', '#ffd166', 'px-sm') + '2x COINS ' + Math.ceil(run.coinMulT));
+  if (run.curseT > 0) timers.push(pxIcon('head:ambush', '#ff4757', 'px-sm') + 'HORDE FASTER ' + Math.ceil(run.curseT));
+  hudSet('power-timers','innerHTML', timers.join(' &nbsp; '));
   { const hero = heroOf(run.character);
     const ab = $('ability-line');
     if (ab) ab.textContent = player.abilityCd > 0
@@ -6804,7 +6810,7 @@ function updateHud(force) {
   if (run.dailyTrial) hudSet('objective','textContent', dailyTrialHudText() + (run.boss ? ' • ' + run.boss.name : ''));
   else if (!run.boss) hudSet('objective','textContent',
     (run.mutator ? run.mutator.name + (run.mutator2 ? ' + ' + run.mutator2.name : '') + ' • ' : '') + BOSSES[run.bossCount % BOSSES.length].name + ' ' + fmtTime(Math.max(0, run.bossAt - run.t)));
-  hudSet('stats-line','innerHTML', (run.overdrive ? '<span style="color:#ffd166">⚡ OVERDRIVE +50% SCORE</span> &nbsp; ' : '') + HUD_SKULL_ICON + ' ' + run.kills.toLocaleString() + ' &nbsp; ' + HUD_COIN_ICON + ' ' + run.coins.toLocaleString() +
+  hudSet('stats-line','innerHTML', (run.overdrive ? '<span style="color:#ffd166">' + pxIcon('overclock', '#ffd166', 'px-sm') + 'OVERDRIVE +50% SCORE</span> &nbsp; ' : '') + HUD_SKULL_ICON + ' ' + run.kills.toLocaleString() + ' &nbsp; ' + HUD_COIN_ICON + ' ' + run.coins.toLocaleString() +
     (run.bossesBonked ? ' &nbsp; BOSSES ×' + run.bossesBonked : ''));
   if (run.boss) $('boss-fill').style.width = clamp(run.boss.hp / run.boss.maxHp * 100, 0, 100) + '%';
 }
@@ -7223,7 +7229,7 @@ function evaluateAchievements() {
   for (const c of CHARACTERS) if (c.unlockLevel && (meta.bestLevel||0) >= c.unlockLevel) meta.unlocked[c.id] = true;
   saveMeta();
   if (fresh.length && typeof toast === 'function') {
-    toast('🏆 ' + fresh[0].name + '  +' + (fresh[0].reward || 0) + ' 🪙', '#ffd166');
+    toast(fresh[0].name + '  +' + (fresh[0].reward || 0) + ' coins', '#ffd166');
     if (fresh.length > 1) subtoast('+' + (fresh.length - 1) + ' more achievements unlocked');
     if (typeof AudioSys !== 'undefined') AudioSys.levelup();
   }
@@ -7312,7 +7318,7 @@ function renderAchievements() {
     return '<div class="ach-row' + (p.done ? ' done' : '') + '"><b>' + a.name +
       ' <small class="ach-cat">' + a.cat + '</small></b><span>' + a.desc + '</span>' +
       '<span class="ach-bar"><i style="width:' + p.pct + '%"></i></span>' +
-      '<em>' + (p.done ? 'DONE ✓' : p.text) + '<br><small>+' + a.reward.toLocaleString() + ' 🪙</small></em></div>';
+      '<em>' + (p.done ? 'DONE ✓' : p.text) + '<br><small>+' + a.reward.toLocaleString() + ' ' + HUD_COIN_ICON + '</small></em></div>';
   }).join('') : '<div class="ach-row"><b>No achievements match</b><span>Try another search or filter.</span><em>—</em></div>';
 }
 function pauseGame() {
@@ -7439,9 +7445,9 @@ function updateSubmitStatus(entry) {
       let taunt = '';
       if (data && data.all.length && above > 0) {
         const top = data.all[0];
-        if (top && top.score > best) taunt = '<br><span style="color:#ffd166">🔥 Only ' +
+        if (top && top.score > best) taunt = '<br><span style="color:#ffd166">' + pxIcon('head:streak', '#fb923c') + 'Only ' +
           (top.score - best).toLocaleString() + ' points from #1 (' + escapeHtml(top.name) + ') — one more run?</span>';
-      } else if (above === 0) taunt = '<br><span style="color:#ffd166">👑 You ARE #1. Defend the bonk throne.</span>';
+      } else if (above === 0) taunt = '<br><span style="color:#ffd166">' + pxIcon('voidcrown', '#ffd166') + 'You ARE #1. Defend the bonk throne.</span>';
       el.innerHTML = (res && res.kept
         ? 'Best score kept (' + best.toLocaleString() + ') — ' + (entry.daily ? 'Daily' : 'Global') + ' Rank <b>#'
         : 'New best submitted — ' + (entry.daily ? 'Daily' : 'Global') + ' Rank <b>#') + (above + 1) + '</b>' + pctLine + taunt;
@@ -7479,14 +7485,14 @@ function finishRunInner() {
     '<span>Time survived</span><span class="v">' + fmtTime(run.t) + ' <em>(' + (Math.floor(run.t) * 10).toLocaleString() + ')</em></span>' +
     '<span>Kills</span><span class="v">' + run.kills.toLocaleString() + ' <em>(' + (run.kills * 25).toLocaleString() + ')</em></span>' +
     '<span>Level reached</span><span class="v">' + player.level + ' <em>(' + (player.level * 150).toLocaleString() + ')</em></span>' +
-    '<span>Bosses defeated</span><span class="v">👑 ' + run.bossesBonked + ' <em>(' + (run.bossesBonked * 1500).toLocaleString() + ')</em></span>' +
+    '<span>Bosses defeated</span><span class="v">' + pxIcon('voidcrown', '#ffd166') + run.bossesBonked + ' <em>(' + (run.bossesBonked * 1500).toLocaleString() + ')</em></span>' +
     '<span>Sector reached</span><span class="v">' + run.tier + ' — ' + tierDef(run.t).name + '</span>' +
     '<span>Hero</span><span class="v">' + hero.name + '</span>' +
-    '<span>Coins earned</span><span class="v">🪙 ' + (run.coins + (run.bonusCoins||0)).toLocaleString() + '</span>' +
+    '<span>Coins earned</span><span class="v">' + HUD_COIN_ICON + ' ' + (run.coins + (run.bonusCoins||0)).toLocaleString() + '</span>' +
     Object.entries(run.rewards || {}).filter(([,v]) => v > 0).map(([k,v]) =>
       '<span class="reward-src">↳ ' + ({kills:'Kills',boss:'Bosses/elites',sector:'Sector bonuses',chest:'Chests & storms',survival:'Survival',quest:'Daily quests',achievement:'Achievements',daily:'Daily'}[k] || k) +
-      '</span><span class="v">🪙 ' + v.toLocaleString() + '</span>').join('') +
-    ((run.bonusCoins||0) ? '<span class="reward-src">↳ Achievements</span><span class="v">🪙 ' + run.bonusCoins.toLocaleString() + '</span>' : '') +
+      '</span><span class="v">' + HUD_COIN_ICON + ' ' + v.toLocaleString() + '</span>').join('') +
+    ((run.bonusCoins||0) ? '<span class="reward-src">↳ Achievements</span><span class="v">' + HUD_COIN_ICON + ' ' + run.bonusCoins.toLocaleString() + '</span>' : '') +
     '<span>Best score</span><span class="v">' + (meta.bestScore || 0).toLocaleString() + (isBest ? ' ★ NEW' : '') + '</span>';
   refreshReviveButton();
   CG.maybeMidgame(run.milestonePending ? 'level-milestone' : 'death');
@@ -7516,7 +7522,7 @@ async function revive() {
   if (!run || run.revived || run.reviveUsed || reviveInFlight || state !== 'end') return;
   reviveInFlight = true;
   const btn = $('btn-revive');
-  btn.disabled = true; btn.textContent = '🎬 AD PLAYING…';
+  btn.disabled = true; btn.innerHTML = pxIcon('head:ad', '#ffd166') + 'AD PLAYING…';
   let rewarded = false;
   try {
     if (CG.hasRewardedAd()) {
@@ -7569,7 +7575,7 @@ async function revive() {
 }
 // ---------------- Shop UI ----------------
 function renderShop() {
-  $('shop-coins').textContent = 'Coins: ' + meta.coins.toLocaleString() + ' — heroes and power-ups are long-term unlocks.';
+  $('shop-coins').innerHTML = HUD_COIN_ICON + ' Coins: <b>' + meta.coins.toLocaleString() + '</b> — heroes and power-ups are long-term unlocks.';
   const grid = $('shop-grid');
   grid.innerHTML = '';
   for (const def of SHOP) {
@@ -7582,7 +7588,7 @@ function renderShop() {
       '<div class="si-desc">' + def.desc + '</div>' +
       '<div class="si-pips">' + pips + '</div>';
     const btn = document.createElement('button');
-    btn.textContent = maxed ? 'Maxed' : 'Buy — 🪙 ' + cost;
+    btn.innerHTML = maxed ? 'Maxed' : 'Buy — ' + HUD_COIN_ICON + ' ' + cost;
     btn.disabled = maxed || meta.coins < cost;
     btn.addEventListener('click', () => {
       if (meta.coins < shopCost(def) || shopLvl(def.id) >= def.max) return;
@@ -7606,9 +7612,9 @@ function renderShop() {
       item.innerHTML = '<div class="si-icon"><img class="px-icon shop-px" alt="" src="' + pixelIconUrl(id, def.color) + '"></div>' +
         '<div class="si-name">' + def.name.replace('!','') + (id === 'bonk' ? ' <span class="si-new">NEW</span>' : '') + '</div>' +
         '<div class="si-desc">' + def.desc + '</div>' +
-        '<div class="si-cost">' + (id === 'chest' ? '✓ VERY RARE IN THE VOID' : id === 'bonk' ? '✓ FREE • IN DROP POOL' : owned ? '✓ IN DROP POOL' : '🔒 ' + def.cost.toLocaleString() + ' coins') + '</div>';
+        '<div class="si-cost">' + (id === 'chest' ? '✓ VERY RARE IN THE VOID' : id === 'bonk' ? '✓ FREE • IN DROP POOL' : owned ? '✓ IN DROP POOL' : pxIcon('head:locked', '#ff6b81', 'px-sm') + def.cost.toLocaleString() + ' coins') + '</div>';
       const btn = document.createElement('button');
-      btn.textContent = owned ? 'Unlocked' : 'Unlock — 🪙 ' + def.cost.toLocaleString();
+      btn.innerHTML = owned ? 'Unlocked' : 'Unlock — ' + HUD_COIN_ICON + ' ' + def.cost.toLocaleString();
       btn.disabled = owned || meta.coins < def.cost;
       btn.addEventListener('click', () => {
         if (powerUnlocked(id) || meta.coins < def.cost) return;
@@ -7640,7 +7646,7 @@ function renderCostumes() {
   evaluateLegendary();
   const coinsEl = $('costume-coins'); if (!coinsEl) return;
   const ownedN = Object.keys(meta.costumesOwned || {}).filter(k => meta.costumesOwned[k]).length;
-  coinsEl.innerHTML = 'Coins: <b>' + meta.coins.toLocaleString() + '</b> · Owned <b>' + ownedN + '/' + COSTUMES.length +
+  coinsEl.innerHTML = HUD_COIN_ICON + ' Coins: <b>' + meta.coins.toLocaleString() + '</b> · Owned <b>' + ownedN + '/' + COSTUMES.length +
     '</b> · Cosmetic only — flex, no stats. Mythics are the long grind.';
   const pv = $('costume-preview');
   if (pv) { const g = pv.getContext('2d'); g.imageSmoothingEnabled = false;
@@ -7681,7 +7687,7 @@ function renderCostumes() {
       '<div class="si-name">' + it.name + '</div>' +
       '<div class="costume-rarity" style="color:' + it.rarityColor + '">' + it.rarityName + '</div>' +
       '<div class="si-cost">' + (owned ? (equipped ? '✓ EQUIPPED' : 'OWNED')
-        : it.rarity === 'legendary' ? '🔒 FEAT ONLY — NOT FOR SALE' : '🪙 ' + it.price.toLocaleString()) + '</div>' +
+        : it.rarity === 'legendary' ? pxIcon('head:locked', '#ff6b81', 'px-sm') + 'FEAT ONLY — NOT FOR SALE' : HUD_COIN_ICON + ' ' + it.price.toLocaleString()) + '</div>' +
       (it.rarity === 'legendary' && !owned ? (() => { const pr = legendaryProgress(it);
         return '<div class="feat-label">' + pr.label + '</div>' +
           '<div class="feat-track"><div class="feat-fill" style="width:' + Math.round(pr.cur / pr.goal * 100) + '%"></div></div>' +
@@ -7693,8 +7699,8 @@ function renderCostumes() {
     drawHeroPreview(g, heroOf(meta.character), 1.05, it);
     g.restore();
     const btn = document.createElement('button');
-    btn.textContent = equipped ? 'UNEQUIP' : owned ? 'EQUIP'
-      : it.rarity === 'legendary' ? '🔒 LOCKED — COMPLETE THE FEAT' : 'BUY — 🪙 ' + it.price.toLocaleString();
+    btn.innerHTML = equipped ? 'UNEQUIP' : owned ? 'EQUIP'
+      : it.rarity === 'legendary' ? pxIcon('head:locked', '#ff6b81', 'px-sm') + 'LOCKED — COMPLETE THE FEAT' : 'BUY — ' + HUD_COIN_ICON + ' ' + it.price.toLocaleString();
     btn.disabled = !owned && (it.rarity === 'legendary' || meta.coins < it.price);
     btn.addEventListener('click', () => {
       AudioSys.init();
@@ -7813,7 +7819,7 @@ function renderLbTable(rows, emptyMsg, ownRow) {
   }
   // Famous-game structure: medal ranks, player, hero, score, time, kills,
   // level, sector, date — and YOUR rank pinned at the bottom, always visible.
-  const medals = ['🥇', '🥈', '🥉'];
+  const medalColors = ['#ffd166', '#e5e7eb', '#f59e0b'];
   const shown = rows.slice(0, 20); // Megabonk-style: leaders only
   const myIdx = rows.findIndex(isMine);
   const rowHtml = (e, i, pinned) => {
@@ -7822,7 +7828,7 @@ function renderLbTable(rows, emptyMsg, ownRow) {
       { day: 'numeric', month: 'short', year: 'numeric' });
     const rank = pinned && e.rank ? e.rank : i + 1;
     return '<tr class="' + (isMine(e) || pinned ? 'me ' : '') + (rank <= 3 ? 'top' + rank + ' ' : '') + (pinned ? 'pinned' : '') + '">' +
-      '<td class="lb-rank">' + (medals[rank - 1] || '#' + rank) + '</td>' +
+      '<td class="lb-rank">' + (rank <= 3 ? pxIcon('head:medal', medalColors[rank - 1], 'px-medal') + rank : '#' + rank) + '</td>' +
       '<td class="lb-player">' + escapeHtml(e.name) + (isMine(e) || pinned ? ' <span class="lb-you">YOU</span>' : '') + '</td>' +
       '<td>' + escapeHtml(displayHeroName(e)) + '</td>' +
       '<td class="lb-score">' + e.score.toLocaleString() + '</td>' +
@@ -7855,7 +7861,7 @@ function challengeLink() {
 }
 async function copyChallenge() {
   const link = challengeLink();
-  const text = '⚔ BONK THE VOID challenge — same seed, beat my score ' +
+  const text = 'BONK THE VOID challenge — same seed, beat my score ' +
     (run ? computeScore().toLocaleString() : '') + ': ' + link;
   try { await navigator.clipboard.writeText(text); toast('CHALLENGE LINK COPIED', '#2dd4bf'); }
   catch (e) { prompt('Copy your challenge link:', text); }
@@ -7876,13 +7882,19 @@ function downloadScoreCard() {
   x.fillStyle = '#ffd166'; x.font = '800 150px system-ui, sans-serif';
   x.fillText(computeScore().toLocaleString(), 540, 560);
   x.fillStyle = '#7ef0d4'; x.font = '800 40px system-ui, sans-serif'; x.fillText('SCORE', 540, 622);
-  const rows = [['🪙 COINS', (run.coins || 0).toLocaleString()], ['☠ KILLS', run.kills.toLocaleString()],
-    ['⏱ SURVIVED', fmtTime(run.t)], ['⭐ LEVEL', player.level], ['👑 BOSSES', run.bossesBonked],
-    ['🌀 SECTOR', run.tier]];
+  const rows = [['head:gold', '#ffd166', 'COINS', (run.coins || 0).toLocaleString()],
+    ['head:elite', '#ff6b81', 'KILLS', run.kills.toLocaleString()],
+    ['timestop', '#a5f3fc', 'SURVIVED', fmtTime(run.t)],
+    ['up:xp', '#c084fc', 'LEVEL', player.level],
+    ['voidcrown', '#ffd166', 'BOSSES', run.bossesBonked],
+    ['head:sector', '#2dd4bf', 'SECTOR', run.tier]];
   x.font = '800 46px system-ui, sans-serif';
   rows.forEach((r, i) => { const y = 730 + i * 78;
-    x.textAlign = 'left'; x.fillStyle = '#b9b3d9'; x.fillText(r[0], 190, y);
-    x.textAlign = 'right'; x.fillStyle = '#f3efff'; x.fillText(String(r[1]), 890, y); });
+    const spr = cachedSprite('icon:' + r[0] + ':' + r[1], ICON_MAPS[r[0]] || ICON_MAPS.chest,
+      { K: '#14101f', A: r[1], W: '#ffffff', D: '#ffd166' }, false);
+    x.imageSmoothingEnabled = false; x.drawImage(spr, 190, y - 40, 48, 48);
+    x.textAlign = 'left'; x.fillStyle = '#b9b3d9'; x.fillText(r[2], 258, y);
+    x.textAlign = 'right'; x.fillStyle = '#f3efff'; x.fillText(String(r[3]), 890, y); });
   x.textAlign = 'center'; x.fillStyle = '#ff8fa3'; x.font = 'italic 700 36px system-ui, sans-serif';
   x.fillText(run.deathCause ? 'Fell to ' + run.deathCause : 'The void bonked back.', 540, 1242);
   x.fillStyle = '#8b85b3'; x.font = '800 28px system-ui, sans-serif';
@@ -7892,6 +7904,10 @@ function downloadScoreCard() {
   a.href = c.toDataURL('image/png'); a.click();
   toast('SCORE CARD SAVED', '#ffd166');
 }
+// Static non-home headings/buttons carry data-px-icon: swap in pixel art.
+document.querySelectorAll('[data-px-icon]').forEach(el => {
+  el.innerHTML = pxIcon(el.dataset.pxIcon, el.dataset.pxColor, 'px-lg') + el.innerHTML;
+});
 // ---------------- Wire buttons ----------------
 function on(id, fn) { $(id).addEventListener('click', () => { AudioSys.init(); fn(); }); }
 on('btn-play', () => startRun(false));

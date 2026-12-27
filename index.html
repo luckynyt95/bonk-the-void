@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#0d0a1a">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg">
-<link rel="stylesheet" href="style.css?v=1.1">
+<link rel="stylesheet" href="style.css?v=1.1-px">
 <!-- No portal SDK loads on the open web. Portal packages carry a
      bonk-portal meta marker plus only their own SDK; game.js also loads
      the matching SDK dynamically on portal hostnames. Signed-in players
@@ -132,7 +132,7 @@
     <!-- Costume shop: 168 shiny cosmetics, hat to boots to pet -->
     <div id="costumes" class="overlay hidden">
       <div class="panel shop-panel costume-panel">
-        <h2>👑 COSTUME SHOP</h2>
+        <h2 data-px-icon="voidcrown" data-px-color="#ffd166">COSTUME SHOP</h2>
         <p id="costume-coins"></p>
         <div id="costume-showcase">★ LEGENDARY — NOT FOR SALE. Earn them: survive 90:00 · 2,500,000 total kills · 25 flawless bosses · 250,000 kills in one run · Sector 75 · 25,000,000 score · survive 45:00 on Overdrive · Level 400 ★</div>
         <canvas id="costume-preview" width="300" height="190"></canvas>
@@ -178,11 +178,11 @@
         <div id="name-entry"><span id="end-identity">Leaderboard: Guest#XXXX</span></div>
         <div id="end-stats"></div>
         <div class="menu-buttons">
-          <button id="btn-revive" class="big-btn revive hidden" aria-label="Watch ad to revive at 50 percent HP">🎬 WATCH AD — REVIVE AT 50% HP</button>
+          <button id="btn-revive" class="big-btn revive hidden" aria-label="Watch ad to revive at 50 percent HP" data-px-icon="head:ad" data-px-color="#ffd166">WATCH AD — REVIVE AT 50% HP</button>
           <button id="btn-again" class="big-btn primary">▶ PLAY AGAIN</button>
-          <button id="btn-share-card" class="big-btn">📸 DOWNLOAD SCORE CARD</button>
-          <button id="btn-challenge" class="big-btn">⚔ CHALLENGE A FRIEND (same seed)</button>
-          <button id="btn-end-leaderboard" class="big-btn">🏆 LEADERBOARD</button>
+          <button id="btn-share-card" class="big-btn" data-px-icon="head:scorecard" data-px-color="#7ef0d4">DOWNLOAD SCORE CARD</button>
+          <button id="btn-challenge" class="big-btn" data-px-icon="head:challenge" data-px-color="#ff6b81">CHALLENGE A FRIEND (same seed)</button>
+          <button id="btn-end-leaderboard" class="big-btn" data-px-icon="head:trophy" data-px-color="#ffd166">LEADERBOARD</button>
           <button id="btn-end-shop" class="big-btn">UPGRADE SHOP</button>
           <button id="btn-end-menu" class="big-btn ghost">MENU</button>
         </div>
@@ -205,7 +205,7 @@
 
     <!-- Spells gallery: every spell, visible from home -->
     <div id="spells" class="overlay hidden">
-      <div class="panel spells-panel"><h2>✨ SPELLS</h2>
+      <div class="panel spells-panel"><h2 data-px-icon="spell:missiles" data-px-color="#c084fc">SPELLS</h2>
       <p class="spells-note">Find spell orbs in the void or pick spells on level-up cards. Carry up to 5 per run — reach LV5 to evolve.</p>
       <div id="spell-grid"></div>
       <button id="btn-spells-back" class="big-btn primary">BACK</button></div>
@@ -229,6 +229,6 @@
     </div>
   </div>
 </div>
-<script src="game.js?v=1.1"></script>
+<script src="game.js?v=1.1-px"></script>
 </body>
 </html>
