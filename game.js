@@ -9,7 +9,7 @@ const VIEW_SCALE = 0.47;                   // v15: zoom in just a little from v1
 const TIER_TIME = 120;                     // tier up every 2:00
 const BOSS_EVERY = 120;                    // named boss every 2:00 (first at 1:30)
 const DASH_TIME = 0.35;                    // fixed-direction dash burst; cooldown is 2s
-const BUILD_STAMP = 'v49-pixel-hud-icons-2026-12-27';
+const BUILD_STAMP = 'v50-own-row-gold-curvy-pixel-logo-2026-12-27';
 const $ = id => document.getElementById(id);
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const finiteOr = (v, fallback) => Number.isFinite(Number(v)) ? Number(v) : fallback;
@@ -6728,13 +6728,10 @@ function refreshMenuMeta() { renderCharacters(); renderProfile(); renderQuests()
 // global only; offline shows a connection-required message.
 let menuLbSeq = 0;
 function isMyRow(e, idn) {
-  if (e.playerId && e.playerId === idn.playerId) return true;
-  // Legacy named doc from before guest IDs: mine if it carries the old
-  // custom name saved on this device (display only; new scores use g_ key).
-  const legacy = cleanName(meta.playerName || '');
-  return idn.source === 'guest' && legacy && legacy !== 'YOU' &&
-    cleanName(e.name) === legacy &&
-    !/^(cg_|p_|g_)/.test(String(e.playerId || ''));
+  // ONLY the identity playing right now (platform ID or this device's
+  // Guest#XXXX key) is highlighted / tagged YOU. Legacy named rows from
+  // old builds and other identities on the same device never highlight.
+  return !!(e && idn && e.playerId && e.playerId === idn.playerId);
 }
 function menuLbRowsHtml(rows, emptyMsg) {
   if (!rows.length) return '<div class="menu-lb-empty">' + emptyMsg + '</div>';
@@ -7689,7 +7686,7 @@ function renderLeaderboard() {
 function renderLbTable(rows, emptyMsg, ownRow) {
   const wrap = $('lb-table-wrap');
   const idn = identity();
-  const isMine = e => isMyRow(e, idn) || !!(run && e.id && run.lbEntryId && e.id === run.lbEntryId);
+  const isMine = e => isMyRow(e, idn); // current identity only, never legacy/other rows
   if (!rows.length && !ownRow) {
     wrap.innerHTML = '<div class="lb-empty">' + emptyMsg + '</div>';
     return;

@@ -966,3 +966,8 @@ h3{font-weight:800!important;letter-spacing:1.2px}
 /* v49 pixel skull/coin HUD icons */
 .hud-px-icon{width:21px;height:18px;vertical-align:-4px;image-rendering:pixelated;filter:drop-shadow(2px 2px 0 #000)}
 @media(max-width:700px){.hud-px-icon{width:18px;height:16px}}
+
+/* v50 curvy pixel-art logo (hero + void portal + bonk), chunky pixels */
+.logo-img{width:min(500px,94vw);height:auto;display:block;image-rendering:pixelated;filter:drop-shadow(0 0 14px rgba(124,58,237,.55)) drop-shadow(3px 3px 0 #000);animation:logo-bob 2.4s steps(2,end) infinite}
+@media(max-width:700px){.logo-img{width:min(390px,96vw)}}
+@media(prefers-reduced-motion:reduce){.logo-img{animation:none}}

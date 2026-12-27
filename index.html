@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#0d0a1a">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg">
-<link rel="stylesheet" href="style.css?v=40">
+<link rel="stylesheet" href="style.css?v=41">
 <!-- No portal SDK loads on the open web. Portal packages carry a
      bonk-portal meta marker plus only their own SDK; game.js also loads
      the matching SDK dynamically on portal hostnames. Signed-in players
@@ -59,46 +59,7 @@
         <div id="menu-lb-best"></div>
       </aside>
       <div class="panel menu-panel">
-        <h1 class="logo" aria-label="BONK THE VOID"><svg class="logo-svg" viewBox="0 0 560 160" role="img" aria-label="BONK THE VOID" xmlns="http://www.w3.org/2000/svg">
-<defs>
-<radialGradient id="voidCore" cx="50%" cy="50%" r="55%"><stop offset="0%" stop-color="#ccfbf1"/><stop offset="28%" stop-color="#2dd4bf"/><stop offset="58%" stop-color="#6d28d9"/><stop offset="100%" stop-color="#170b33"/></radialGradient>
-<linearGradient id="bonkGold" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#fff3c4"/><stop offset="42%" stop-color="#ffd166"/><stop offset="78%" stop-color="#f59e0b"/><stop offset="100%" stop-color="#b45309"/></linearGradient>
-<linearGradient id="cloak" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#312e81"/><stop offset="100%" stop-color="#120e26"/></linearGradient>
-</defs>
-<!-- void portal -->
-<g>
-<ellipse cx="76" cy="80" rx="70" ry="72" fill="#170b33" stroke="#7c3aed" stroke-width="7"/>
-<ellipse cx="76" cy="80" rx="56" ry="58" fill="url(#voidCore)" opacity=".95"/>
-<path d="M28 52a54 54 0 0 1 42-34M122 104a54 54 0 0 1-38 36M118 38a58 58 0 0 1 14 34M32 122a58 58 0 0 1-14-36" fill="none" stroke="#a78bfa" stroke-width="6" stroke-linecap="round"/>
-<circle cx="34" cy="42" r="3" fill="#fff"/><circle cx="118" cy="30" r="2.5" fill="#7ef0d4"/><circle cx="126" cy="126" r="3" fill="#fff"/><circle cx="26" cy="116" r="2.5" fill="#ffd166"/>
-</g>
-<!-- hero -->
-<g stroke-linejoin="round" stroke-linecap="round">
-<path d="M48 132 L58 82 Q60 58 78 52 Q98 58 100 84 L108 132 L92 124 L80 134 L66 124 Z" fill="url(#cloak)" stroke="#000" stroke-width="5"/>
-<path d="M58 78 Q60 48 79 42 Q99 48 101 78 L90 70 Q79 62 68 70 Z" fill="#1e1b4b" stroke="#000" stroke-width="5"/>
-<ellipse cx="79" cy="76" rx="17" ry="15" fill="#0b0620"/>
-<circle cx="72" cy="75" r="3.4" fill="#7ef0d4"/><circle cx="87" cy="75" r="3.4" fill="#7ef0d4"/>
-<path d="M62 92 Q79 102 97 92 L94 104 Q79 112 65 104 Z" fill="#2dd4bf" stroke="#000" stroke-width="4"/>
-<path d="M94 104 L122 126 L112 134 L88 114 Z" fill="#14b8a6" stroke="#000" stroke-width="4"/>
-<!-- arm + hammer -->
-<path d="M96 96 L124 72" stroke="#312e81" stroke-width="13"/><path d="M96 96 L124 72" stroke="#000" stroke-width="15" opacity=".18"/>
-<path d="M112 92 L142 42" stroke="#92400e" stroke-width="10"/><path d="M112 92 L142 42" stroke="#f59e0b" stroke-width="4"/>
-<g transform="rotate(28 142 38)"><rect x="116" y="16" width="54" height="34" rx="7" fill="url(#bonkGold)" stroke="#000" stroke-width="5"/><rect x="116" y="16" width="13" height="34" fill="#fff3c4" opacity=".75"/><rect x="157" y="16" width="13" height="34" fill="#b45309" opacity=".8"/></g>
-<!-- bonk impact -->
-<path d="M164 8 L172 28 L194 16 L184 36 L206 38 L188 50 L202 66 L180 58 L176 80 L164 60 L146 72 L152 50 L130 46 L150 36 L140 16 L158 30 Z" fill="#ff2d40" stroke="#000" stroke-width="4"/>
-<path d="M166 28 L172 42 L186 36 L178 48 L190 54 L176 56 L174 70 L166 57 L154 64 L158 50 L144 46 L157 40 L152 27 L163 37 Z" fill="#ffd166"/>
-<!-- knocked enemy -->
-<g transform="translate(178 104) rotate(24)"><ellipse cx="0" cy="0" rx="19" ry="16" fill="#7c3aed" stroke="#000" stroke-width="4"/><path d="M-14-12 L-20-26 L-4-17 M12-13 L20-26 L22-10" fill="#a78bfa" stroke="#000" stroke-width="4"/><path d="M-11-3 l7 7 M-4-3 l-7 7 M5-3 l7 7 M12-3 l-7 7" stroke="#fff" stroke-width="3.4"/><path d="M-7 10 Q0 5 8 10" fill="none" stroke="#000" stroke-width="3"/></g>
-<path d="M150 92 H132 M156 112 H136 M146 76 L132 66" stroke="#7ef0d4" stroke-width="5"/>
-</g>
-<!-- wordmark -->
-<g font-family="DejaVu Sans, Arial, system-ui, sans-serif" font-weight="900" font-style="italic">
-<text x="216" y="82" font-size="76" letter-spacing="1" fill="#6d28d9" transform="skewX(-4)">BONK</text>
-<text x="210" y="76" font-size="76" letter-spacing="1" fill="url(#bonkGold)" stroke="#170b33" stroke-width="7" paint-order="stroke" stroke-linejoin="round" transform="skewX(-4)">BONK</text>
-<text x="222" y="132" font-size="43" letter-spacing="7" fill="#ff2d40" transform="skewX(-4)">THE VOID</text>
-<text x="217" y="127" font-size="43" letter-spacing="7" fill="#ffffff" stroke="#170b33" stroke-width="5" paint-order="stroke" stroke-linejoin="round" transform="skewX(-4)">THE VOID</text>
-</g>
-</svg></h1>
+        <h1 class="logo" aria-label="BONK THE VOID"><img class="logo-img" alt="BONK THE VOID" width="214" height="54" src="data:image/png;base64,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"></h1>
         <div id="profile-card">
           <div id="player-id-block">
             <div class="player-id-left">
@@ -116,7 +77,7 @@
           <button id="btn-daily" class="big-btn daily-btn">DAILY — MOST KILLS IN 5:00<br><small>new twists every UTC day</small></button>
         </div>
         <div id="char-select"></div>
-      <div id="hero-detail"></div><div id="build-stamp" style="opacity:.45;font-size:11px;letter-spacing:2px">BUILD v49 · 15 HEROES · 16 BOSSES · 30 ENEMIES · 111 ACHIEVEMENTS · 168 COSTUMES</div>
+      <div id="hero-detail"></div><div id="build-stamp" style="opacity:.45;font-size:11px;letter-spacing:2px">BUILD v50 · 15 HEROES · 16 BOSSES · 30 ENEMIES · 111 ACHIEVEMENTS · 168 COSTUMES</div>
         <div class="menu-buttons secondary-row">
           <button id="btn-shop" class="big-btn">⬆ SHOP — UPGRADES & POWER-UPS</button>
           <button id="btn-costumes" class="big-btn">👑 COSTUME SHOP — 168 ITEMS</button>
@@ -265,6 +226,6 @@
     </div>
   </div>
 </div>
-<script src="game.js?v=40"></script>
+<script src="game.js?v=41"></script>
 </body>
 </html>
