@@ -1077,3 +1077,9 @@ h3{font-weight:800!important;letter-spacing:1.2px}
 #xp-bar{border-color:#2dd4bf!important;box-shadow:0 0 0 2px #14101f,3px 3px 0 #000!important}
 #res-bar{border-color:#a78bfa!important;box-shadow:0 0 0 2px #14101f,3px 3px 0 #000!important}
 @media(max-width:700px){.play-row #btn-play{font-size:21px!important;min-height:50px;letter-spacing:1.5px!important}#timer{font-size:25px}.levelup-title{font-size:27px}}
+
+/* v57: Play button a little smaller; home coins on the left, not middle */
+.play-row{align-items:center!important}
+.play-row #btn-play{flex:1.45!important;min-height:48px;padding:10px 12px!important;font-size:22px!important;letter-spacing:1.8px!important}
+#menu-meta{text-align:left!important}
+@media(max-width:700px){.play-row #btn-play{font-size:20px!important;min-height:46px}}
