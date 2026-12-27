@@ -6053,11 +6053,11 @@ function drawSpellHud() {
   const ids = Object.keys(run.spells);
   const x0 = 16, y0 = H - 76, sz = 52;
   ctx.save();
-  ctx.font = '800 16px system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.fillStyle = 'rgba(243,239,255,0.85)';
+  ctx.font = '900 16px system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.shadowColor = '#000'; ctx.shadowOffsetX = 2; ctx.shadowOffsetY = 2; ctx.fillStyle = '#ffffff';
   ctx.fillText(ids.length ? 'SPELLS' : 'SPELLS — find a spell orb', x0, y0 - 8);
   for (let i = 0; i < MAX_SPELLS; i++) {
     const x = x0 + i * (sz + 8), id = ids[i];
-    ctx.fillStyle = 'rgba(13,10,30,0.82)';
+    ctx.fillStyle = 'rgba(38,28,74,0.88)';
     ctx.fillRect(x, y0, sz, sz);
     if (!id) { ctx.strokeStyle = 'rgba(167,139,250,0.35)'; ctx.lineWidth = 2;
       ctx.strokeRect(x, y0, sz, sz); continue; }
@@ -6069,15 +6069,15 @@ function drawSpellHud() {
     ctx.strokeRect(x, y0, sz, sz); ctx.shadowBlur = lowFx ? 0 : (0);
     const ispr = cachedSprite('icon:spell:' + id, ICON_MAPS['spell:' + id] || ICON_MAPS.chest,
       { K: '#14101f', A: def.color, W: '#ffffff', D: '#ffd166' }, false);
-    ctx.imageSmoothingEnabled = false; ctx.drawImage(ispr, x + 7, y0 + 4, sz - 14, sz - 14);
+    ctx.imageSmoothingEnabled = false; ctx.filter = 'brightness(1.35) saturate(1.25)'; ctx.drawImage(ispr, x + 5, y0 + 2, sz - 10, sz - 10); ctx.filter = 'none';
     if (frac > 0.02) { // light veil only — icon stays bright, timer small + centred
-      ctx.fillStyle = 'rgba(255,209,102,0.05)';
+      ctx.fillStyle = 'rgba(255,209,102,0.03)';
       ctx.fillRect(x, y0, sz, sz * frac);
-      ctx.globalAlpha = 0.45; ctx.fillStyle = def.color; ctx.fillRect(x, y0 + sz - 3, sz * (1 - frac), 3); ctx.globalAlpha = 1;
-      ctx.font = '800 13px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(10,6,20,0.25)';
+      ctx.globalAlpha = 0.35; ctx.fillStyle = def.color; ctx.fillRect(x, y0 + sz - 3, sz * (1 - frac), 3); ctx.globalAlpha = 1;
+      ctx.font = '800 11px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(10,6,20,0.18)';
       ctx.strokeText(sp.cd.toFixed(1), x + sz / 2, y0 + sz / 2);
-      ctx.fillStyle = 'rgba(255,255,255,0.35)';
+      ctx.fillStyle = 'rgba(255,255,255,0.28)';
       ctx.fillText(sp.cd.toFixed(1), x + sz / 2, y0 + sz / 2);
       ctx.textBaseline = 'alphabetic'; }
     // level pips
@@ -6286,7 +6286,7 @@ function drawEnemy(e) {
     ctx.fillRect(px(e.x + 9), px(cy - 9), 7, 10);
     ctx.fillStyle = '#ff2d40'; ctx.fillRect(px(e.x - 3), px(cy + 1), 6, 5);
   }
-  if (e.decoy) { ctx.globalAlpha = 0.45; drawLively(enemyPxSprite(e, frame, false)); ctx.globalAlpha = 1; }
+  if (e.decoy) { ctx.globalAlpha = 0.35; drawLively(enemyPxSprite(e, frame, false)); ctx.globalAlpha = 1; }
   if (e.flash > 0) { ctx.globalAlpha = 0.5; drawLively(spr); }
   ctx.globalAlpha = 1;
   if (frozen) { ctx.strokeStyle = 'rgba(165,243,252,0.8)'; ctx.lineWidth = 3;
@@ -6303,7 +6303,7 @@ function drawEnemy(e) {
   }
   if (e.name) {
     const isBoss = e.type === 'boss';
-    ctx.font = '800 ' + (isBoss ? '46px' : '20px') + " 'Arial Narrow', system-ui, sans-serif";
+    ctx.font = '900 ' + (isBoss ? '42px' : '20px') + " system-ui, sans-serif";
     ctx.textAlign = 'center';
     const ny = e.y - e.r - (isBoss ? 104 : 34);
     if (isBoss) { // dark name plate so it reads over any horde/background
@@ -6629,7 +6629,7 @@ function hudSet(id, prop, val) {
   const k = id + prop;
   if (hudCache[k] !== val) { hudCache[k] = val; $(id)[prop] = val; }
 }
-const HUD_SKULL_ICON = '<svg class="hud-px-icon" viewBox="0 0 16 15" shape-rendering="crispEdges" role="img" aria-label="Kills"><title>Kills</title><path fill="#12060a" d="M5 0h6v1h-6zM3 1h2v1h-2zM11 1h2v1h-2zM2 2h1v1h-1zM13 2h1v1h-1zM1 3h1v1h-1zM14 3h1v1h-1zM0 4h1v1h-1zM15 4h1v1h-1zM0 5h1v1h-1zM4 5h4v1h-4zM10 5h4v1h-4zM0 6h1v1h-1zM4 6h1v1h-1zM7 6h1v1h-1zM10 6h1v1h-1zM13 6h1v1h-1zM0 7h1v1h-1zM4 7h4v1h-4zM10 7h4v1h-4zM0 8h1v1h-1zM8 8h2v1h-2zM15 8h1v1h-1zM1 9h1v1h-1zM7 9h3v1h-3zM14 9h1v1h-1zM1 10h1v1h-1zM14 10h1v1h-1zM2 11h1v1h-1zM5 11h1v1h-1zM7 11h1v1h-1zM10 11h1v1h-1zM13 11h1v1h-1zM3 12h1v1h-1zM5 12h1v1h-1zM7 12h1v1h-1zM10 12h1v1h-1zM12 12h1v1h-1zM4 13h8v1h-8z"/><path fill="#ffffff" d="M5 1h6v1h-6zM3 2h10v1h-10zM2 3h4v1h-4zM1 4h2v1h-2zM1 5h1v1h-1zM1 6h1v1h-1zM6 11h1v1h-1zM8 11h2v1h-2zM6 12h1v1h-1zM8 12h2v1h-2zM5 14h1v1h-1zM10 14h1v1h-1z"/><path fill="#e8ecf4" d="M6 3h6v1h-6zM3 4h10v1h-10zM2 5h2v1h-2zM8 5h2v1h-2zM2 6h2v1h-2zM8 6h2v1h-2zM1 7h3v1h-3zM8 7h2v1h-2zM1 8h7v1h-7zM10 8h3v1h-3zM2 9h5v1h-5zM10 9h2v1h-2zM3 10h9v1h-9z"/><path fill="#9aa3b8" d="M12 3h2v1h-2zM13 4h2v1h-2zM14 5h2v1h-2zM14 6h2v1h-2zM14 7h2v1h-2zM13 8h2v1h-2zM12 9h2v1h-2zM2 10h1v1h-1zM12 10h2v1h-2zM3 11h2v1h-2zM11 11h2v1h-2zM4 12h1v1h-1zM11 12h1v1h-1z"/><path fill="#e11d2e" d="M5 6h2v1h-2zM11 6h2v1h-2z"/></svg>';
+const HUD_SKULL_ICON = '<svg class="hud-px-icon hud-skull-icon" viewBox="0 0 16 15" shape-rendering="crispEdges" role="img" aria-label="Kills"><title>Kills</title><path fill="#14101f" d="M5 0h6v1h-6zM3 1h2v1h-2zM11 1h2v1h-2zM2 2h1v1h-1zM13 2h1v1h-1zM1 3h1v1h-1zM14 3h1v1h-1zM1 4h1v1h-1zM14 4h1v1h-1zM1 5h1v1h-1zM15 5h1v1h-1zM1 6h1v1h-1zM15 6h1v1h-1zM1 7h1v1h-1zM14 7h1v1h-1zM2 8h1v1h-1zM13 8h1v1h-1zM2 9h1v1h-1zM13 9h1v1h-1zM3 10h1v1h-1zM13 10h1v1h-1zM4 11h1v1h-1zM12 11h1v1h-1zM4 12h1v1h-1zM6 12h1v1h-1zM8 12h1v1h-1zM10 12h1v1h-1zM13 12h1v1h-1zM4 13h1v1h-1zM6 13h1v1h-1zM8 13h1v1h-1zM10 13h1v1h-1zM13 13h1v1h-1zM5 14h7v1h-7z"/><path fill="#ffffff" d="M5 1h6v1h-6zM3 2h8v1h-8zM2 3h10v1h-10zM2 4h2v1h-2zM7 4h2v1h-2zM2 5h1v1h-1zM7 5h2v1h-2zM2 6h1v1h-1zM7 6h2v1h-2zM2 7h2v1h-2zM7 7h2v1h-2zM3 8h5v1h-5zM10 8h1v1h-1zM4 9h4v1h-4zM10 9h1v1h-1zM6 10h4v1h-4z"/><path fill="#8f9bb3" d="M11 2h2v1h-2zM13 3h1v1h-1zM13 4h1v1h-1zM14 5h1v1h-1zM14 6h1v1h-1zM13 7h1v1h-1zM12 8h1v1h-1zM12 9h1v1h-1zM12 10h1v1h-1zM11 11h1v1h-1zM12 12h1v1h-1zM12 13h1v1h-1z"/><path fill="#e9e2cf" d="M12 3h1v1h-1zM12 4h1v1h-1zM13 5h1v1h-1zM13 6h1v1h-1zM12 7h1v1h-1zM11 8h1v1h-1zM3 9h1v1h-1zM11 9h1v1h-1zM4 10h2v1h-2zM10 10h2v1h-2zM5 11h6v1h-6zM5 12h1v1h-1zM7 12h1v1h-1zM9 12h1v1h-1zM11 12h1v1h-1zM5 13h1v1h-1zM7 13h1v1h-1zM9 13h1v1h-1zM11 13h1v1h-1z"/><path fill="#160a18" d="M4 4h3v1h-3zM9 4h3v1h-3zM3 5h4v1h-4zM9 5h4v1h-4zM3 6h4v1h-4zM9 6h4v1h-4zM4 7h3v1h-3zM9 7h3v1h-3zM8 8h2v1h-2zM8 9h2v1h-2z"/></svg>';
 const HUD_COIN_ICON = '<svg class="hud-px-icon" viewBox="0 0 16 15" shape-rendering="crispEdges" role="img" aria-label="Coins"><title>Coins</title><path fill="#12060a" d="M5 0h6v1h-6zM3 1h2v1h-2zM11 1h2v1h-2zM2 2h1v1h-1zM13 2h1v1h-1zM1 3h1v1h-1zM14 3h1v1h-1zM1 4h1v1h-1zM14 4h1v1h-1zM0 5h1v1h-1zM15 5h1v1h-1zM0 6h1v1h-1zM15 6h1v1h-1zM0 7h1v1h-1zM7 7h2v1h-2zM15 7h1v1h-1zM0 8h1v1h-1zM7 8h2v1h-2zM15 8h1v1h-1zM0 9h1v1h-1zM15 9h1v1h-1zM1 10h1v1h-1zM14 10h1v1h-1zM1 11h1v1h-1zM14 11h1v1h-1zM2 12h1v1h-1zM13 12h1v1h-1zM3 13h2v1h-2zM11 13h2v1h-2zM5 14h6v1h-6z"/><path fill="#ffd166" d="M5 1h6v1h-6zM3 2h1v1h-1zM2 3h1v1h-1zM6 6h4v1h-4zM6 7h1v1h-1zM9 7h1v1h-1zM6 8h1v1h-1zM9 8h1v1h-1zM3 9h1v1h-1zM6 9h4v1h-4zM2 11h1v1h-1zM3 12h2v1h-2z"/><path fill="#fff3c4" d="M4 2h8v1h-8zM3 3h2v1h-2zM7 3h5v1h-5zM2 4h2v1h-2zM6 4h1v1h-1zM11 4h1v1h-1zM1 5h2v1h-2zM4 5h1v1h-1zM11 5h1v1h-1zM1 6h1v1h-1zM3 6h1v1h-1zM1 7h1v1h-1zM3 7h1v1h-1zM1 8h1v1h-1zM3 8h1v1h-1zM1 9h2v1h-2zM2 10h2v1h-2zM3 11h1v1h-1z"/><path fill="#b45309" d="M12 2h1v1h-1zM12 3h2v1h-2zM12 4h2v1h-2zM12 5h3v1h-3zM12 6h3v1h-3zM12 7h3v1h-3zM12 8h3v1h-3zM12 9h3v1h-3zM12 10h2v1h-2zM11 11h3v1h-3zM10 12h3v1h-3zM5 13h6v1h-6z"/><path fill="#ffffff" d="M5 3h2v1h-2zM4 4h2v1h-2zM3 5h1v1h-1zM2 6h1v1h-1zM2 7h1v1h-1zM2 8h1v1h-1z"/><path fill="#f59e0b" d="M7 4h4v1h-4zM5 5h6v1h-6zM4 6h2v1h-2zM10 6h2v1h-2zM4 7h2v1h-2zM10 7h2v1h-2zM4 8h2v1h-2zM10 8h2v1h-2zM4 9h2v1h-2zM10 9h2v1h-2zM4 10h8v1h-8zM4 11h7v1h-7zM5 12h5v1h-5z"/></svg>';
 function updateHud(force) {
   if (!run) return;

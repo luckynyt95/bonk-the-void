@@ -1035,3 +1035,45 @@ h3{font-weight:800!important;letter-spacing:1.2px}
 @media(max-width:700px){.logo-svg{width:min(360px,96vw)!important}.play-row #btn-play{font-size:22px!important;letter-spacing:3px!important;min-height:52px}.play-row .daily-btn{font-size:13px!important;min-height:52px}.play-row .daily-btn small{font-size:10.5px!important}}
 
 #quest-line{font-size:11px!important}
+
+/* v55: previous Play style slightly bigger, shadow font back (little pixel, not elongated),
+   pro skull, styled health bar */
+.play-row #btn-play{
+ flex:1.6!important;min-height:54px;padding:13px 12px!important;
+ font-family:system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif!important;
+ font-size:25px!important;font-weight:900!important;font-style:italic!important;letter-spacing:2px!important;
+ color:#fff7d6!important;text-shadow:2px 2px 0 #6d28d9,4px 4px 0 #000!important;
+ background:#8f1020!important;border:3px solid #ff2d40!important;border-radius:0!important;
+ box-shadow:4px 4px 0 #000!important;clip-path:none!important;
+}
+.play-row #btn-play:hover{background:#b3122a!important;filter:none}
+.play-row #btn-play:active{transform:translate(3px,3px);box-shadow:1px 1px 0 #000!important}
+.play-row .daily-btn{clip-path:none!important;border-radius:0!important;text-shadow:1px 1px 0 #000!important}
+/* font back: bold + hard pixel shadow, no elongation */
+#hud,#hud-top,#timer,#tier-line,#objective,#stats-line,#power-timers,#ability-line,#dash-line,#hp-text,#res-text,#toast,#subtoast,#boss-name,#hint,.panel h2,.levelup-title,.levelup-sub{
+ font-family:system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif!important;
+ -webkit-font-smoothing:none;text-shadow:2px 2px 0 #000!important;transform:none!important}
+#timer{font-size:32px;font-weight:900!important;letter-spacing:2px;color:#fff;text-shadow:3px 3px 0 #6d28d9,5px 5px 0 #000!important}
+#tier-line{font-weight:800!important;letter-spacing:1px}
+#objective{font-weight:900!important;letter-spacing:1.2px;color:#ffd166;text-shadow:2px 2px 0 #7c2d12,3px 3px 0 #000!important}
+#toast{font-weight:900!important;font-style:italic!important;letter-spacing:1.5px;transform:translateX(-50%)!important;text-shadow:3px 3px 0 #6d28d9,5px 5px 0 #000,0 0 20px rgba(255,209,102,.5)!important}
+#subtoast{font-weight:800!important}
+#boss-name{font-weight:900!important;font-style:italic!important;letter-spacing:2px;text-shadow:3px 3px 0 #7f1d1d,5px 5px 0 #000!important}
+.panel h2{font-size:25px;font-weight:900!important;font-style:italic!important;letter-spacing:2px;text-shadow:2px 2px 0 #6d28d9,4px 4px 0 #000!important}
+.levelup-title{font-size:35px;font-weight:900!important;font-style:italic!important;letter-spacing:3px;text-shadow:3px 3px 0 #6d28d9,5px 5px 0 #000!important}
+#stats-line{font-weight:900!important}
+/* professional skull: crisp, no shine pulse */
+.hud-skull-icon{width:26px;height:24px;vertical-align:-6px;animation:none!important;
+ filter:drop-shadow(2px 2px 0 #000) drop-shadow(0 0 4px rgba(255,255,255,.35))!important}
+/* styled health bar: glossy segmented, gold frame, shine sweep */
+#hp-bar{height:24px;border:3px solid #ffd166!important;background:linear-gradient(180deg,#2a0a12,#17060d)!important;
+ box-shadow:0 0 0 2px #14101f,4px 4px 0 #000,0 0 14px rgba(225,29,72,.45)!important}
+#hp-fill{position:relative;transition:width .18s steps(6,end);
+ background:
+  linear-gradient(180deg,rgba(255,255,255,.55) 0 22%,rgba(255,255,255,.08) 23% 45%,rgba(0,0,0,.28) 78% 100%),
+  repeating-linear-gradient(90deg,transparent 0 15px,rgba(20,16,31,.85) 15px 17px),
+  linear-gradient(90deg,#ff5a4e,#e11d48 45%,#be123c 80%,#8f1020)!important}
+#hp-text{font-size:13px;font-weight:900!important;letter-spacing:1.5px;text-shadow:2px 2px 0 #000!important}
+#xp-bar{border-color:#2dd4bf!important;box-shadow:0 0 0 2px #14101f,3px 3px 0 #000!important}
+#res-bar{border-color:#a78bfa!important;box-shadow:0 0 0 2px #14101f,3px 3px 0 #000!important}
+@media(max-width:700px){.play-row #btn-play{font-size:21px!important;min-height:50px;letter-spacing:1.5px!important}#timer{font-size:25px}.levelup-title{font-size:27px}}
