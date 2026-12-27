@@ -373,3 +373,7 @@ GameDistribution real `gameId`; CrazyGames leaderboard encryption key
 ## v25 pro overhaul (27 Dec 2026)
 
 Unique 16x16 small-pixel icons for every spell/power-up/upgrade (cards, home, shop, HUD, pickups); 111 achievements with much tougher targets (easier-era unlocks re-locked once); stronger bosses with 65%/35% phase gates and build/time HP scaling; endless upgrade paths + synergies so level-ups stay meaningful past 60 minutes. Build stamp v25; assets `?v=16`.
+
+## v26 card draft (27 Dec 2026)
+
+Structured 3-slot level-up draft across offense/spell/endless/utility/survival axes at every stage, anti-repeat offer memory, guaranteed endless/synergy slot in every draft, 12 fusion endless paths so a fully maxed build still drafts from 31+ distinct evolving cards. Heal/coins filler never offered. Assets `?v=17`.

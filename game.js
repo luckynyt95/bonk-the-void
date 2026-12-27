@@ -9,7 +9,7 @@ const VIEW_SCALE = 0.47;                   // v15: zoom in just a little from v1
 const TIER_TIME = 120;                     // tier up every 2:00
 const BOSS_EVERY = 120;                    // named boss every 2:00 (first at 1:30)
 const DASH_TIME = 0.35;                    // fixed-direction dash burst; cooldown is 2s
-const BUILD_STAMP = 'v25-pro-overhaul-2026-12-27';
+const BUILD_STAMP = 'v26-card-draft-2026-12-27';
 const $ = id => document.getElementById(id);
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const finiteOr = (v, fallback) => Number.isFinite(Number(v)) ? Number(v) : fallback;
@@ -672,6 +672,24 @@ const ENDLESS = [
  {id:'vitality',icon:'up:hp',name:'VOID VITALITY',desc:'+8% max HP and heal 8%',delta:()=>'MAX HP '+stats.maxHp+' → '+Math.round(stats.maxHp*1.08),apply:(st,pl)=>{st.maxHp=Math.round(st.maxHp*1.08); pl.hp=Math.min(st.maxHp,pl.hp+st.maxHp*0.08);}},
  {id:'greedxp',icon:'up:magnet',name:'VOID GREED',desc:'+20% XP, wider magnet',delta:()=>'XP ×'+stats.xpMul.toFixed(2)+' → ×'+(stats.xpMul*1.20).toFixed(2),apply:st=>{st.xpMul*=1.20; st.magnet=Math.min(340,st.magnet*1.10);}},
 ];
+
+// Fusion endless paths (v26): dual-axis choices so a fully maxed build
+// (spells LV5, finite upgrades capped) still drafts from 32 distinct
+// evolving cards, not the same few repeats.
+const FUSIONS = [
+ {id:'f_mightarea',icon:'up:nova',name:'FUSION: TITAN NOVA',desc:'+10% might, +8% area',delta:()=>'MIGHT ×'+stats.might.toFixed(2)+' · AREA ×'+stats.area.toFixed(2),apply:st=>{st.might*=1.10;st.area*=1.08;}},
+ {id:'f_hastecdr',icon:'up:rate',name:'FUSION: TEMPO ENGINE',desc:'+7% fire rate, spells 5% faster',delta:()=>'FIRE UP · CDR ×'+stats.cdr.toFixed(2),apply:st=>{st.fireRate=Math.min(20,st.fireRate*1.07);st.cdr*=0.95;}},
+ {id:'f_crit',icon:'up:crit',name:'FUSION: DEATH MARK',desc:'+4% crit chance, crits +0.35x',delta:()=>'CRIT '+Math.round(stats.crit*100)+'% · ×'+stats.critDmg.toFixed(1),apply:st=>{st.crit=Math.min(0.85,st.crit+0.04);st.critDmg+=0.35;}},
+ {id:'f_bloodarmor',icon:'up:armor',name:'FUSION: BLOOD PLATE',desc:'+3 armor, +siphon',delta:()=>'ARMOR '+stats.armor+' → '+(stats.armor+3),apply:st=>{st.armor+=3;st.lifesteal+=0.0008;}},
+ {id:'f_dashspeed',icon:'up:speed',name:'FUSION: PHANTOM STRIDE',desc:'Dash 8% faster, +6% speed',delta:()=>'SPEED '+Math.round(stats.speed)+' → '+Math.round(Math.min(940,stats.speed*1.06)),apply:st=>{st.dashMul*=0.92;st.speed=Math.min(940,st.speed*1.06);}},
+ {id:'f_spellarea',icon:'spell:missiles',name:'FUSION: ARCANE BLOOM',desc:'+12% spell damage, +7% area',delta:()=>'SPELL ×'+stats.spellPow.toFixed(2)+' · AREA ×'+stats.area.toFixed(2),apply:st=>{st.spellPow*=1.12;st.area*=1.07;}},
+ {id:'f_throne',icon:'up:pierce',name:'FUSION: KINGSLAYER',desc:'+10% boss damage, execute +2%',delta:()=>'BOSS ×'+stats.bossDmg.toFixed(2)+' · EXEC '+Math.round(stats.execute*100)+'%',apply:st=>{st.bossDmg*=1.10;st.execute=Math.min(0.5,st.execute+0.02);}},
+ {id:'f_resgreed',icon:'up:xp',name:'FUSION: VOID HARVEST',desc:'+15% Resonance, +12% XP',delta:()=>'RES ×'+stats.resonanceMul.toFixed(2)+' · XP ×'+stats.xpMul.toFixed(2),apply:st=>{st.resonanceMul*=1.15;st.xpMul*=1.12;}},
+ {id:'f_vitalregen',icon:'up:hp',name:'FUSION: ETERNAL HEART',desc:'+5% max HP, +0.6 regen/s',delta:()=>'MAX HP '+stats.maxHp+' · REGEN '+stats.regen.toFixed(1),apply:(st,pl)=>{st.maxHp=Math.round(st.maxHp*1.05);pl.hp=Math.min(st.maxHp,pl.hp+st.maxHp*0.05);st.regen+=0.6;}},
+ {id:'f_overflow',icon:'up:multi',name:'FUSION: STAR LANCE',desc:'+1 pierce, +8% might',delta:()=>'PIERCE '+stats.pierce+' → '+(stats.pierce+1),apply:st=>{st.pierce+=1;st.might*=1.08;}},
+ {id:'f_stormcdr',icon:'up:bolt',name:'FUSION: TEMPEST LOOP',desc:'+1 chain lightning, spells 4% faster',delta:()=>'CHAINS '+stats.lightning+' → '+(stats.lightning+1),apply:st=>{st.lightning+=1;st.cdr*=0.96;}},
+ {id:'f_orbitbonk',icon:'up:orbit',name:'FUSION: BONK ORBIT',desc:'+20% knockback, +6% area',delta:()=>'KNOCKBACK ×'+stats.knockback.toFixed(2),apply:st=>{st.knockback*=1.20;st.area*=1.06;}},
+];
 const SYNERGIES = [
  {id:'critboom',icon:'up:crit',name:'SYNERGY: CRIT DETONATION',need:['critdmg','might'],desc:'Crits explode into nearby enemies',delta:()=>'CRIT BOOM LV '+stats.critBoom+' → '+(stats.critBoom+1),apply:st=>{st.critBoom+=1;}},
  {id:'bloodmoon',icon:'up:regen',name:'SYNERGY: BLOOD MOON',need:['lifesteal','execute'],desc:'Double siphon, execute threshold +5%',delta:()=>'SIPHON ×2 · EXECUTE +5%',apply:st=>{st.lifesteal*=2; st.execute=Math.min(0.5,st.execute+0.05);}},
@@ -680,9 +698,9 @@ const SYNERGIES = [
 ];
 function endlessCards() {
   const taken = run.endlessTaken || (run.endlessTaken = {});
-  const cards = ENDLESS.map(d => ({ id:'end:'+d.id, endless:d.id, iconKey:d.icon, rare:!!d.rare, name:d.name+' '+(taken[d.id] ? 'LV '+(taken[d.id]+1) : ''),
+  const cards = ENDLESS.concat(FUSIONS).map(d => ({ id:'end:'+d.id, endless:d.id, fusion:d.id.startsWith('f_'), iconKey:d.icon, rare:!!d.rare, name:d.name+' '+(taken[d.id] ? 'LV '+(taken[d.id]+1) : ''),
     desc:d.desc+' · endless rank '+(taken[d.id]||0)+' → '+((taken[d.id]||0)+1), delta:d.delta, apply:d.apply }));
-  for (const syn of SYNERGIES) if (syn.need.every(id => (taken[id]||0) >= 2))
+  for (const syn of SYNERGIES) if (syn.need.every(id => (taken[id]||0) >= 1))
     cards.push({ id:'syn:'+syn.id, endless:syn.id, synergy:true, iconKey:syn.icon, rare:true, name:syn.name,
       desc:syn.desc+' · synergy rank '+(taken[syn.id]||0)+' → '+((taken[syn.id]||0)+1), delta:syn.delta, apply:syn.apply });
   return cards;
@@ -1887,7 +1905,7 @@ async function startRun(daily) {
   $('boss-bar').classList.add('hidden');
   $('objective').textContent = daily ? '🏁 DAILY SPEED RACE — kill Agent Raka fastest'
     : run.challenge !== null && run.challenge !== undefined ? '⚔ CHALLENGE SEED ' + run.seed + ' — beat your friend!'
-    : 'BONK THE VOID — v25';
+    : 'BONK THE VOID — v26';
   state = 'playing';
   CG.gameplayStart();
   toast(daily ? '🏁 DAILY SPEED RACE' : 'BONK THE VOID', '#ffd166');
@@ -6686,6 +6704,89 @@ function cardDelta(u) {
     default: return 'UPGRADE';
   }
 }
+
+// ---- Card draft (v26): never limited, at ANY time. Every level-up is a
+// structured 3-slot draft across different build axes (offense / spell /
+// endless-or-synergy / utility / survival), rotating by draft number, with
+// anti-repeat memory so the same cards cannot dominate consecutive offers.
+// One endless/synergy path is guaranteed in EVERY draft from level 2 on, so
+// variety is present early, mid and late — heal/coins filler is never used
+// (the uncapped endless pool always fills the draft).
+const ENDLESS_FAMILY = { might:'offense', haste:'offense', critdmg:'offense', overflow:'offense',
+  orbitx:'offense', stormx:'offense', execute:'offense', bossshred:'offense',
+  spellpow:'spellcraft', cdr:'spellcraft', area:'build', resonance:'build',
+  lifesteal:'survival', vitality:'survival', dash:'utility', greedxp:'utility',
+  f_mightarea:'offense', f_hastecdr:'offense', f_crit:'offense', f_bloodarmor:'survival',
+  f_dashspeed:'utility', f_spellarea:'spellcraft', f_throne:'offense', f_resgreed:'build',
+  f_vitalregen:'survival', f_overflow:'offense', f_stormcdr:'offense', f_orbitbonk:'build' };
+const UPGRADE_FAMILY = { dmg:'offense', rate:'offense', multi:'offense', pierce:'offense',
+  orbit:'offense', bolt:'offense', nova:'offense', knockback:'offense', crit:'offense',
+  speed:'utility', magnet:'utility', xp:'utility', regen:'survival', armor:'survival', hp:'survival' };
+function cardFamily(u) {
+  if (u.synergy) return 'synergy';
+  if (u.spell) return 'spell';
+  if (u.power) return 'power';
+  if (u.endless) return ENDLESS_FAMILY[u.endless] || 'build';
+  return UPGRADE_FAMILY[u.id] || 'build';
+}
+function cardWeight(u) {
+  let w = u.synergy ? 2.2 : u.power ? 1 : u.spell ? 1.25 : u.endless ? 1.15 : u.rare ? 0.8 : 1;
+  const recent = run.recentOffers || [];
+  const lastDraft = recent.slice(-3), recentWindow = recent.slice(-12);
+  if (lastDraft.includes(u.id)) w *= 0.06;          // not again immediately
+  else if (recentWindow.includes(u.id)) w *= 0.35;  // cool down recent offers
+  if (u.endless) w /= 1 + ((run.endlessTaken || {})[u.endless] || 0) * 0.14; // spread ranks
+  if (u.fusion) w *= (run.t > 600 || Object.keys(run.upgradesTaken).length > 10) ? 1.35 : 0.55;
+  if (u.max) w /= 1 + (run.upgradesTaken[u.id] || 0) * 0.10;
+  if (u.id === 'hp' && player && player.hp > stats.maxHp * 0.85) w *= 0.3; // no filler at full HP
+  return w;
+}
+function draftCards(pool) {
+  run.cardDrafts = (run.cardDrafts || 0) + 1;
+  run.recentOffers = run.recentOffers || [];
+  const isEndless = u => !!u.endless;
+  const slots = [
+    [u => cardFamily(u) === 'offense', u => !!u.spell, isEndless],
+    [u => cardFamily(u) === 'offense', u => ['utility','survival'].includes(cardFamily(u)), isEndless],
+    [u => !!u.spell, u => cardFamily(u) === 'offense', isEndless],
+    [isEndless, u => cardFamily(u) === 'offense', u => ['utility','spellcraft','build'].includes(cardFamily(u))],
+    [u => !!u.spell || cardFamily(u) === 'spellcraft', u => ['survival','utility'].includes(cardFamily(u)), isEndless],
+    [u => cardFamily(u) === 'offense', isEndless, u => !!u.spell || ['build','utility'].includes(cardFamily(u))],
+  ];
+  let template = slots[(run.cardDrafts - 1) % slots.length].slice();
+  // Instant power-up occasionally takes the rotating third slot (max one).
+  if (pool.some(u => u.power) && rand() < 0.3) template[2] = u => !!u.power;
+  const chosen = [], usedFamilies = new Set();
+  const pickFrom = pred => {
+    let cands = pool.filter(u => pred(u) && !chosen.includes(u));
+    if (!cands.length) cands = pool.filter(u => !chosen.includes(u) && !u.id.startsWith('fb:'));
+    if (!cands.length) return null;
+    let total = 0;
+    const weights = cands.map(u => {
+      let w = cardWeight(u);
+      if (usedFamilies.has(cardFamily(u)) && !u.endless) w *= 0.25;
+      if (u.endless && usedFamilies.has(cardFamily(u))) w *= 0.55;
+      total += w; return w;
+    });
+    let roll = rand() * total;
+    for (let i = 0; i < cands.length; i++) { roll -= weights[i]; if (roll <= 0) return cands[i]; }
+    return cands[cands.length - 1];
+  };
+  for (const pred of template) {
+    const c = pickFrom(pred);
+    if (c) { chosen.push(c); usedFamilies.add(cardFamily(c)); }
+  }
+  while (chosen.length < 3) { const c = pickFrom(() => true); if (!c) break; chosen.push(c); }
+  // Hard guarantees, every draft, any minute: an endless/synergy path, and
+  // never a heal/coins filler card.
+  if (!chosen.some(u => u.endless)) {
+    const e = pickFrom(isEndless);
+    if (e) chosen[chosen.length - 1] = e;
+  }
+  run.recentOffers.push(...chosen.map(u => u.id));
+  if (run.recentOffers.length > 18) run.recentOffers = run.recentOffers.slice(-18);
+  return chosen.slice(0, 3);
+}
 function openLevelUp() {
   if ((state !== 'playing' && state !== 'levelup') || !player || player.dead || pendingLevels <= 0) return;
   state = 'levelup'; clearInput(); player.vx = player.vy = 0;
@@ -6729,23 +6830,8 @@ function openLevelUp() {
         apply: () => applyPowerup({ type: id, x: player.x, y: player.y }) });
     }
   }
-  const endlessPool = endlessCards();
-  // Late game (15+ min) or thin pool: endless paths dominate, never heal/coins only.
-  const late = run.t > 900 || pool.length < 6;
-  for (const c of endlessPool) pool.push(c);
-  for (const fb of FALLBACK_CARDS) if (pool.length < 3) pool.push(fb);
-  currentCards = [];
-  while (currentCards.length < 3 && pool.length) {
-    let total = 0;
-    for (const u of pool) total += u.power ? 0.8 : u.synergy ? 1.6 : u.endless ? (late ? 1.5 : 0.45) : u.rare ? 0.55 : 1;
-    let roll = rand() * total, idx = 0;
-    for (let i = 0; i < pool.length; i++) { roll -= pool[i].power ? 0.8 : pool[i].synergy ? 1.6 : pool[i].endless ? (late ? 1.5 : 0.45) : pool[i].rare ? 0.55 : 1; if (roll <= 0) { idx = i; break; } }
-    currentCards.push(pool.splice(idx, 1)[0]);
-  }
-  if (late && !currentCards.some(u => u.endless) && endlessPool.length) {
-    const syn = endlessPool.find(u => u.synergy) || endlessPool[Math.floor(rand()*endlessPool.length)];
-    currentCards[currentCards.length - 1] = syn;
-  }
+  for (const c of endlessCards()) pool.push(c);
+  currentCards = draftCards(pool);
   const box = $('cards');
   box.innerHTML = '';
   currentCards.forEach((u, i) => {
@@ -7645,7 +7731,7 @@ const _testMode = (() => { try {
 if (_testMode) window.__VOIDBORN_TEST__ = { startRun, update, get run(){return run;}, get player(){return player;},
   get stats(){return stats;}, get enemies(){return enemies;}, get gems(){return gems;}, get state(){return state;},
   setKeys(k){Object.assign(keys,k);}, chooseCard, get cards(){return currentCards;}, AudioSys,
-  EVOLUTIONS, ENDLESS, SYNERGIES, endlessCards, ACHIEVEMENTS, CHARACTERS, MUTATORS, POWERUPS, UPGRADES, FALLBACK_CARDS, drawCostumeItem, drawHeroPreview, GlobalBoard, render, spawnEnemy,
+  EVOLUTIONS, ENDLESS, FUSIONS, SYNERGIES, endlessCards, draftCards, cardFamily, ACHIEVEMENTS, CHARACTERS, MUTATORS, POWERUPS, UPGRADES, FALLBACK_CARDS, drawCostumeItem, drawHeroPreview, GlobalBoard, render, spawnEnemy,
   get bullets(){return bullets;}, updateEnemyAbilities, fireEnemyAbility, drawEnemyGear, get particles(){return particles;}, tryDash, useAbility,
   applyPowerup, dropPowerup, spawnVoidChest, get powerups(){return powerups;}, get chestCardsLeft(){return chestCardsLeft;}, openLevelUp, gainXp, get telegraphs(){return telegraphs;}, setState(v){state=v;},
   identity, ensureIdentity, Poki, CG, GD, portalKind, spellCooldown, sanitizeMeta, flushPendingSubmit, revive, setPlatformUsers(p,c){pokiUser=p;cgUser=c; refreshIdentityUI();}, finalizeRun, computeScore, heroSprite, enemyPxSprite,   BOSSES, hurtPlayer, SPELLS, grantSpell, castSpell, dropSpell, get ebullets(){return ebullets;}, get spellPickups(){return spellPickups;},
