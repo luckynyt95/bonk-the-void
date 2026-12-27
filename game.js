@@ -9,7 +9,7 @@ const VIEW_SCALE = 0.47;                   // v15: zoom in just a little from v1
 const TIER_TIME = 120;                     // tier up every 2:00
 const BOSS_EVERY = 120;                    // named boss every 2:00 (first at 1:30)
 const DASH_TIME = 0.35;                    // fixed-direction dash burst; cooldown is 2s
-const BUILD_STAMP = 'v29-daily-rules-2026-12-27';
+const BUILD_STAMP = 'v30-banish-fix-2026-12-27';
 const $ = id => document.getElementById(id);
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const finiteOr = (v, fallback) => Number.isFinite(Number(v)) ? Number(v) : fallback;
@@ -1785,6 +1785,7 @@ window.addEventListener('keydown', e => {
   if (k === 'm') { AudioSys.setMuted(!AudioSys.muted); return; }
   if (state === 'levelup' && ['1', '2', '3'].includes(k)) { chooseCard(Number(k) - 1); return; }
   if (state === 'levelup' && k === 'r') { rerollCards(); return; }
+  if (state === 'levelup' && k === 'escape' && banishMode) { banishMode = false; updateDraftTools(); return; }
   if (state === 'levelup' && k === 'b') { draftToolsInit(); if (run.banishes > 0) { banishMode = !banishMode; updateDraftTools(); } return; }
   if (anyOverlayOpen() && state !== 'playing' && state !== 'paused' && state !== 'menu') return;
   if ((k === 'p' || k === 'escape') && (state === 'playing' || state === 'paused')) togglePause();
@@ -1950,7 +1951,7 @@ async function startRun(daily) {
   $('boss-bar').classList.add('hidden');
   $('objective').textContent = daily ? '🏁 DAILY — ' + dailyInfo.label + ' — kill Agent Raka fastest'
     : run.challenge !== null && run.challenge !== undefined ? '⚔ CHALLENGE SEED ' + run.seed + ' — beat your friend!'
-    : 'BONK THE VOID — v29';
+    : 'BONK THE VOID — v30';
   state = 'playing';
   CG.gameplayStart();
   toast(daily ? '🏁 ' + dailyInfo.label : 'BONK THE VOID', daily ? dailyInfo.rules[0].color : '#ffd166');
@@ -6832,6 +6833,40 @@ function draftCards(pool) {
   if (run.recentOffers.length > 18) run.recentOffers = run.recentOffers.slice(-18);
   return chosen.slice(0, 3);
 }
+function buildCardPool() {
+// Only upgrades that will actually change something: not max-stacked,
+// not already at their hard stat cap.
+const pool = UPGRADES.filter(u =>
+  (run.upgradesTaken[u.id] || 0) < (u.max || 99) && !(u.capped && u.capped(stats)));
+for (const id of Object.keys(SPELLS)) {
+  const owned = run.spells[id];
+  if (owned && owned.lvl >= 5) continue;
+  if (!owned && Object.keys(run.spells).length >= MAX_SPELLS) continue;
+  const def = SPELLS[id];
+  pool.push({ id: 'spell:' + id, icon: def.icon, spell: id, rare: !owned,
+    name: owned ? def.name + ' LV ' + (owned.lvl + 1) : 'LEARN ' + def.name,
+    desc: owned && owned.lvl + 1 >= 5 ? 'EVOLVE into ' + def.evo + ' — ' + def.desc
+      : def.desc + ' (auto-casts, ' + spellCooldown(id, (owned ? owned.lvl + 1 : 1)).toFixed(1) + 's cooldown at this level)',
+    apply: () => grantSpell(id, true) });
+}
+// Instant power-up cards are RARE: most level-ups are normal upgrades/spells.
+// Power-ups mainly float in the void as world pickups. Only ~1 in 3 level-ups
+// even offers one instant card, and never more than one of the three.
+if (rand() < 0.35) {
+  const ids = Object.keys(POWERUPS).filter(id => id !== 'chest' && powerUnlocked(id));
+  if (ids.length) {
+    let totalW = 0; for (const pid of ids) totalW += POWERUPS[pid].w || 0.01;
+    let rollW = rand() * totalW, id = ids[0];
+    for (const pid of ids) { rollW -= POWERUPS[pid].w || 0.01; if (rollW <= 0) { id = pid; break; } }
+    const def = POWERUPS[id];
+    pool.push({ id: 'power:' + id, power: id, icon: def.icon, rare: true,
+      name: def.name.replace(/!$/, ''), desc: def.desc + ' — activates instantly',
+      apply: () => applyPowerup({ type: id, x: player.x, y: player.y }) });
+  }
+}
+for (const c of endlessCards()) pool.push(c);
+  return pool;
+}
 function openLevelUp() {
   if ((state !== 'playing' && state !== 'levelup') || !player || player.dead || pendingLevels <= 0) return;
   state = 'levelup'; clearInput(); player.vx = player.vy = 0;
@@ -6845,65 +6880,41 @@ function openLevelUp() {
   }
   CG.gameplayStop();
   AudioSys.levelup();
-  // Only upgrades that will actually change something: not max-stacked,
-  // not already at their hard stat cap.
-  const pool = UPGRADES.filter(u =>
-    (run.upgradesTaken[u.id] || 0) < (u.max || 99) && !(u.capped && u.capped(stats)));
-  for (const id of Object.keys(SPELLS)) {
-    const owned = run.spells[id];
-    if (owned && owned.lvl >= 5) continue;
-    if (!owned && Object.keys(run.spells).length >= MAX_SPELLS) continue;
-    const def = SPELLS[id];
-    pool.push({ id: 'spell:' + id, icon: def.icon, spell: id, rare: !owned,
-      name: owned ? def.name + ' LV ' + (owned.lvl + 1) : 'LEARN ' + def.name,
-      desc: owned && owned.lvl + 1 >= 5 ? 'EVOLVE into ' + def.evo + ' — ' + def.desc
-        : def.desc + ' (auto-casts, ' + spellCooldown(id, (owned ? owned.lvl + 1 : 1)).toFixed(1) + 's cooldown at this level)',
-      apply: () => grantSpell(id, true) });
-  }
-  // Instant power-up cards are RARE: most level-ups are normal upgrades/spells.
-  // Power-ups mainly float in the void as world pickups. Only ~1 in 3 level-ups
-  // even offers one instant card, and never more than one of the three.
-  if (rand() < 0.35) {
-    const ids = Object.keys(POWERUPS).filter(id => id !== 'chest' && powerUnlocked(id));
-    if (ids.length) {
-      let totalW = 0; for (const pid of ids) totalW += POWERUPS[pid].w || 0.01;
-      let rollW = rand() * totalW, id = ids[0];
-      for (const pid of ids) { rollW -= POWERUPS[pid].w || 0.01; if (rollW <= 0) { id = pid; break; } }
-      const def = POWERUPS[id];
-      pool.push({ id: 'power:' + id, power: id, icon: def.icon, rare: true,
-        name: def.name.replace(/!$/, ''), desc: def.desc + ' — activates instantly',
-        apply: () => applyPowerup({ type: id, x: player.x, y: player.y }) });
-    }
-  }
-  for (const c of endlessCards()) pool.push(c);
-  currentCards = draftCards(pool.filter(u => !(run.banished || {})[u.id]));
-  updateDraftTools();
-  const box = $('cards');
-  box.innerHTML = '';
-  currentCards.forEach((u, i) => {
-    const taken = run.upgradesTaken[u.id] || 0;
-    const card = document.createElement('button');
-    const rarity = u.synergy ? 'legendary' : u.endless ? 'epic' : u.spell ? 'epic' : u.rare ? 'rare' : 'common';
-    card.className = 'card rarity-' + rarity + (u.rare ? ' rare' : '') + (u.spell ? ' spell-level-card' : '');
-    card.style.setProperty('--card-i', i);
-    const iconKey = u.iconKey || (u.spell ? 'spell:' + u.spell : u.power ? u.power : 'up:' + u.id);
-    const iconColor = u.spell ? SPELLS[u.spell].color : u.power ? POWERUPS[u.power].color : (u.rare ? '#ffd166' : '#2dd4bf');
-    card.innerHTML = '<span class="c-key">' + (i + 1) + '</span><span class="c-shine"></span>' +
-       '<div class="c-rarity">' + (u.synergy ? '★★ SYNERGY ★★' : u.endless ? '◆ ASCENSION ◆' : u.power ? '★ POWER-UP ★' : rarity === 'epic' ? '◆ EPIC SPELL ◆' : rarity === 'rare' ? '★ RARE ★' : 'UPGRADE') + '</div>' +
-      '<div class="c-icon"><img class="px-icon" alt="" src="' + pixelIconUrl(iconKey, iconColor) + '"></div>' +
-      '<div class="c-name">' + u.name + '</div>' +
-      '<div class="c-delta">' + cardDelta(u) + '</div>' +
-       '<div class="c-stack">' + (u.endless ? 'rank ' + ((run.endlessTaken||{})[u.endless]||0) + ' — keeps growing' : u.max ? taken + ' / ' + u.max + ' taken' : u.spell ? 'auto-casts in battle' : u.power ? 'instant effect' : u.id.startsWith('fb:') ? 'instant effect' : 'upgrade') + '</div>' +
-      '<div class="c-desc">' + u.desc + '</div>';
-    card.addEventListener('click', () => chooseCard(i));
-    box.appendChild(card);
-  });
+  currentCards = draftCards(buildCardPool().filter(u => !(run.banished || {})[u.id]));
+  renderCards();
   showOnly('levelup');
 }
 
+function renderCards(dealtIndex = -1) {
+updateDraftTools();
+const box = $('cards');
+box.classList.toggle('banish-armed', banishMode);
+box.innerHTML = '';
+currentCards.forEach((u, i) => {
+  const taken = run.upgradesTaken[u.id] || 0;
+  const card = document.createElement('button');
+  const rarity = u.synergy ? 'legendary' : u.endless ? 'epic' : u.spell ? 'epic' : u.rare ? 'rare' : 'common';
+  card.className = 'card rarity-' + rarity + (u.rare ? ' rare' : '') + (u.spell ? ' spell-level-card' : '') + (i === dealtIndex ? ' card-dealt' : '');
+  card.style.setProperty('--card-i', i);
+  const iconKey = u.iconKey || (u.spell ? 'spell:' + u.spell : u.power ? u.power : 'up:' + u.id);
+  const iconColor = u.spell ? SPELLS[u.spell].color : u.power ? POWERUPS[u.power].color : (u.rare ? '#ffd166' : '#2dd4bf');
+  card.innerHTML = '<span class="c-key">' + (i + 1) + '</span><span class="c-shine"></span><span class="c-banish-mark">✕</span>' +
+     '<div class="c-rarity">' + (u.synergy ? '★★ SYNERGY ★★' : u.endless ? '◆ ASCENSION ◆' : u.power ? '★ POWER-UP ★' : rarity === 'epic' ? '◆ EPIC SPELL ◆' : rarity === 'rare' ? '★ RARE ★' : 'UPGRADE') + '</div>' +
+    '<div class="c-icon"><img class="px-icon" alt="" src="' + pixelIconUrl(iconKey, iconColor) + '"></div>' +
+    '<div class="c-name">' + u.name + '</div>' +
+    '<div class="c-delta">' + cardDelta(u) + '</div>' +
+     '<div class="c-stack">' + (u.endless ? 'rank ' + ((run.endlessTaken||{})[u.endless]||0) + ' — keeps growing' : u.max ? taken + ' / ' + u.max + ' taken' : u.spell ? 'auto-casts in battle' : u.power ? 'instant effect' : u.id.startsWith('fb:') ? 'instant effect' : 'upgrade') + '</div>' +
+    '<div class="c-desc">' + u.desc + '</div>';
+  card.addEventListener('click', () => chooseCard(i));
+  box.appendChild(card);
+});
+}
 let banishMode = false;
+let banishAnimating = false;
 function draftToolsInit() {
-  if (run.rerolls === undefined) { run.rerolls = 3; run.banishes = 3; run.banished = {}; }
+  if (run.rerolls === undefined) run.rerolls = 3;
+  if (run.banishes === undefined) run.banishes = 3;
+  if (!run.banished) run.banished = {};
 }
 function updateDraftTools() {
   draftToolsInit();
@@ -6911,24 +6922,56 @@ function updateDraftTools() {
   if (r) { r.textContent = '↻ REROLL ×' + run.rerolls + ' (R)'; r.disabled = run.rerolls <= 0; }
   if (b) { b.textContent = banishMode ? '✕ CLICK A CARD TO BANISH IT' : '✕ BANISH ×' + run.banishes + ' (B)';
     b.disabled = run.banishes <= 0 && !banishMode; b.classList.toggle('armed', banishMode); }
+  const box = $('cards'); if (box) box.classList.toggle('banish-armed', banishMode);
 }
 function rerollCards() {
-  if (state !== 'levelup' || !run) return;
+  if (state !== 'levelup' || !run || banishAnimating) return;
   draftToolsInit();
   if (run.rerolls <= 0) return;
   run.rerolls--; banishMode = false;
   openLevelUp(); // anti-repeat memory makes the new draft genuinely different
 }
 function banishCard(i) {
-  if (state !== 'levelup' || !run || !currentCards[i]) return;
+  if (state !== 'levelup' || !run || !currentCards[i] || banishAnimating) return;
   draftToolsInit();
   if (run.banishes <= 0) return;
-  run.banishes--; run.banished[currentCards[i].id] = true; banishMode = false;
-  toast('BANISHED: ' + currentCards[i].name, '#ff6b81');
-  openLevelUp();
+  const victim = currentCards[i];
+  run.banishes--; run.banished[victim.id] = true; banishMode = false;
+  banishAnimating = true;
+  updateDraftTools();
+  const el = $('cards').children[i];
+  if (el) el.classList.add('banishing');
+  // Banish removes ONLY the clicked card (gone for the whole run) and deals
+  // one replacement into that slot — the other two cards stay exactly as
+  // they were. (Redrawing all three was indistinguishable from a reroll.)
+  setTimeout(() => {
+    banishAnimating = false;
+    if (state !== 'levelup' || currentCards[i] !== victim) return;
+    const keepIds = new Set(currentCards.filter((c, j) => j !== i).map(c => c.id));
+    const pool = buildCardPool().filter(u => !run.banished[u.id] && !keepIds.has(u.id) && !u.id.startsWith('fb:'));
+    let replacement = null;
+    if (pool.length) {
+      let total = 0; const weights = pool.map(u => { const w = cardWeight(u); total += w; return w; });
+      let roll = rand() * total;
+      for (let k = 0; k < pool.length; k++) { roll -= weights[k]; if (roll <= 0) { replacement = pool[k]; break; } }
+      replacement = replacement || pool[pool.length - 1];
+    }
+    if (replacement) {
+      currentCards[i] = replacement;
+      run.recentOffers = run.recentOffers || [];
+      run.recentOffers.push(replacement.id);
+      if (run.recentOffers.length > 18) run.recentOffers = run.recentOffers.slice(-18);
+      renderCards(i);
+    } else {
+      currentCards.splice(i, 1); // pool exhausted: slot stays empty
+      renderCards();
+    }
+    toast('✕ BANISHED: ' + victim.name, '#ff6b81');
+    updateDraftTools();
+  }, 380);
 }
 function chooseCard(i) {
-  if (state !== 'levelup' || !currentCards[i]) return;
+  if (state !== 'levelup' || !currentCards[i] || banishAnimating) return;
   if (banishMode) { banishCard(i); return; }
   const u = currentCards[i];
   currentCards = []; // consume instantly: a double-click can never re-apply a card

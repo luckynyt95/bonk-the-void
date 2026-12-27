@@ -711,3 +711,42 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 .draft-btn.armed{background:#5c1f2a;color:#ffd166;border-color:#ff6b81}
 
 #wrap{background:radial-gradient(circle at 50% 42%,#171331 0,#0d0a1a 55%,#070512 100%)}
+
+/* v30: polished reroll + banish draft tools */
+.draft-tools{gap:14px;margin-top:16px;flex-wrap:wrap}
+.draft-btn{position:relative;font-size:15px;padding:11px 22px;color:#eafffa;
+  background:linear-gradient(180deg,#2a1f5c,#171036);
+  border:3px solid #2dd4bf;box-shadow:5px 5px 0 #000,inset 0 0 0 2px #0d0a1e,inset 0 0 14px rgba(45,212,191,.25);
+  clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px);
+  transition:transform .12s ease,box-shadow .12s ease,background .12s ease,border-color .12s ease}
+.draft-btn:hover:not(:disabled){transform:translateY(-3px);background:linear-gradient(180deg,#372a75,#1d1447);
+  box-shadow:5px 8px 0 #000,inset 0 0 0 2px #0d0a1e,inset 0 0 18px rgba(45,212,191,.45),0 0 18px rgba(45,212,191,.35)}
+.draft-btn:active:not(:disabled){transform:translateY(2px);box-shadow:2px 2px 0 #000,inset 0 0 0 2px #0d0a1e}
+.draft-btn:disabled{opacity:.32;filter:grayscale(.8);cursor:not-allowed}
+#btn-banish{border-color:#ff6b81;color:#ffe9ee;
+  box-shadow:5px 5px 0 #000,inset 0 0 0 2px #0d0a1e,inset 0 0 14px rgba(255,107,129,.22)}
+#btn-banish:hover:not(:disabled){background:linear-gradient(180deg,#5c1f2a,#33101b);
+  box-shadow:5px 8px 0 #000,inset 0 0 0 2px #0d0a1e,inset 0 0 18px rgba(255,107,129,.45),0 0 18px rgba(255,107,129,.4)}
+#btn-banish.armed{background:linear-gradient(180deg,#8f2438,#571423);color:#fff;border-color:#ffd166;
+  animation:banish-pulse .7s ease-in-out infinite alternate}
+@keyframes banish-pulse{from{box-shadow:5px 5px 0 #000,inset 0 0 0 2px #0d0a1e,0 0 8px rgba(255,107,129,.5)}
+  to{box-shadow:5px 5px 0 #000,inset 0 0 0 2px #0d0a1e,0 0 26px rgba(255,107,129,.95)}}
+/* armed: every card is a banish target */
+#cards .c-banish-mark{position:absolute;top:10px;left:12px;z-index:5;width:30px;height:30px;
+  display:flex;align-items:center;justify-content:center;font-size:19px;font-weight:bold;
+  color:#fff;background:#8f2438;border:3px solid #ff6b81;box-shadow:3px 3px 0 #000;
+  opacity:0;transform:scale(.5) rotate(-30deg);transition:opacity .15s ease,transform .15s ease;pointer-events:none}
+#cards.banish-armed .card{cursor:crosshair;border-color:#ff6b81!important}
+#cards.banish-armed .c-banish-mark{opacity:1;transform:scale(1) rotate(0)}
+#cards.banish-armed .card:hover{transform:translateY(-4px) rotate(.7deg);
+  filter:grayscale(.55) sepia(.6) hue-rotate(-45deg) saturate(2.2);
+  box-shadow:inset 0 0 0 3px #0d0a1e,inset 0 0 34px rgba(255,45,85,.55),8px 10px 0 #000,0 0 26px rgba(255,45,85,.6)}
+#cards .card.banishing{pointer-events:none;animation:banish-out .38s ease-in forwards}
+@keyframes banish-out{0%{transform:none;filter:none;opacity:1}
+  35%{transform:translateY(-6px) rotate(-2deg) scale(1.03);filter:grayscale(.7) sepia(.8) hue-rotate(-45deg) saturate(3)}
+  100%{transform:translateY(26px) rotate(5deg) scale(.82);filter:grayscale(1) brightness(.5);opacity:0}}
+#cards .card.card-dealt{animation:card-dealt .38s cubic-bezier(.2,1.4,.4,1)}
+@keyframes card-dealt{0%{transform:translateY(34px) rotateY(88deg) scale(.9);opacity:0}
+  100%{transform:none;opacity:1}}
+@media(max-width:860px){.draft-btn{font-size:13px;padding:10px 14px}}
+#cards.banish-armed .card{box-shadow:inset 0 0 0 3px #0d0a1e,inset 0 0 26px rgba(255,45,85,.35),8px 8px 0 #000,0 0 20px rgba(255,45,85,.55)}
