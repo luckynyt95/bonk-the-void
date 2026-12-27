@@ -9,7 +9,7 @@ const VIEW_SCALE = 0.47;                   // v15: zoom in just a little from v1
 const TIER_TIME = 120;                     // tier up every 2:00
 const BOSS_EVERY = 120;                    // named boss every 2:00 (first at 1:30)
 const DASH_TIME = 0.35;                    // fixed-direction dash burst; cooldown is 2s
-const BUILD_STAMP = 'v26-card-draft-2026-12-27';
+const BUILD_STAMP = 'v29-daily-rules-2026-12-27';
 const $ = id => document.getElementById(id);
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const finiteOr = (v, fallback) => Number.isFinite(Number(v)) ? Number(v) : fallback;
@@ -104,6 +104,34 @@ const MUTATORS = [
   { id:'gravity', name:'GRAVITY SHIFT', desc:'The void pulls you off course' },
   { id:'rush', name:'BOSS RUSH', desc:'Bosses arrive sooner' },
 ];
+
+// v29 Daily: not just a seed. Every UTC day picks TWO visible rules
+// (deterministic from the date, same for everyone) that change stats,
+// spawns, enemy mix, boss timing and rewards for that day only.
+const DAILY_RULES = [
+ {id:'glass',name:'GLASS CANNON',color:'#fb7185',desc:'+60% damage, -40% max HP',apply:(st,m)=>{st.dmg*=1.6;st.maxHp=Math.round(st.maxHp*0.6);}},
+ {id:'swarm',name:'VOID SWARM',color:'#a3e635',desc:'Horde spawns 45% faster, enemies -25% HP',apply:(st,m)=>{m.spawnIntervalMul*=0.55;m.spawnCapMul*=1.25;m.enemyHpMul*=0.75;}},
+ {id:'magnetstorm',name:'MAGNET STORM',color:'#22d3ee',desc:'Magnet x2, +50% XP, enemies +12% speed',apply:(st,m)=>{st.magnet=Math.min(420,st.magnet*2);st.xpMul*=1.5;m.enemySpeedMul*=1.12;}},
+ {id:'goldrush',name:'GOLD RUSH',color:'#ffd166',desc:'Coins x3, elites hunt far more often',apply:(st,m)=>{m.coinMul*=3;m.eliteMul*=2.2;}},
+ {id:'bossrush',name:'BOSS RUSH DAY',color:'#ff2d40',desc:'First boss at 0:55, bosses every ~75s, +25% boss damage dealt',apply:(st,m)=>{m.bossAt=55;m.bossGapMul*=0.62;st.bossDmg*=1.25;}},
+ {id:'spellstorm',name:'SPELL STORM',color:'#c084fc',desc:'Spells recharge 35% faster, weapon damage -20%',apply:(st,m)=>{st.cdr*=0.65;st.spellPow*=1.3;st.dmg*=0.8;}},
+ {id:'critfest',name:'CRIT FESTIVAL',color:'#fde047',desc:'+35% crit chance, crits +1x',apply:(st,m)=>{st.crit=Math.min(0.9,st.crit+0.35);st.critDmg+=1;}},
+ {id:'bonkchaos',name:'BONK CHAOS',color:'#fb923c',desc:'Knockback x3, enemies +20% HP',apply:(st,m)=>{st.knockback*=3;m.enemyHpMul*=1.2;}},
+ {id:'slowvoid',name:'SLOW VOID',color:'#7dd3fc',desc:'Enemies -22% speed, you -8% speed, +40% XP',apply:(st,m)=>{m.enemySpeedMul*=0.78;st.speed*=0.92;st.xpMul*=1.4;}},
+ {id:'tankday',name:'TANK DAY',color:'#94a3b8',desc:'+60% max HP, +4 armor, -15% speed',apply:(st,m)=>{st.maxHp=Math.round(st.maxHp*1.6);st.armor+=4;st.speed*=0.85;}},
+ {id:'dashday',name:'PHASE DAY',color:'#2dd4bf',desc:'Dash recharges 45% faster, +18% speed',apply:(st,m)=>{st.dashMul*=0.55;st.speed*=1.18;}},
+ {id:'apexday',name:'APEX DAY',color:'#e879f9',desc:'Elite/apex enemies far more common, +60% coins',apply:(st,m)=>{m.eliteMul*=2.6;m.coinMul*=1.6;m.enemyHpMul*=1.15;}},
+];
+const DAILY_FAVORED = [['dasher','stinger','raider'],['tank','bulwark','phalanx'],['sniper','hexer','weaver'],['splitter','mini','beetle'],['wraith','mirage','reaver'],['summoner','healer','warden']];
+function dailyRulesFor(dateStr) {
+  const mix = x => { x ^= x >>> 16; x = Math.imul(x, 2246822519); x ^= x >>> 13; x = Math.imul(x, 3266489917); x ^= x >>> 16; return x >>> 0; };
+  const h1 = mix(hashStr('daily-rules-' + dateStr)), h2 = mix(hashStr('twist:' + dateStr + ':void'));
+  const a = DAILY_RULES[h1 % DAILY_RULES.length];
+  let b = DAILY_RULES[h2 % DAILY_RULES.length];
+  if (b.id === a.id) b = DAILY_RULES[(h2 + 5) % DAILY_RULES.length];
+  return { rules:[a,b], favored: DAILY_FAVORED[(h1 ^ h2) % DAILY_FAVORED.length],
+           label: a.name + ' + ' + b.name, desc: a.desc + ' • ' + b.desc };
+}
 const SHRINE_KINDS = [
   { id:'blood', name:'BLOOD SHRINE', color:'#ff6b81', desc:'+30% damage — lose 25% HP' },
   { id:'greed', name:'GREED SHRINE', color:'#ffd166', desc:'Coin gains x2 for 60s (stacks) — an elite hunts you' },
@@ -175,6 +203,18 @@ const HERO_LORE = {
   chronarch:{tag:'He has already won this fight tomorrow.',passive:'Stolen Seconds — dash cooldown halved (1.0s), +35% fire rate, enemies within 360 crawl at 55% speed.'},
 };
 const heroOf = id => CHARACTERS.find(c => c.id === id) || CHARACTERS[0];
+// Legacy board entries recorded as HORNET / BONKER display as ORACLE.
+const LEGACY_HERO_CUTOFF = Date.parse('2026-12-27T09:30:00Z');
+function displayHeroName(e) {
+  const hn = String((e && (e.heroName || e.shipName)) || '').toUpperCase();
+  const hid = String((e && (e.hero || e.ship)) || '');
+  const when = Date.parse((e && e.date) || '');
+  const legacy = hn === 'HORNET' || hid === 'hornet' && hn !== 'BUZZKILL' ||
+    ((hn === 'BONKER' || hid === 'vessel') && (!Number.isFinite(when) || when < LEGACY_HERO_CUTOFF));
+  if (legacy) return 'ORACLE';
+  return (e && e.heroName) || (hid ? heroOf(hid).name : '—');
+}
+function legacyHeroId(e) { return displayHeroName(e) === 'ORACLE' && String(e.heroName||'').toUpperCase() !== 'ORACLE' ? 'oracle' : e.hero; }
 const EVOLUTIONS = [
   { id:'storm', name:'STORM ARRAY', need:['multi','crit'], desc:'+2 projectiles and +2 pierce' },
   { id:'saw', name:'AEGIS SAW', need:['orbit','armor'], desc:'+2 orbit blades' },
@@ -186,75 +226,75 @@ const EVOLUTIONS = [
 // lifetime stats already in meta, so past progress counts immediately.
 const achDef=(id,cat,name,desc,reward,value,target,fmt)=>({id,cat,name,desc,reward,value,target,fmt:fmt||'num',
   test:m=>(value(m)||0)>=target});
-const achTiers=(cat,prefix,names,descFn,reward0,value,targets,fmt)=>targets.map((t,i)=>
-  achDef(prefix+t,cat,names[i],descFn(t),Math.round(reward0*Math.pow(2.1,i)),value,t,fmt));
+const achTiers=(cat,prefix,names,descFn,reward0,value,targets,fmt,idTargets)=>targets.map((t,i)=>
+  achDef(prefix+((idTargets||targets)[i]),cat,names[i],descFn(t),Math.round(reward0*Math.pow(2.1,i)),value,t,fmt));
 const ACHIEVEMENTS = [
   // Survival (12)
   achDef('first','Survival','First Signal','Finish a run',100,m=>m.runs||m.totalRuns||0,1),
-  ...achTiers('Survival','surv_t',['Five-Minute Hero','Ten-Minute Mark','Fifteen-Minute Stand','Twenty-Five-Minute Wall','Thirty-Five-Minute Ghost','Forty-Five-Minute Myth','Fifty-Five-Minute Legend','Sixty-Five-Minute Void'],
-    t=>'Survive '+fmtTime(t)+' in one run',150,m=>m.bestTime||0,[300,600,900,1500,2100,2700,3300,3900],'time'),
-  achDef('surv5','Survival','Eighteen-Minute Trial','Survive 18:00 in one run',1400,m=>m.bestTime||0,1080,'time'),
-  achDef('surv10','Survival','Half-Hour Trial','Survive 30:00 in one run',2600,m=>m.bestTime||0,1800,'time'),
-  achDef('surv15','Survival','Fifty-Minute Trial','Survive 50:00 in one run',6500,m=>m.bestTime||0,3000,'time'),
+  ...achTiers('Survival','surv_t',['Eight-Minute Hero','Fifteen-Minute Mark','Twenty-Five-Minute Stand','Forty-Minute Wall','Fifty-Five-Minute Ghost','Seventy-Minute Myth','85-Minute Legend','100-Minute Void'],
+    t=>'Survive '+fmtTime(t)+' in one run',150,m=>m.bestTime||0,[480,900,1500,2400,3300,4200,5100,6000],'time',[300,600,900,1500,2100,2700,3300,3900]),
+  achDef('surv5','Survival','30-Minute Trial','Survive 30:00 in one run',1400,m=>m.bestTime||0,1800,'time'),
+  achDef('surv10','Survival','50-Minute Trial','Survive 50:00 in one run',2600,m=>m.bestTime||0,3000,'time'),
+  achDef('surv15','Survival','75-Minute Trial','Survive 75:00 in one run',6500,m=>m.bestTime||0,4500,'time'),
   // Kills (15)
-  ...achTiers('Kills','kills_run_',['2,500-Kill Warm-Up','7,500-Kill Club','15,000-Kill Fury','30,000-Kill Storm','50,000-Kill Reaper','75,000-Kill Cataclysm','100,000-Kill Apocalypse'],
-    t=>t.toLocaleString()+' kills in one run',100,m=>m.bestKills||0,[2500,7500,15000,30000,50000,75000,100000]),
-  achDef('kills1k','Kills','Void Reaper','20,000 kills in one run',2200,m=>m.bestKills||0,20000),
-  achDef('kills2k','Kills','Horde Breaker','40,000 kills in one run',4200,m=>m.bestKills||0,40000),
-  ...achTiers('Kills','kills_total_',['Lifetime 50,000','Lifetime 250,000','Lifetime 750,000','Lifetime 1.5 Million','Lifetime 3 Million','Lifetime 5 Million'],
-    t=>t.toLocaleString()+' kills total',300,m=>m.totalKills||0,[50000,250000,750000,1500000,3000000,5000000]),
+  ...achTiers('Kills','kills_run_',['5,000-Kill Warm-Up','15,000-Kill Club','30,000-Kill Fury','60,000-Kill Storm','100,000-Kill Reaper','150,000-Kill Cataclysm','200,000-Kill Apocalypse'],
+    t=>t.toLocaleString()+' kills in one run',100,m=>m.bestKills||0,[5000,15000,30000,60000,100000,150000,200000],null,[2500,7500,15000,30000,50000,75000,100000]),
+  achDef('kills1k','Kills','Void Reaper','40,000 kills in one run',2200,m=>m.bestKills||0,40000),
+  achDef('kills2k','Kills','Horde Breaker','80,000 kills in one run',4200,m=>m.bestKills||0,80000),
+  ...achTiers('Kills','kills_total_',['Lifetime 150,000','Lifetime 750,000','Lifetime 2 Million','Lifetime 4 Million','Lifetime 7 Million','Lifetime 10 Million'],
+    t=>t.toLocaleString()+' kills total',300,m=>m.totalKills||0,[150000,750000,2000000,4000000,7000000,10000000],null,[50000,250000,750000,1500000,3000000,5000000]),
   // Bosses (15)
   achDef('boss1','Bosses','Boss Down','Defeat a boss',600,m=>Math.max(m.bossesTotal||0,m.totalBosses||0),1),
-  ...achTiers('Bosses','boss_total_',['25 Thrones','75 Thrones','150 Thrones','300 Thrones','600 Thrones','1,000 Thrones'],
-    t=>'Defeat '+t+' bosses total',700,m=>Math.max(m.bossesTotal||0,m.totalBosses||0),[25,75,150,300,600,1000]),
-  achDef('boss5','Bosses','Boss Hunter','Defeat 50 bosses total',2400,m=>Math.max(m.bossesTotal||0,m.totalBosses||0),50),
-  achDef('boss15','Bosses','Throne Breaker','Defeat 200 bosses total',5200,m=>Math.max(m.bossesTotal||0,m.totalBosses||0),200),
-  ...achTiers('Bosses','boss_run_',['Eight-Boss Run','Twelve-Boss Run','Sixteen-Boss Run','22-Boss Run','30-Boss Run'],
-    t=>'Defeat '+t+' bosses in one run',900,m=>m.bestBossesRun||0,[8,12,16,22,30]),
-  achDef('boss_flawless','Bosses','Untouchable','Defeat 15 bosses without taking damage (lifetime)',10000,m=>m.noDamageBossCount||0,15),
+  ...achTiers('Bosses','boss_total_',['60 Thrones','180 Thrones','400 Thrones','800 Thrones','1,500 Thrones','2,500 Thrones'],
+    t=>'Defeat '+t+' bosses total',700,m=>Math.max(m.bossesTotal||0,m.totalBosses||0),[60,180,400,800,1500,2500],null,[25,75,150,300,600,1000]),
+  achDef('boss5','Bosses','Boss Hunter','Defeat 120 bosses total',2400,m=>Math.max(m.bossesTotal||0,m.totalBosses||0),120),
+  achDef('boss15','Bosses','Throne Breaker','Defeat 500 bosses total',5200,m=>Math.max(m.bossesTotal||0,m.totalBosses||0),500),
+  ...achTiers('Bosses','boss_run_',['12-Boss Run','18-Boss Run','24-Boss Run','32-Boss Run','45-Boss Run'],
+    t=>'Defeat '+t+' bosses in one run',900,m=>m.bestBossesRun||0,[12,18,24,32,45],null,[8,12,16,22,30]),
+  achDef('boss_flawless','Bosses','Untouchable','Defeat 40 bosses without taking damage (lifetime)',10000,m=>m.noDamageBossCount||0,40),
   // Sectors (10)
-  ...achTiers('Sectors','sector_',['Sector Ten','Sector Fifteen','Sector Twenty','Sector Thirty','Sector Forty-Five','Sector Sixty','Sector Eighty','Sector Hundred','Sector 125'],
-    t=>'Reach Sector '+t,250,m=>m.bestTier||0,[10,15,20,30,45,60,80,100,125]),
-  achDef('sector8','Sectors','Deep Void','Reach Sector 25',2400,m=>m.bestTier||0,25),
+  ...achTiers('Sectors','sector_',['Sector Fifteen','Sector Twenty-Five','Sector Thirty-Five','Sector Fifty','Sector Seventy','Sector Ninety','Sector 120','Sector 150','Sector 200'],
+    t=>'Reach Sector '+t,250,m=>m.bestTier||0,[15,25,35,50,70,90,120,150,200],null,[10,15,20,30,45,60,80,100,125]),
+  achDef('sector8','Sectors','Deep Void','Reach Sector 40',2400,m=>m.bestTier||0,40),
   // Mastery (13)
-  ...achTiers('Mastery','level_',['Level Fifty','Level Hundred','Level 150','Level 200','Level 250','Level 300','Level 400'],
-    t=>'Reach level '+t+' in one run',200,m=>m.bestLevel||0,[50,100,150,200,250,300,400]),
-  ...achTiers('Mastery','score_',['Million Score','2.5-Million Score','Five-Million Score','7.5-Million Score','Nine-Million Score'],
-    t=>'Score '+t.toLocaleString()+' in one run',300,m=>m.bestScore||0,[1000000,2500000,5000000,7500000,9000000]),
-  achDef('evo1','Mastery','Evolution','Evolve weapons 25 times total',800,m=>m.evolutionsTotal||0,25),
+  ...achTiers('Mastery','level_',['Level 75','Level 150','Level 225','Level 300','Level 375','Level 450','Level 600'],
+    t=>'Reach level '+t+' in one run',200,m=>m.bestLevel||0,[75,150,225,300,375,450,600],null,[50,100,150,200,250,300,400]),
+  ...achTiers('Mastery','score_',['Two-Million Score','Four-Million Score','Six-Million Score','Eight-Million Score','9.5-Million Score'],
+    t=>'Score '+t.toLocaleString()+' in one run',300,m=>m.bestScore||0,[2000000,4000000,6000000,8000000,9500000],null,[1000000,2500000,5000000,7500000,9000000]),
+  achDef('evo1','Mastery','Evolution','Evolve weapons 75 times total',800,m=>m.evolutionsTotal||0,75),
   // Collection (15)
   ...achTiers('Collection','heroes_',['Three Heroes','Five Heroes','Seven Heroes','Nine Heroes','Eleven Heroes','Full Roster (15)'],
     t=>'Unlock '+t+' heroes',500,m=>Object.keys(m.unlocked||{}).filter(k=>m.unlocked[k]).length,[3,5,7,9,11,15]),
   ...achTiers('Collection','powers_',['Two Power Unlocks','Six Power Unlocks','Twelve Power Unlocks','Seventeen Power Unlocks','Complete Power Pool (19)'],
     t=>'Unlock '+t+' shop power-ups',600,m=>Object.keys(m.powerUnlocks||{}).filter(k=>m.powerUnlocks[k]).length,[2,6,12,17,19]),
-  ...achTiers('Collection','costumes_',['25 Costumes','75 Costumes','125 Costumes','160 Costumes'],
-    t=>'Own '+t+' costumes',700,m=>Object.keys(m.costumesOwned||{}).filter(k=>m.costumesOwned[k]).length,[25,75,125,160]),
+  ...achTiers('Collection','costumes_',['50 Costumes','100 Costumes','150 Costumes','165 Costumes'],
+    t=>'Own '+t+' costumes',700,m=>Object.keys(m.costumesOwned||{}).filter(k=>m.costumesOwned[k]).length,[50,100,150,165],null,[25,75,125,160]),
   // Wealth (10)
-  ...achTiers('Wealth','coins_',['250,000-Coin Purse','500,000-Coin Vault','Million-Coin Mountain','2.5-Million Empire'],
-    t=>'Hold '+t.toLocaleString()+' coins',250,m=>m.coins||0,[250000,500000,1000000,2500000]),
-  achDef('rich','Wealth','War Chest','Hold 750,000 coins',1400,m=>m.coins||0,750000),
+  ...achTiers('Wealth','coins_',['750,000-Coin Purse','1.5-Million Vault','Three-Million Mountain','Six-Million Empire'],
+    t=>'Hold '+t.toLocaleString()+' coins',250,m=>m.coins||0,[750000,1500000,3000000,6000000],null,[250000,500000,1000000,2500000]),
+  achDef('rich','Wealth','War Chest','Hold 2,000,000 coins',1400,m=>m.coins||0,2000000),
   ...achTiers('Wealth','shop_',['Two Shop Ranks','Eight Shop Ranks','Fifteen Shop Ranks','24 Shop Ranks','Maxed Workshop (28)'],
     t=>'Buy '+t+' permanent shop ranks',400,m=>Object.values(m.shop||{}).reduce((a,b)=>a+(b||0),0),[2,8,15,24,28]),
   // Legends (10)
-  ...achTiers('Legends','over_',['Overdrive Fifteen','Overdrive Half Hour','Overdrive 45','Overdrive Hour'],
-    t=>'Survive '+fmtTime(t)+' on Overdrive',600,m=>m.bestOverdrive||0,[900,1800,2700,3600],'time'),
-  achDef('over','Legends','Overdrive','Survive 20:00 on Overdrive',1800,m=>m.bestOverdrive||0,1200,'time'),
-  ...achTiers('Legends','streak_',['14-Day Streak','30-Day Streak','60-Day Streak'],
-    t=>'Log in '+t+' days in a row',500,m=>m.streakDays||0,[14,30,60]),
-  ...achTiers('Legends','evo_total_',['100 Evolutions','300 Evolutions'],
-    t=>'Evolve weapons '+t+' times total',1500,m=>m.evolutionsTotal||0,[100,300]),
+  ...achTiers('Legends','over_',['Overdrive 25','Overdrive 45','Overdrive 70','Overdrive 100'],
+    t=>'Survive '+fmtTime(t)+' on Overdrive',600,m=>m.bestOverdrive||0,[1500,2700,4200,6000],'time',[900,1800,2700,3600]),
+  achDef('over','Legends','Overdrive','Survive 35:00 on Overdrive',1800,m=>m.bestOverdrive||0,2100,'time'),
+  ...achTiers('Legends','streak_',['21-Day Streak','45-Day Streak','90-Day Streak'],
+    t=>'Log in '+t+' days in a row',500,m=>m.streakDays||0,[21,45,90],null,[14,30,60]),
+  ...achTiers('Legends','evo_total_',['250 Evolutions','750 Evolutions'],
+    t=>'Evolve weapons '+t+' times total',1500,m=>m.evolutionsTotal||0,[250,750],null,[100,300]),
   // Extreme (11) — v22
-  achDef('surv_hour','Survival','90-Minute Void','Survive 90:00 in one run',100000,m=>m.bestTime||0,5400,'time'),
-  achDef('kills_75k','Kills','150 Thousand','150,000 kills in one run',100000,m=>m.bestKills||0,150000),
-  achDef('kills_2m_total','Kills','Ten-Million Reaper','10,000,000 kills total',150000,m=>m.totalKills||0,10000000),
-  achDef('boss_750','Bosses','2,000 Thrones','Defeat 2,000 bosses total',150000,m=>Math.max(m.bossesTotal||0,m.totalBosses||0),2000),
-  achDef('boss_run_20','Bosses','40-Boss Run','Defeat 40 bosses in one run',100000,m=>m.bestBossesRun||0,40),
-  achDef('boss_flawless_25','Bosses','Perfect Throne','Defeat 75 bosses without taking damage (lifetime)',200000,m=>m.noDamageBossCount||0,75),
-  achDef('sector_150','Sectors','Sector 150','Reach Sector 150',200000,m=>m.bestTier||0,150),
-  achDef('level_500','Mastery','Level Five Hundred','Reach level 500 in one run',200000,m=>m.bestLevel||0,500),
+  achDef('surv_hour','Survival','120-Minute Void','Survive 120:00 in one run',100000,m=>m.bestTime||0,7200,'time'),
+  achDef('kills_75k','Kills','250 Thousand','250,000 kills in one run',100000,m=>m.bestKills||0,250000),
+  achDef('kills_2m_total','Kills','25-Million Reaper','25,000,000 kills total',150000,m=>m.totalKills||0,25000000),
+  achDef('boss_750','Bosses','5,000 Thrones','Defeat 5,000 bosses total',150000,m=>Math.max(m.bossesTotal||0,m.totalBosses||0),5000),
+  achDef('boss_run_20','Bosses','60-Boss Run','Defeat 60 bosses in one run',100000,m=>m.bestBossesRun||0,60),
+  achDef('boss_flawless_25','Bosses','Perfect Throne','Defeat 150 bosses without taking damage (lifetime)',200000,m=>m.noDamageBossCount||0,150),
+  achDef('sector_150','Sectors','Sector 250','Reach Sector 250',200000,m=>m.bestTier||0,250),
+  achDef('level_500','Mastery','Level 750','Reach level 750 in one run',200000,m=>m.bestLevel||0,750),
   achDef('score_10m','Mastery','Ten-Million Score','Score 10,000,000 in one run',200000,m=>m.bestScore||0,10000000),
   achDef('costumes_150','Collection','Costume Vault','Own 168 costumes',150000,m=>Object.keys(m.costumesOwned||{}).filter(k=>m.costumesOwned[k]).length,168),
-  achDef('coins_1m','Wealth','Five-Million Empire','Hold 5,000,000 coins',150000,m=>m.coins||0,5000000),
+  achDef('coins_1m','Wealth','Ten-Million Empire','Hold 10,000,000 coins',150000,m=>m.coins||0,10000000),
 ];
 const ACH_CATEGORIES = [...new Set(ACHIEVEMENTS.map(a=>a.cat))];
 
@@ -446,12 +486,12 @@ function refreshIdentityUI() {
   if (el) el.textContent = 'Leaderboard: ' + identity().name;
 }
 const SHOP = [
-  { id: 'vit',   icon: '❤️', name: 'Void Heart',   desc: '+15 max HP every run',        max: 5, base: 250 },
-  { id: 'pow',   icon: '💥', name: 'Dark Power',   desc: '+8% damage every run',        max: 5, base: 300 },
-  { id: 'swift', icon: '👟', name: 'Phase Boots',  desc: '+4% move speed every run',    max: 5, base: 200 },
-  { id: 'greed', icon: '🪙', name: 'Greed Sigil',  desc: '+15% coin gains per rank (stacks with other bonuses)',        max: 5, base: 350 },
-  { id: 'mag',   icon: '🧲', name: 'Void Magnet',  desc: '+16 XP pickup radius per rank (base radius max 214; cards cap at 260)',        max: 4, base: 200 },
-  { id: 'arm',   icon: '🛡️', name: 'Aegis Plating',desc: '+1 armor (less damage taken)',max: 4, base: 400 },
+  { id: 'vit',   icon: 'perm:vit', color: '#ff6b81', name: 'Void Heart',   desc: '+15 max HP every run',        max: 5, base: 250 },
+  { id: 'pow',   icon: 'perm:pow', color: '#fb923c', name: 'Dark Power',   desc: '+8% damage every run',        max: 5, base: 300 },
+  { id: 'swift', icon: 'perm:swift', color: '#7dd3fc', name: 'Phase Boots',  desc: '+4% move speed every run',    max: 5, base: 200 },
+  { id: 'greed', icon: 'perm:greed', color: '#ffd166', name: 'Greed Sigil',  desc: '+15% coin gains per rank (stacks with other bonuses)',        max: 5, base: 350 },
+  { id: 'mag',   icon: 'perm:mag', color: '#22d3ee', name: 'Void Magnet',  desc: '+16 XP pickup radius per rank (base radius max 214; cards cap at 260)',        max: 4, base: 200 },
+  { id: 'arm',   icon: 'perm:arm', color: '#a78bfa', name: 'Aegis Plating',desc: '+1 armor (less damage taken)',max: 4, base: 400 },
 ];
 const shopLvl = id => meta.shop[id] || 0;
 const shopCost = def => Math.round(def.base * Math.pow(1.75, shopLvl(def.id)));
@@ -613,7 +653,7 @@ function claimLoginStreak() {
   return meta.streakBonus;
 }
 function addCoins(amount, source) {
-  amount = Math.round(amount || 0);
+  amount = Math.round((amount || 0) * ((typeof run !== 'undefined' && run && run.dailyMods && run.dailyMods.coinMul) || 1));
   if (!amount || !run) return 0;
   run.coins += amount;
   run.rewards = run.rewards || {};
@@ -1872,6 +1912,9 @@ async function startRun(daily) {
   if (ch === 'aurelion') { stats.dmg *= 1.9; stats.nova += 2; stats.orbit += 2; stats.armor += 6; stats.regen += 2.4; stats.speed *= 1.14; stats.magnet = 260; stats.maxHp = Math.round(stats.maxHp * 1.45); }
   if (ch === 'nyxar') { stats.dmg *= 2.0; stats.knockback = 1.6; stats.lightning += 2; stats.crit += 0.18; stats.speed *= 1.2; stats.magnet = 260; stats.maxHp = Math.round(stats.maxHp * 1.3); }
   if (ch === 'chronarch') { stats.dmg *= 1.6; stats.fireRate *= 1.35; stats.pierce += 3; stats.speed *= 1.22; stats.armor += 4; stats.magnet = 260; stats.maxHp = Math.round(stats.maxHp * 1.35); }
+  const dailyInfo = daily ? dailyRulesFor(todaySeed()) : null;
+  const dailyMods = { spawnIntervalMul:1, spawnCapMul:1, enemyHpMul:1, enemySpeedMul:1, coinMul:1, eliteMul:1, bossAt:90, bossGapMul:1 };
+  if (dailyInfo) for (const r of dailyInfo.rules) r.apply(stats, dailyMods);
   player = {
     x: WORLD_W / 2, y: WORLD_H / 2, vx: 0, vy: 0, r: 15, hp: stats.maxHp,
     angle: -Math.PI / 2, lean: 0, squash: 0, fireCd: 0.3, hurtCd: 0, level: 1, xp: 0, xpNeed: xpNeedFor(1),
@@ -1881,7 +1924,7 @@ async function startRun(daily) {
   dmgNums = []; zaps = []; rings = []; powerups = []; telegraphs = []; bubbles = []; spellPickups = []; poisonClouds = []; lanceFx = [];
   run = {
     t: 0, kills: 0, coins: 0, spawnCd: 0.6,
-    eliteAt: 22, eliteCount: 0, seed: seed, challenge: runChallenge, bossAt: 90, bossCount: 0, bossesBonked: 0, boss: null,
+    eliteAt: 22, eliteCount: 0, seed: seed, challenge: runChallenge, bossAt: dailyMods.bossAt, dailyInfo, dailyMods, bossCount: 0, bossesBonked: 0, boss: null,
     tier: 1, daily: !!daily, revived: false, finalized: false, endTimer: -1,
     upgradesTaken: {}, endlessTaken: {}, hintShown: true,
     resonance: 0, resonanceIdle: 0, burstT: 0, resCooldown: 0, slowT: 0, mutator:null, mutatorT:0, rainCd:2, goblin:null, shrine:null, evolved:{}, character: meta.character||'vessel', overdrive: !!meta.overdrive,
@@ -1905,13 +1948,13 @@ async function startRun(daily) {
   $('hud').classList.remove('hidden');
   $('hint').classList.remove('hidden');
   $('boss-bar').classList.add('hidden');
-  $('objective').textContent = daily ? '🏁 DAILY SPEED RACE — kill Agent Raka fastest'
+  $('objective').textContent = daily ? '🏁 DAILY — ' + dailyInfo.label + ' — kill Agent Raka fastest'
     : run.challenge !== null && run.challenge !== undefined ? '⚔ CHALLENGE SEED ' + run.seed + ' — beat your friend!'
-    : 'BONK THE VOID — v26';
+    : 'BONK THE VOID — v29';
   state = 'playing';
   CG.gameplayStart();
-  toast(daily ? '🏁 DAILY SPEED RACE' : 'BONK THE VOID', '#ffd166');
-  if (daily) subtoast('UTC day ' + todaySeed() + ' — same seed for everyone, resets 00:00 UTC');
+  toast(daily ? '🏁 ' + dailyInfo.label : 'BONK THE VOID', daily ? dailyInfo.rules[0].color : '#ffd166');
+  if (daily) subtoast(dailyInfo.desc + ' • UTC ' + todaySeed() + ', resets 00:00 UTC');
   updateHud(true);
 }
 
@@ -2004,8 +2047,8 @@ function spawnEnemy(type, x, y, opts) {
       Math.min(2.0, Math.max(0.2, opts.hpMul || 1)) : hpScale;
   const e = {
     id: enemyId++, type, x, y, vx: 0, vy: 0, r: opts.r || d.r,
-    hp: d.hp * bigScale * (type==='boss'||type==='elite'?1:(opts.hpMul||1)), maxHp: d.hp * bigScale * (type==='boss'||type==='elite'?1:(opts.hpMul||1)), kind: opts.kind || null, bossTitle: opts.title || null,
-    speed: Math.min(d.speedCap || 660, d.speed * 1.34 * (opts.speedMul || 1) * (opts.fixedSpeed ? 1 : rr(0.9, 1.12)) * (1 + Math.min(2.1, run.t / 390)) * (hasMutator('surge') ? 1.3 : 1)),
+    hp: d.hp * bigScale * (type==='boss'||type==='elite'?1:(opts.hpMul||1)) * (type==='boss'?1:((run.dailyMods && run.dailyMods.enemyHpMul) || 1)), maxHp: d.hp * bigScale * (type==='boss'||type==='elite'?1:(opts.hpMul||1)) * (type==='boss'?1:((run.dailyMods && run.dailyMods.enemyHpMul) || 1)), kind: opts.kind || null, bossTitle: opts.title || null,
+    speed: Math.min(d.speedCap || 660, d.speed * 1.34 * (opts.speedMul || 1) * (opts.fixedSpeed ? 1 : rr(0.9, 1.12)) * (1 + Math.min(2.1, run.t / 390)) * (hasMutator('surge') ? 1.3 : 1) * ((run.dailyMods && run.dailyMods.enemySpeedMul) || 1)),
     dmg: Math.min(opts.dmgCap || 1e9, Math.round(d.dmg * (type === 'boss' ? (1 + Math.min(1.6, run.t / 600)) : (1 + Math.min(4.6, run.t / 330))) * (run.overdrive ? 1.45 : 1) * (opts.dmgMul || 1))),
     xp: Math.round(d.xp * (1 + (run.tier - 1) * 0.05)), // bigger/dangerous + later sectors drop much more XP
     color: opts.color || d.color,
@@ -2074,6 +2117,7 @@ function pickType() {
     const fadeOut = sector > fadeAt - 2 ? Math.max(0.12, (fadeAt - sector + 1) / 3) : 1;
     let w = base * rampIn * fadeOut;
     if (roster.includes(type)) w += 34;          // sector signature types dominate
+    if (run.dailyInfo && run.dailyInfo.favored.includes(type)) w *= 3.2; // today's enemy mix
     if (lap >= 1 && ['reaver','raider','hexer','mirage','pikeman','dreadnought','stinger','weaver'].includes(type)) w *= 1.5;
     if (w > 0.2) pool.push([type, w]);
   }
@@ -2117,10 +2161,10 @@ function director(dt) {
   }
   run.spawnCd -= dt;
   const bossActive = run.boss && !run.boss.dead;
-  const interval = Math.max(0.26, 1.15 - run.t * 0.0016 - run.tier * 0.035);
+  const interval = Math.max(0.14, (1.15 - run.t * 0.0016 - run.tier * 0.035) * ((run.dailyMods && run.dailyMods.spawnIntervalMul) || 1));
   // Crowd size grows with sector/lap: dense horde is the soul, anti-overlap
   // separation keeps silhouettes readable. 135 early -> ~205 deep/late.
-  const crowdCap = Math.min(205, 128 + run.tier * 7);
+  const crowdCap = Math.min(240, Math.round((128 + run.tier * 7) * ((run.dailyMods && run.dailyMods.spawnCapMul) || 1)));
   // Sealed boss arena: the horde is kept OUT — no director spawns during
   // the duel (boss-summoned adds are the only company allowed in).
   if (run.spawnCd <= 0 && enemies.length < crowdCap && !run.arena) {
@@ -2138,7 +2182,7 @@ function director(dt) {
     }
   }
   if (run.t >= run.eliteAt && !run.arena) {
-    run.eliteAt = Math.max(run.eliteAt + 75, run.t + 75); // no catch-up burst
+    const eg = 75 / ((run.dailyMods && run.dailyMods.eliteMul) || 1); run.eliteAt = Math.max(run.eliteAt + eg, run.t + eg); // no catch-up burst
     run.eliteCount++;
     const p = spawnPos();
     const name = ELITE_NAMES[(run.eliteCount - 1) % ELITE_NAMES.length];
@@ -2154,7 +2198,7 @@ function director(dt) {
     toast('⚠ SOMETHING HUGE APPROACHES ⚠', '#ff2d40'); AudioSys.horn(); shake = Math.max(shake, 8);
   }
   if (run.t >= run.bossAt && !bossActive) {
-    run.bossAt = Math.max(run.bossAt + BOSS_EVERY, run.t + 75); // recovery gap, no burst
+    run.bossAt = Math.max(run.bossAt + BOSS_EVERY * ((run.dailyMods && run.dailyMods.bossGapMul) || 1), run.t + 75 * ((run.dailyMods && run.dailyMods.bossGapMul) || 1)); // recovery gap, no burst
     run.bossCount++;
     const def = BOSSES[(run.bossCount - 1) % BOSSES.length];
     const lap = Math.floor((run.bossCount - 1) / BOSSES.length);
@@ -5305,6 +5349,13 @@ const ICON_MOTIFS = {
   thundercathedral:m=>{m.L(5,14,5,6);m.L(11,14,11,6);m.L(5,6,8,2);m.L(11,6,8,2);m.L(9,6,7,10,'W');m.L(7,10,9,10,'W');m.L(9,10,6,14,'D');},
   gemtempest:m=>{m.D(8,8,5);m.D(8,8,2,'W');m.L(2,3,5,3,'D');m.L(11,13,14,13,'D');m.P(13,3,'W');},
   dawnward:m=>{m.R(4,3,8,3);m.R(3,6,10,4);m.L(3,10,8,14);m.L(13,10,8,14);m.C(8,7,2,'W',true);m.L(8,1,8,3,'D');},
+  // permanent shop upgrades (v29): own detailed pixel art, same style
+  'perm:vit':m=>{m.C(5,5,3,'A',true);m.C(11,5,3,'A',true);m.D(8,10,5);m.R(4,4,2,2,'W');m.L(8,7,8,12,'D');m.P(6,9,'W');m.P(10,9,'W');},
+  'perm:pow':m=>{m.D(8,8,6);m.D(8,8,3,'D');m.C(8,8,1,'W',true);m.L(8,0,8,3,'W');m.L(0,8,3,8,'W');m.L(13,8,15,8,'W');m.L(8,13,8,15,'W');m.P(3,3,'D');m.P(13,13,'D');},
+  'perm:swift':m=>{m.R(3,3,4,7);m.R(3,9,10,3);m.R(11,10,3,2,'D');m.R(4,4,2,2,'W');m.L(1,13,6,13,'D');m.L(8,14,13,14,'W');m.P(14,6,'W');},
+  'perm:greed':m=>{m.C(8,8,6,'A',true);m.C(8,8,4,'D');m.R(7,5,2,6,'W');m.P(6,6,'W');m.P(10,10,'W');m.P(3,3,'D');m.P(13,4,'D');},
+  'perm:mag':m=>{m.R(3,1,4,9);m.R(9,1,4,9);m.R(3,9,10,4);m.R(3,1,4,3,'W');m.R(9,1,4,3,'W');m.R(7,10,2,2,'D');m.P(1,14,'D');m.P(14,14,'D');m.P(8,15,'W');},
+  'perm:arm':m=>{m.R(4,1,8,3);m.R(3,4,10,6);m.L(3,10,8,15);m.L(13,10,8,15);m.R(7,3,2,8,'W');m.D(8,7,2,'D');m.P(5,5,'W');m.P(11,5,'W');},
   staticheart:m=>{m.C(5,6,3,'A',true);m.C(11,6,3,'A',true);m.D(8,10,5);m.L(9,6,7,10,'W');m.L(7,10,9,10,'W');m.L(9,10,7,13,'D');},
 };
 const ICON_MAPS = {};
@@ -6599,7 +6650,8 @@ function refreshMenuMeta() { renderCharacters(); renderProfile(); renderQuests()
     if (db) {
       const today = todaySeed();
       const best = meta.dailyRace && meta.dailyRace.date === today ? meta.dailyRace.best : null;
-      db.innerHTML = '🏁 DAILY SPEED RACE<br><small>UTC ' + today + ' • resets 00:00 UTC • same seed for everyone • kill Agent Raka fastest' +
+      const di = dailyRulesFor(today);
+      db.innerHTML = '🏁 DAILY SPEED RACE — ' + di.label + '<br><small>' + di.desc + '<br>UTC ' + today + ' • resets 00:00 UTC • kill Agent Raka fastest' +
         (best ? ' • your best ' + fmtTime(best) : '') + '</small>';
     } }
   $('menu-meta').innerHTML =
@@ -6628,7 +6680,7 @@ function menuLbRowsHtml(rows, emptyMsg) {
     (isMyRow(e, idn) ? ' me' : '') + '">' +
     '<span class="rk">' + (medals[i] || String(i + 1).padStart(2, '0')) + '</span>' +
     '<span class="nm">' + escapeHtml(e.name) + (e.daily || e.dailySeed ? ' 📅' : '') + '</span>' +
-    '<span class="tm">' + fmtTime(e.time) + (e.heroName ? ' • ' + escapeHtml(e.heroName) : '') + '</span>' +
+    '<span class="tm">' + fmtTime(e.time) + ' • ' + escapeHtml(displayHeroName(e)) + '</span>' +
     '<span class="sc">' + e.score.toLocaleString() + '</span></div>'
   ).join('');
 }
@@ -6910,6 +6962,7 @@ function checkEvolutions() {
   }
 }
 function evaluateAchievements() {
+  if (!meta.achHardV29) { meta.achHardV29 = true; for (const a of ACHIEVEMENTS) if (meta.achievements[a.id] && !a.test(meta)) delete meta.achievements[a.id]; }
   if (!meta.achHardV25) { meta.achHardV25 = true; for (const a of ACHIEVEMENTS) if (meta.achievements[a.id] && !a.test(meta)) delete meta.achievements[a.id]; }
   const fresh=[];
   meta.achRewarded = meta.achRewarded || {};
@@ -7293,7 +7346,7 @@ function renderShop() {
     const item = document.createElement('div');
     item.className = 'shop-item';
     const pips = '●'.repeat(lvl) + '○'.repeat(def.max - lvl);
-    item.innerHTML = '<div class="si-icon">' + def.icon + '</div>' +
+    item.innerHTML = '<div class="si-icon"><img class="px-icon shop-px" alt="" src="' + pixelIconUrl(def.icon, def.color) + '"></div>' +
       '<div class="si-name">' + def.name + '</div>' +
       '<div class="si-desc">' + def.desc + '</div>' +
       '<div class="si-pips">' + pips + '</div>';
@@ -7500,7 +7553,7 @@ function renderLeaderboard() {
       renderLbTable(data.daily, 'No global daily scores yet this UTC day (' + todaySeed() + ').<br>Finish a run and claim #1.');
     } else if (lbTab === 'hero') {
       const hero = filter ? filter.value : 'vessel';
-      const rows = data.all.filter(e => e.hero === hero);
+      const rows = data.all.filter(e => legacyHeroId(e) === hero);
       renderLbTable(rows, 'No global ' + heroOf(hero).name + ' scores yet.<br>Finish a run with this hero and claim #1.');
     } else {
       let ownRow = null;
@@ -7538,7 +7591,7 @@ function renderLbTable(rows, emptyMsg, ownRow) {
       '<td>' + fmtTime(e.time) + '</td>' +
       '<td>' + e.kills + '</td>' +
       '<td>' + e.level + '</td>' +
-      '<td>' + escapeHtml(e.heroName || (e.hero ? heroOf(e.hero).name : '—')) + '</td>' +
+      '<td>' + escapeHtml(displayHeroName(e)) + '</td>' +
       '<td>' + dateStr + '</td></tr>';
   };
   let html = '<table><thead><tr><th>#</th><th>PLAYER</th><th>SCORE</th><th>TIME</th>' +
