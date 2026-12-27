@@ -655,7 +655,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 .shop-item.power-highlight{border-color:#ffd166;box-shadow:6px 6px 0 #000,0 0 18px rgba(255,209,102,.55);background:#2a2148}
 .si-new{display:inline-block;background:#ffd166;color:#1d1740;font-size:10px;font-weight:900;padding:2px 6px;vertical-align:middle;letter-spacing:1px}
 
-/* prominent daily race + expedition */
+/* prominent daily race */
 .daily-btn{font-size:19px;padding:16px 20px;border-color:#ffd166;color:#fff7d6;background:#3a2a08;
   box-shadow:0 0 22px rgba(255,209,102,.65),4px 4px 0 #000}
 .daily-btn small{font-size:11px;color:#ffe9a8}
@@ -710,6 +710,4 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 .draft-btn:hover{background:#2a1f5c}.draft-btn:disabled{opacity:.35;cursor:default}
 .draft-btn.armed{background:#5c1f2a;color:#ffd166;border-color:#ff6b81}
 
-.expedition-btn{display:flex;flex-direction:column;align-items:center;justify-content:center;text-decoration:none;border-color:#2dd4bf;color:#d9fff7;background:#07332e;box-shadow:0 0 22px rgba(45,212,191,.45),4px 4px 0 #000}
-.expedition-btn small{font-size:11px;color:#99f6e4}
 #wrap{background:radial-gradient(circle at 50% 42%,#171331 0,#0d0a1a 55%,#070512 100%)}

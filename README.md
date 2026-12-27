@@ -377,6 +377,10 @@ Unique 16x16 small-pixel icons for every spell/power-up/upgrade (cards, home, sh
 ## v26 card draft (27 Dec 2026)
 
 Structured 3-slot level-up draft across offense/spell/endless/utility/survival axes at every stage, anti-repeat offer memory, guaranteed ascension/synergy slot in every draft, 12 fusion paths so a fully maxed build still drafts from 31+ distinct evolving cards. Heal/coins filler never offered. Assets `?v=17`.
-## v27 + Expedition
+## v27 (27 Dec 2026)
 
-Combo display removed; ascension cards/home/HUD no longer use the old label; bosses have no spawn shield so the HP bar moves from the first hit; ground tiles fill the whole view including past the world border. Separate open-space version: [EXPEDITION](https://luckynyt95.github.io/bonk-the-void/expedition/) — travel sector to sector through dangerous space, defeat each boss to unlock the next. Assets `?v=18`.
+Combo display removed; ascension cards/home/HUD no longer use the old label; bosses have no spawn shield so the HP bar moves from the first hit; ground tiles fill the whole view including past the world border. Assets `?v=18`.
+
+## v28 (27 Dec 2026)
+
+Arena only. Assets `?v=19`.
