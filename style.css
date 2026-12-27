@@ -925,3 +925,21 @@ button,.big-btn{font-size:13px}.big-btn.primary,.play-row #btn-play{font-size:17
 /* v45 logo: pixel letters only in headline, clean font everywhere else */
 .logo-svg{width:min(430px,92vw);height:auto;display:block;filter:drop-shadow(0 0 14px rgba(124,58,237,.55)) drop-shadow(3px 3px 0 #000)}
 @media(max-width:700px){.logo-svg{width:min(340px,94vw)}}
+
+/* v46: current player's own leaderboard row highlighted golden (each device highlights its own identity) */
+.menu-lb-row.me{background:linear-gradient(90deg,#4a3405,#2b1f04 58%,#3a2a05)!important;border:2px solid #ffd166!important;border-left:6px solid #ffd166!important;box-shadow:0 0 0 1px #b45309,0 0 16px rgba(255,209,102,.55),inset 0 0 18px rgba(255,209,102,.16)!important}
+.menu-lb-row.me .nm,.menu-lb-row.me .sc{color:#ffd166!important}
+.menu-lb-row.me .tm{color:#f5deb3!important}
+.menu-lb-row.me .rk{background:#3a2a05!important;border-color:#ffd166!important;color:#ffd166!important}
+.menu-lb-row.me .nm em{background:#ffd166!important;color:#241a04!important;font-weight:700}
+#lb-table-wrap tr.me td{background:linear-gradient(90deg,#4a3405,#2b1f04)!important;color:#ffe9a8!important;border-top:2px solid #ffd166;border-bottom:2px solid #ffd166}
+#lb-table-wrap tr.me td:first-child{border-left:6px solid #ffd166}
+#lb-table-wrap tr.me td:last-child{border-right:2px solid #ffd166}
+#lb-table-wrap tr.me td.lb-score{color:#ffd166!important;font-weight:700!important}
+#lb-table-wrap tr.me .lb-you{background:#ffd166;color:#241a04;padding:1px 5px;font-weight:700;letter-spacing:.5px}
+#lb-table-wrap tfoot tr.pinned td{background:linear-gradient(90deg,#4a3405,#2b1f04)!important;color:#ffe9a8!important;border-top:2px solid #ffd166;box-shadow:0 -4px 16px rgba(255,209,102,.45)}
+
+/* v46 logo: hero + void portal + bonk impact, no tagline */
+.logo-svg{width:min(500px,94vw)}
+.logo-tag{display:none!important}
+@media(max-width:700px){.logo-svg{width:min(390px,96vw)}}
