@@ -764,3 +764,12 @@ button{font-size:20px}.daily-btn{font-size:26px}.daily-btn small{font-size:19px;
 .card{font-size:20px}h1{font-size:56px}h2{font-size:36px}
 .daily-btn{font-size:23px!important;padding:10px 14px!important;line-height:1.05}
 .daily-btn small{font-size:17px!important;line-height:1.1}
+
+.lb-podiums{display:grid;grid-template-columns:1fr 1.15fr 1fr;gap:10px;margin:8px 0 14px;align-items:end}
+.lb-podium{background:#17122b;border:3px solid #45455c;padding:12px 8px;text-align:center;box-shadow:4px 4px 0 #000;font-family:'VT323',monospace}
+.lb-podium.p1{order:2;border-color:#ffd166;background:#2a2008;padding-top:20px}.lb-podium.p2{order:1;border-color:#cbd5e1}.lb-podium.p3{order:3;border-color:#f0b27a}
+.lb-medal{font-size:34px}.lb-pname{font-size:24px;color:#fff;overflow:hidden;text-overflow:ellipsis}.lb-pscore{font-size:30px;color:#7ef0d4}.p1 .lb-pscore{color:#ffd166}.lb-pmeta{font-size:17px;color:#b9b3d9}
+#lb-table-wrap td,#lb-table-wrap th{font-family:'VT323',monospace}#lb-table-wrap td{font-size:19px;padding:5px 9px}#lb-table-wrap th{font-size:16px}
+#lb-table-wrap tbody tr:hover td{background:#1d1740}
+.menu-lb-row .tm{line-height:1.25}
+@media(max-width:700px){.lb-podiums{grid-template-columns:1fr}.lb-podium.p1{order:1}.lb-podium.p2{order:2}.lb-podium.p3{order:3}}
