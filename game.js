@@ -9,7 +9,7 @@ const VIEW_SCALE = 0.47;                   // v15: zoom in just a little from v1
 const TIER_TIME = 120;                     // tier up every 2:00
 const BOSS_EVERY = 120;                    // named boss every 2:00 (first at 1:30)
 const DASH_TIME = 0.35;                    // fixed-direction dash burst; cooldown is 2s
-const BUILD_STAMP = 'v51-manuscript-headings-light-cooldown-2026-12-27';
+const BUILD_STAMP = 'v49-pixel-hud-icons-2026-12-27';
 const $ = id => document.getElementById(id);
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const finiteOr = (v, fallback) => Number.isFinite(Number(v)) ? Number(v) : fallback;
@@ -2004,9 +2004,9 @@ async function startRun(daily) {
   $('hud').classList.remove('hidden');
   $('hint').classList.remove('hidden');
   $('boss-bar').classList.add('hidden');
-  $('objective').textContent = manuscriptCase(daily ? dailyTrialHudText()
-    : run.challenge !== null && run.challenge !== undefined ? 'Challenge seed ' + run.seed + ' — beat your friend!'
-    : 'Bonk the Void');
+  $('objective').textContent = daily ? dailyTrialHudText()
+    : run.challenge !== null && run.challenge !== undefined ? '⚔ CHALLENGE SEED ' + run.seed + ' — beat your friend!'
+    : 'BONK THE VOID';
     state = 'playing';
   CG.gameplayStart();
   toast(daily ? 'DAILY — MOST KILLS IN 5:00' : run.overdrive ? '⚡ OVERDRIVE — +50% SCORE' : 'BONK THE VOID', '#ffd166');
@@ -2016,38 +2016,9 @@ async function startRun(daily) {
 
 const OVERLAYS = ['menu', 'howto', 'shop', 'costumes', 'levelup', 'pause', 'end', 'leaderboard', 'achievements', 'spells'];
 function showOnly(id) { OVERLAYS.forEach(o => $(o).classList.toggle('hidden', o !== id)); }
-// Manuscript (blackletter) headings read best in title case, not ALL CAPS.
-function manuscriptCase(s) {
-  return String(s || '').toLowerCase().replace(/(^|[^a-z0-9'])([a-z])/g,
-    (m, pre, ch) => pre + ch.toUpperCase()).replace(/\bLv\b/g, 'Lv');
-}
-// Popups always show the game's pixel icons, never emoji glyphs.
-const TOAST_PIXEL_ICONS = { '🔨':'bonk', '🔥':'spell:fireball', '❄':'spell:frostnova',
-  '⚡':'lightning', '✨':'spell:missiles', '☠':'spell:poison', '✝':'spell:holylance',
-  '☄':'meteor', '🗡':'spell:shadow', '✳':'spell:radial', '🌀':'spell:spiralnova',
-  '✚':'spell:crossfire', '◎':'spell:bullethalo', '🎯':'up:crit', '⛩':'sigil',
-  '🪙':'perm:greed', '▣':'chest', '♥':'heart', '◆':'sigil', '⚠':'up:dmg',
-  '⚔':'doubledmg', '♛':'voidcrown', '☾':'spell:shadow', '⬢':'up:armor',
-  '✦':'solaranthem', '♆':'blackhole', '❧':'chronobloom', '◐':'requiem',
-  '◈':'spell:shadow', '∿':'spell:poison', '✧':'holynova', '◉':'blackhole',
-  'ϟ':'thundercathedral', '◷':'timestop' };
-function pixelIconImg(key, color, cls) {
-  try { return '<img class="' + (cls || 'toast-px') + '" alt="" src="' +
-    pixelIconUrl(key, color || '#ffd166') + '">'; } catch (e) { return ''; }
-}
 function toast(msg, color) {
   const el = $('toast');
-  let text = String(msg || ''), iconKey = null;
-  const lead = text.match(/^\s*([^A-Za-z0-9+\s]+)\s*/);
-  if (lead) {
-    const sym = lead[1].replace(/\uFE0F/g, '');
-    for (const k of Object.keys(TOAST_PIXEL_ICONS))
-      if (sym.includes(k)) { iconKey = TOAST_PIXEL_ICONS[k]; break; }
-    if (iconKey || /^[^A-Za-z0-9]+$/.test(sym)) text = text.slice(lead[0].length);
-  }
-  text = text.replace(/\s*[^A-Za-z0-9+.!?%()\s]+\s*$/, '');
-  el.innerHTML = (iconKey ? pixelIconImg(iconKey, color) : '') +
-    '<span>' + escapeHtml(manuscriptCase(text)) + '</span>';
+  el.textContent = msg;
   el.style.color = color || '#ff6b81';
   el.classList.remove('hidden');
   el.style.animation = 'none'; void el.offsetWidth; el.style.animation = '';
@@ -2056,8 +2027,7 @@ function toast(msg, color) {
 }
 function subtoast(msg) {
   const el = $('subtoast');
-  el.textContent = manuscriptCase(String(msg || '')
-    .replace(/[\u{1F000}-\u{1FAFF}\u2600-\u27BF\uFE0F]/gu, '').trim());
+  el.textContent = msg;
   el.classList.remove('hidden');
   clearTimeout(subtoastTimer);
   subtoastTimer = setTimeout(() => el.classList.add('hidden'), 2400);
@@ -2325,10 +2295,8 @@ function director(dt) {
     subtoast(def.title + ' — ' + ({beam:'dodge the sweeping beam',charger:'bait the royal charge',spiral:'thread the spiral',slam:'leave every red circle',mirror:'destroy the mirrors',summoner:'close the portals by killing adds',gravity:'fight the pull, avoid thorn lines',eclipse:'stay in the light',blink:'it teleports — watch the afterimage',zigzag:'it never moves straight',orbit:'it strafes in circles',phase:'it phases through your fire',frost:'thread the frost fans',voidmaw:'escape the pull, leave the slam',stormking:'keep moving through lightning rain',chrono:'dodge the time-cross beams'}[def.kind] || 'survive'));
     run.boss.bossNum = run.bossCount; run.bossPhase = 1; run.bossDamageTaken = 0; bossSay('spawn');
     $('boss-bar').classList.remove('hidden');
-    $('boss-name').innerHTML = pixelIconImg('sigil', def.color, 'boss-px') +
-      '<span>' + escapeHtml(manuscriptCase(run.boss.name)) + '</span>' +
-      pixelIconImg('sigil', def.color, 'boss-px');
-    $('objective').textContent = manuscriptCase(def.name);
+    $('boss-name').textContent = def.icon + ' ' + run.boss.name + ' ' + def.icon;
+    $('objective').textContent = def.name;
     toast(def.icon + ' ' + def.name + ' ' + def.icon, '#ff6b81');
     AudioSys.boss();
     shake = Math.max(shake, 11);
@@ -3436,7 +3404,7 @@ function killEnemy(e) {
   if (e.type === 'boss') {
     run.bossesBonked++; draftToolsInit(); run.rerolls++; run.banishes++; subtoast('+1 REROLL · +1 BANISH'); meta.bossesTotal=(meta.bossesTotal||0)+1; if ((run.bossDamageTaken || 0) <= 0) { meta.noDamageBoss = true; meta.noDamageBossCount=(meta.noDamageBossCount||0)+1; subtoast('FLAWLESS BOSS '+meta.noDamageBossCount+'/25 — LEGENDARY ARMOR'); } evaluateLegendary(); if(!meta.unlocked.aegis){meta.unlocked.aegis=true; subtoast('AEGIS UNLOCKED');} saveMeta();
     $('boss-bar').classList.add('hidden');
-    $('objective').textContent = manuscriptCase(run.dailyTrial ? dailyTrialHudText() : 'Bonk the Void');
+    $('objective').textContent = run.dailyTrial ? dailyTrialHudText() : 'BONK THE VOID';
     toast(e.name + ' DOWN', '#ff6b81');
     say({ x: e.x, y: e.y, r: e.r }, BOSS_LINES.death[Math.floor(rand() * BOSS_LINES.death.length)], 3);
     
@@ -6083,11 +6051,11 @@ function drawSpellHud() {
   const ids = Object.keys(run.spells);
   const x0 = 16, y0 = H - 76, sz = 52;
   ctx.save();
-  ctx.font = '400 21px BonkManuscript, serif'; ctx.textAlign = 'left'; ctx.fillStyle = 'rgba(243,239,255,0.92)';
-  ctx.fillText(ids.length ? 'Spells' : 'Spells — find a spell orb', x0, y0 - 8);
+  ctx.font = '800 16px system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.fillStyle = 'rgba(243,239,255,0.85)';
+  ctx.fillText(ids.length ? 'SPELLS' : 'SPELLS — find a spell orb', x0, y0 - 8);
   for (let i = 0; i < MAX_SPELLS; i++) {
     const x = x0 + i * (sz + 8), id = ids[i];
-    ctx.fillStyle = id ? 'rgba(13,10,30,0.82)' : 'rgba(46,40,84,0.55)';
+    ctx.fillStyle = 'rgba(13,10,30,0.82)';
     ctx.fillRect(x, y0, sz, sz);
     if (!id) { ctx.strokeStyle = 'rgba(167,139,250,0.35)'; ctx.lineWidth = 2;
       ctx.strokeRect(x, y0, sz, sz); continue; }
@@ -6100,24 +6068,14 @@ function drawSpellHud() {
     const ispr = cachedSprite('icon:spell:' + id, ICON_MAPS['spell:' + id] || ICON_MAPS.chest,
       { K: '#14101f', A: def.color, W: '#ffffff', D: '#ffd166' }, false);
     ctx.imageSmoothingEnabled = false; ctx.drawImage(ispr, x + 7, y0 + 4, sz - 14, sz - 14);
-    if (frac > 0.02) { // light veil only — centre icon stays bright, never dark
-      ctx.fillStyle = 'rgba(255,243,196,0.20)';
+    if (frac > 0.02) { ctx.fillStyle = 'rgba(3,2,12,0.68)';
       ctx.fillRect(x, y0, sz, sz * frac);
-      ctx.fillStyle = 'rgba(255,209,102,0.95)';
-      ctx.fillRect(x, y0 + sz * frac - 2, sz, 3);
-      ctx.font = '800 15px system-ui, sans-serif'; ctx.textAlign = 'center';
-      ctx.fillStyle = 'rgba(10,6,24,0.88)';
-      ctx.fillRect(x + sz - 27, y0 + 2, 25, 18);
-      ctx.strokeStyle = 'rgba(255,209,102,0.9)'; ctx.lineWidth = 1;
-      ctx.strokeRect(x + sz - 26.5, y0 + 2.5, 24, 17);
-      ctx.fillStyle = '#ffffff';
-      ctx.fillText(sp.cd.toFixed(1), x + sz - 14, y0 + 16); }
-    // level pips: bright filled, pale (not dark) empty squares
+      ctx.font = '800 20px system-ui, sans-serif'; ctx.fillStyle = '#ffffff';
+      ctx.fillText(sp.cd.toFixed(1), x + sz / 2, y0 + 30); }
+    // level pips
     for (let k = 0; k < 5; k++) {
-      ctx.fillStyle = k < sp.lvl ? (sp.lvl >= 5 ? '#ffd166' : def.color) : 'rgba(226,232,255,0.55)';
+      ctx.fillStyle = k < sp.lvl ? (sp.lvl >= 5 ? '#ffd166' : def.color) : 'rgba(255,255,255,0.22)';
       ctx.fillRect(x + 6 + k * 9, y0 + sz - 9, 6, 6);
-      ctx.strokeStyle = 'rgba(10,6,24,0.85)'; ctx.lineWidth = 1;
-      ctx.strokeRect(x + 6.5 + k * 9, y0 + sz - 8.5, 5, 5);
     }
   }
   ctx.restore();
@@ -6337,20 +6295,20 @@ function drawEnemy(e) {
   }
   if (e.name) {
     const isBoss = e.type === 'boss';
-    ctx.font = '400 ' + (isBoss ? 54 : 21) + 'px BonkManuscript, serif';
+    ctx.font = '800 ' + (isBoss ? 46 : 16) + 'px monospace';
     ctx.textAlign = 'center';
     const ny = e.y - e.r - (isBoss ? 104 : 34);
     if (isBoss) { // dark name plate so it reads over any horde/background
-      const tw = ctx.measureText(manuscriptCase(e.name)).width;
+      const tw = ctx.measureText(e.name).width;
       ctx.fillStyle = 'rgba(8,5,18,0.82)';
       ctx.fillRect(px(e.x - tw / 2 - 18), px(ny - 42), px(tw + 36), 56);
       ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 3;
       ctx.strokeRect(px(e.x - tw / 2 - 18), px(ny - 42), px(tw + 36), 56);
     }
     ctx.lineWidth = isBoss ? 7 : 3; ctx.strokeStyle = '#0a0a12';
-    ctx.strokeText(manuscriptCase(e.name), px(e.x), px(ny));
+    ctx.strokeText(e.name, px(e.x), px(ny));
     ctx.fillStyle = isBoss ? '#ffd166' : '#f3efff';
-    ctx.fillText(manuscriptCase(e.name), px(e.x), px(ny));
+    ctx.fillText(e.name, px(e.x), px(ny));
   }
   const bar = (y, frac, col, h) => {
     const w = e.r * 2;
@@ -6671,14 +6629,14 @@ function updateHud(force) {
   hudNextAt = run.t + 0.12;
   const hpFrac = clamp(player.hp / stats.maxHp, 0, 1);
   const hpW = Math.round(hpFrac * 200) / 2; if (hudCache.hpW !== hpW) { hudCache.hpW = hpW; $('hp-fill').style.width = hpW + '%'; }
-  hudSet('hp-text','textContent', Math.ceil(player.hp) + ' / ' + stats.maxHp + '   •   Lv ' + player.level);
+  hudSet('hp-text','textContent', Math.ceil(player.hp) + ' / ' + stats.maxHp + '   •   LV ' + player.level);
   { const w = Math.round(clamp(player.xp / player.xpNeed * 100, 0, 100)); if (hudCache.xpW !== w) { hudCache.xpW = w; $('xp-fill').style.width = w + '%'; } }
   { const w = Math.round(clamp(run.resonance, 0, 100)); if (hudCache.resW !== w) { hudCache.resW = w; $('res-fill').style.width = w + '%'; } }
   $('res-bar').classList.toggle('bursting', run.burstT > 0);
   $('res-text').textContent = run.burstT > 0
-    ? 'Resonance Wave ' + run.burstT.toFixed(1) + 's'
-    : run.resCooldown > 0 ? 'Resonance ' + Math.ceil(run.resCooldown + 6) + 's / 30s'
-    : 'Resonance ' + Math.floor(run.resonance) + '%';
+    ? 'RESONANCE WAVE ' + run.burstT.toFixed(1) + 's'
+    : run.resCooldown > 0 ? 'RESONANCE ' + Math.ceil(run.resCooldown + 6) + 's / 30s'
+    : 'RESONANCE ' + Math.floor(run.resonance) + '%';
   if (run.resCooldown > 0) $('res-fill').style.width = ((24 - run.resCooldown) / 30 * 100) + '%';
   const timers = [];
   if (run.haloT > 0) timers.push('HALO ' + run.haloT.toFixed(0));
@@ -6699,7 +6657,7 @@ function updateHud(force) {
   if (run.ghostT > 0) timers.push('GHOST ' + run.ghostT.toFixed(1));
   if (run.crownT > 0) timers.push('♛ CROWN ' + run.crownT.toFixed(0));
   if (run.requiemT > 0) timers.push('REQUIEM ' + run.requiemT.toFixed(0));
-  if (run.phoenix) timers.push('Phoenix Ready');
+  if (run.phoenix) timers.push('♨ PHOENIX READY');
   if (run.anthemT > 0) timers.push('☀ ANTHEM ' + run.anthemT.toFixed(0));
   if (run.cathedralT > 0) timers.push('ϟ CATHEDRAL ' + run.cathedralT.toFixed(0));
   if (run.gemT > 0) timers.push('◆ GEM ×3 ' + run.gemT.toFixed(0));
@@ -6712,20 +6670,20 @@ function updateHud(force) {
     const ab = $('ability-line');
     if (ab) ab.textContent = player.abilityCd > 0
       ? 'E — ' + hero.power + ' ' + Math.ceil(player.abilityCd) + 's'
-      : 'E — ' + manuscriptCase(hero.power) + ' Ready';
+      : 'E — ' + hero.power + ' READY';
     if (ab) ab.classList.toggle('ready', player.abilityCd <= 0);
     const db = $('dash-line');
-    if (db) db.textContent = player.dashT > 0 ? 'Dash!' : player.dashCd > 0 ? 'Dash ' + player.dashCd.toFixed(1) + 's' : 'Space — Dash Ready';
+    if (db) db.textContent = player.dashT > 0 ? 'DASH!' : player.dashCd > 0 ? 'Dash ' + player.dashCd.toFixed(1) + 's' : 'Space — Dash READY';
   }
   hudSet('timer','textContent', fmtTime(run.t));
   const def = tierDef(run.t);
   hudSet('tier-line','textContent', 'Sector ' + run.tier + ' — ' + def.name + ' • Lap ' + (Math.floor((run.tier-1)/10)+1));
   $('tier-line').style.color = def.accent;
-  if (run.dailyTrial) hudSet('objective','textContent', manuscriptCase(dailyTrialHudText() + (run.boss ? ' • ' + run.boss.name : '')));
-  else if (!run.boss) hudSet('objective','textContent', manuscriptCase(
-    (run.mutator ? run.mutator.name + (run.mutator2 ? ' + ' + run.mutator2.name : '') + ' • ' : '') + BOSSES[run.bossCount % BOSSES.length].name + ' ' + fmtTime(Math.max(0, run.bossAt - run.t))));
-  hudSet('stats-line','innerHTML', (run.overdrive ? '<span style="color:#ffd166">Overdrive +50% Score</span> &nbsp; ' : '') + HUD_SKULL_ICON + ' ' + run.kills.toLocaleString() + ' &nbsp; ' + HUD_COIN_ICON + ' ' + run.coins.toLocaleString() +
-    (run.bossesBonked ? ' &nbsp; Bosses ×' + run.bossesBonked : ''));
+  if (run.dailyTrial) hudSet('objective','textContent', dailyTrialHudText() + (run.boss ? ' • ' + run.boss.name : ''));
+  else if (!run.boss) hudSet('objective','textContent',
+    (run.mutator ? run.mutator.name + (run.mutator2 ? ' + ' + run.mutator2.name : '') + ' • ' : '') + BOSSES[run.bossCount % BOSSES.length].name + ' ' + fmtTime(Math.max(0, run.bossAt - run.t)));
+  hudSet('stats-line','innerHTML', (run.overdrive ? '<span style="color:#ffd166">⚡ OVERDRIVE +50% SCORE</span> &nbsp; ' : '') + HUD_SKULL_ICON + ' ' + run.kills.toLocaleString() + ' &nbsp; ' + HUD_COIN_ICON + ' ' + run.coins.toLocaleString() +
+    (run.bossesBonked ? ' &nbsp; BOSSES ×' + run.bossesBonked : ''));
   if (run.boss) $('boss-fill').style.width = clamp(run.boss.hp / run.boss.maxHp * 100, 0, 100) + '%';
 }
 function renderProfile() {
@@ -6733,8 +6691,8 @@ function renderProfile() {
   if (nameEl) { const idn = identity();
     nameEl.textContent = idn.name;
     const src = $('menu-name-source');
-    if (src) src.textContent = idn.source === 'poki' ? 'Poki Account'
-      : idn.source === 'crazygames' ? 'CrazyGames Account' : 'Guest'; }
+    if (src) src.textContent = idn.source === 'poki' ? 'POKI ACCOUNT'
+      : idn.source === 'crazygames' ? 'CRAZYGAMES ACCOUNT' : 'GUEST'; }
   const st = $('profile-stats');
   if (st) {
     const ach = achDoneCount();
@@ -6748,7 +6706,7 @@ function renderProfile() {
 function renderQuests() {
   const el = $('quest-line'); if (!el) return;
   const q = ensureQuests();
-  el.innerHTML = 'Quests (UTC ' + todaySeed() + ') 🔥' + (meta.streakDays || 1) + 'd — ' +
+  el.innerHTML = 'QUESTS (UTC ' + todaySeed() + ') 🔥' + (meta.streakDays || 1) + 'd — ' +
     q.items.map(it => { const d = questDef(it.id);
       return '<span class="' + (it.claimed ? 'done' : '') + '">' + (it.claimed ? '✓ ' : '') + d.name +
         ' ' + Math.min(it.progress, d.goal) + '/' + d.goal + ' (+' + d.reward + '🪙)</span>'; }).join(' &nbsp;•&nbsp; ');
@@ -6759,7 +6717,7 @@ function refreshMenuMeta() { renderCharacters(); renderProfile(); renderQuests()
       const today = todaySeed();
       const best = meta.dailyRace && meta.dailyRace.date === today ? meta.dailyRace.best : null;
       const di = dailyRulesFor(today), tr = dailyTrialFor(today);
-      db.innerHTML = 'Daily — Most Kills In 5:00<br><small>' + manuscriptCase(di.label) + '<br>UTC ' + today + ' • resets 00:00 UTC' + (best ? ' • your best ' + best.toLocaleString() + ' kills' : '') + '</small>';
+      db.innerHTML = 'DAILY — MOST KILLS IN 5:00<br><small>' + di.label + '<br>UTC ' + today + ' • resets 00:00 UTC' + (best ? ' • your best ' + best.toLocaleString() + ' kills' : '') + '</small>';
     } }
   $('menu-meta').innerHTML =
     'Coins: ' + meta.coins.toLocaleString() +
@@ -6770,10 +6728,13 @@ function refreshMenuMeta() { renderCharacters(); renderProfile(); renderQuests()
 // global only; offline shows a connection-required message.
 let menuLbSeq = 0;
 function isMyRow(e, idn) {
-  // ONLY the identity playing right now (platform ID or this device's
-  // Guest#XXXX key) is highlighted / tagged YOU. Legacy named rows from
-  // old builds and other identities on the same device never highlight.
-  return !!(e && idn && e.playerId && e.playerId === idn.playerId);
+  if (e.playerId && e.playerId === idn.playerId) return true;
+  // Legacy named doc from before guest IDs: mine if it carries the old
+  // custom name saved on this device (display only; new scores use g_ key).
+  const legacy = cleanName(meta.playerName || '');
+  return idn.source === 'guest' && legacy && legacy !== 'YOU' &&
+    cleanName(e.name) === legacy &&
+    !/^(cg_|p_|g_)/.test(String(e.playerId || ''));
 }
 function menuLbRowsHtml(rows, emptyMsg) {
   if (!rows.length) return '<div class="menu-lb-empty">' + emptyMsg + '</div>';
@@ -6783,7 +6744,7 @@ function menuLbRowsHtml(rows, emptyMsg) {
     '<div class="menu-lb-row' + (i < 3 ? ' top' + (i + 1) : '') +
     (isMyRow(e, idn) ? ' me' : '') + '">' +
     '<span class="rk">' + (medals[i] || '#' + (i + 1)) + '</span>' +
-    '<span class="nm">' + escapeHtml(e.name) + (isMyRow(e, idn) ? ' <em>You</em>' : '') + '</span>' +
+    '<span class="nm">' + escapeHtml(e.name) + (isMyRow(e, idn) ? ' <em>YOU</em>' : '') + '</span>' +
     '<span class="sc">' + e.score.toLocaleString() + '</span>' +
     '<span class="tm"><span>' + fmtTime(e.time) + ' · ' + escapeHtml(displayHeroName(e)) + ' · Lv ' + (e.level||1) + '</span><span>Sector ' + (e.tier||1) + ' · ' + (e.kills||0).toLocaleString() + ' kills · ' + (e.bosses||0) + ' bosses</span></span></div>'
   ).join('');
@@ -6792,7 +6753,7 @@ function renderMenuLeaderboard() {
   if (GlobalBoard.queue().length) GlobalBoard.processQueue().catch(() => {});
   const seq = ++menuLbSeq;
   const title = $('menu-lb-title'), note = $('menu-lb-note'), box = $('menu-lb-rows');
-  title.innerHTML = pixelIconImg('sigil', '#2dd4bf', 'boss-px') + ' Global Leaderboard';
+  title.textContent = '🌍 GLOBAL LEADERBOARD';
   note.textContent = 'Top players worldwide — loading…';
   box.innerHTML = '<div class="menu-lb-empty">Loading global scores…</div>';
   GlobalBoard.fetchTop(false).then(data => {
@@ -6810,27 +6771,27 @@ function renderMenuLeaderboard() {
     note.textContent = 'Could not load global ranking.';
     box.innerHTML = '<div class="menu-lb-empty">Connection required for global ranking.' +
       '<br><span style="color:#ff6b81">' + escapeHtml(GlobalBoard.lastError || 'Network error') + '</span>' +
-      '<br><button id="btn-lb-retry" class="small-btn" style="margin-top:8px">Retry</button></div>';
+      '<br><button id="btn-lb-retry" class="small-btn" style="margin-top:8px">RETRY</button></div>';
     const rb = $('btn-lb-retry');
     if (rb) rb.addEventListener('click', () => { GlobalBoard.cacheTs = 0; renderMenuLeaderboard(); });
   }
   $('menu-lb-best').innerHTML = meta.bestTime
-    ? '<span><small>Best Score</small><b>' + (meta.bestScore || 0).toLocaleString() + '</b></span>' +
-      '<span><small>Best Time</small><b>' + fmtTime(meta.bestTime) + '</b></span>' +
-      '<span><small>Best Kills</small><b>' + (meta.bestKills || 0).toLocaleString() + '</b></span>' +
-      '<span><small>Coins</small><b>' + (meta.coins || 0).toLocaleString() + '</b></span>'
+    ? '<span><small>BEST SCORE</small><b>' + (meta.bestScore || 0).toLocaleString() + '</b></span>' +
+      '<span><small>BEST TIME</small><b>' + fmtTime(meta.bestTime) + '</b></span>' +
+      '<span><small>BEST KILLS</small><b>' + (meta.bestKills || 0).toLocaleString() + '</b></span>' +
+      '<span><small>COINS</small><b>' + (meta.coins || 0).toLocaleString() + '</b></span>'
     : 'No runs yet';
   const pctEl = $('profile-percentile');
-  if (pctEl) pctEl.innerHTML = '<span>Global Percentile</span><b>Loading…</b>';
+  if (pctEl) pctEl.innerHTML = '<span>GLOBAL PERCENTILE</span><b>LOADING…</b>';
   ownPercentiles().then(pct => {
     if (seq !== menuLbSeq || !pctEl) return;
     const g = pct && pct.global;
     pctEl.innerHTML = g
-      ? '<span>Global Percentile</span><b>' + fmtTopPct(g) + '</b><small>#' + g.rank.toLocaleString() + ' of ' + g.total.toLocaleString() + '</small>'
-      : '<span>Global Percentile</span><b>Unranked</b><small>finish a run</small>';
+      ? '<span>GLOBAL PERCENTILE</span><b>' + fmtTopPct(g) + '</b><small>#' + g.rank.toLocaleString() + ' of ' + g.total.toLocaleString() + '</small>'
+      : '<span>GLOBAL PERCENTILE</span><b>UNRANKED</b><small>finish a run</small>';
   }).catch(() => {
     if (seq === menuLbSeq && pctEl)
-      pctEl.innerHTML = '<span>Global Percentile</span><b>Unranked</b><small>finish a run</small>';
+      pctEl.innerHTML = '<span>GLOBAL PERCENTILE</span><b>UNRANKED</b><small>finish a run</small>';
   });
 }
 function cardDelta(u) {
@@ -7162,9 +7123,9 @@ function renderCharacters() {
       '<span class="stat-row"><em>' + k + '</em><span class="stat-track"><span class="stat-fill" style="width:' +
       (v * 20) + '%"></span></span></span>').join('');
     b.innerHTML = '<canvas class="hero-preview" width="224" height="128"></canvas>' +
-      '<b>' + manuscriptCase(c.name) + '</b>' +
+      '<b>' + c.name + '</b>' +
       '<span class="hero-desc">' + HERO_LORE[c.id].tag + '</span>' +
-      '<span class="hero-power">E — ' + manuscriptCase(c.power) + ' (' + c.cd + 's)</span>' +
+      '<span class="hero-power">E — ' + c.power + ' (' + c.cd + 's)</span>' +
       '<span class="hero-power-desc">' + c.powerDesc + '</span>' +
       '<span class="hero-passive">Passive: ' + HERO_LORE[c.id].passive + '</span>' +
       '<span class="stat-bars">' + bars + '</span>' +
@@ -7192,9 +7153,9 @@ function renderCharacters() {
   }
   const hd = $('hero-detail');
   if (hd) { const c = heroOf(meta.character);
-    hd.innerHTML = '<b>' + manuscriptCase(c.name) + '</b> — <i>' + HERO_LORE[c.id].tag + '</i><br>' +
-      'E ' + manuscriptCase(c.power) + ': ' + c.powerDesc + ' · Passive: ' + HERO_LORE[c.id].passive; }
-  const od = $('btn-overdrive'); if (od) od.textContent = 'Overdrive: ' + (meta.overdrive ? 'On — harder enemies, +50% score (normal runs)' : 'Off — harder enemies, +50% score');
+    hd.innerHTML = '<b>' + c.name + '</b> — <i>' + HERO_LORE[c.id].tag + '</i><br>' +
+      'E ' + c.power + ': ' + c.powerDesc + ' · Passive: ' + HERO_LORE[c.id].passive; }
+  const od = $('btn-overdrive'); if (od) od.textContent = 'Overdrive: ' + (meta.overdrive ? 'ON — harder enemies, +50% score (normal runs)' : 'Off — harder enemies, +50% score');
 }
 function achProgress(a) {
   const done = !!(meta.achievements && meta.achievements[a.id] && a.test(meta));
@@ -7209,7 +7170,7 @@ function renderSpells() {
   grid.innerHTML = Object.entries(SPELLS).map(([id, s]) =>
     '<div class="spell-card" style="--sc:' + s.color + '">' +
      '<div class="spell-icon"><img class="px-icon spell-px" alt="" src="' + pixelIconUrl('spell:' + id, s.color) + '"></div>' +
-    '<div class="spell-body"><b>' + manuscriptCase(s.name) + '</b><span>' + s.desc + '</span>' +
+    '<div class="spell-body"><b>' + s.name + '</b><span>' + s.desc + '</span>' +
     '<em>Cooldown ' + spellCooldown(id, 1).toFixed(1) + 's at LV1 → ' + spellCooldown(id, 5).toFixed(1) + 's at LV5 · evolves → ' + s.evo + '</em></div></div>').join('');
 }
 function renderAchievements() {
@@ -7697,7 +7658,7 @@ function renderLeaderboard() {
       pctEl.innerHTML = line || 'Finish a run to earn your global + daily top-%';
     }).catch(() => { pctEl.textContent = ''; }); }
   const offline = () => {
-    wrap.innerHTML = '<div class="lb-empty">Connection required for global ranking.<br>' + escapeHtml(GlobalBoard.lastError || 'Network error') + '<br><button id="btn-lb-retry2" class="small-btn" style="margin-top:8px">Retry</button></div>'; const rb2 = $('btn-lb-retry2'); if (rb2) rb2.addEventListener('click', renderLeaderboard);
+    wrap.innerHTML = '<div class="lb-empty">Connection required for global ranking.<br>' + escapeHtml(GlobalBoard.lastError || 'Network error') + '<br><button id="btn-lb-retry2" class="small-btn" style="margin-top:8px">RETRY</button></div>'; const rb2 = $('btn-lb-retry2'); if (rb2) rb2.addEventListener('click', renderLeaderboard);
   };
   GlobalBoard.fetchTop(false).then(async data => {
     if (seq !== lbSeq) return;
@@ -7728,7 +7689,7 @@ function renderLeaderboard() {
 function renderLbTable(rows, emptyMsg, ownRow) {
   const wrap = $('lb-table-wrap');
   const idn = identity();
-  const isMine = e => isMyRow(e, idn); // current identity only, never legacy/other rows
+  const isMine = e => isMyRow(e, idn) || !!(run && e.id && run.lbEntryId && e.id === run.lbEntryId);
   if (!rows.length && !ownRow) {
     wrap.innerHTML = '<div class="lb-empty">' + emptyMsg + '</div>';
     return;
@@ -7745,7 +7706,7 @@ function renderLbTable(rows, emptyMsg, ownRow) {
     const rank = pinned && e.rank ? e.rank : i + 1;
     return '<tr class="' + (isMine(e) || pinned ? 'me ' : '') + (rank <= 3 ? 'top' + rank + ' ' : '') + (pinned ? 'pinned' : '') + '">' +
       '<td class="lb-rank">' + (medals[rank - 1] || '#' + rank) + '</td>' +
-      '<td class="lb-player">' + escapeHtml(e.name) + (isMine(e) || pinned ? ' <span class="lb-you">You</span>' : '') + '</td>' +
+      '<td class="lb-player">' + escapeHtml(e.name) + (isMine(e) || pinned ? ' <span class="lb-you">YOU</span>' : '') + '</td>' +
       '<td>' + escapeHtml(displayHeroName(e)) + '</td>' +
       '<td class="lb-score">' + e.score.toLocaleString() + '</td>' +
       '<td>' + fmtTime(e.time) + '</td>' +
