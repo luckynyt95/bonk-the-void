@@ -1744,6 +1744,8 @@ window.addEventListener('keydown', e => {
   AudioSys.init();
   if (k === 'm') { AudioSys.setMuted(!AudioSys.muted); return; }
   if (state === 'levelup' && ['1', '2', '3'].includes(k)) { chooseCard(Number(k) - 1); return; }
+  if (state === 'levelup' && k === 'r') { rerollCards(); return; }
+  if (state === 'levelup' && k === 'b') { draftToolsInit(); if (run.banishes > 0) { banishMode = !banishMode; updateDraftTools(); } return; }
   if (anyOverlayOpen() && state !== 'playing' && state !== 'paused' && state !== 'menu') return;
   if ((k === 'p' || k === 'escape') && (state === 'playing' || state === 'paused')) togglePause();
   if (k === ' ' && state === 'menu' && !anyOverlayOpenExceptMenu()) startRun(false);
@@ -3284,7 +3286,7 @@ function killEnemy(e) {
     }
   }
   if (e.type === 'boss') {
-    run.bossesBonked++; meta.bossesTotal=(meta.bossesTotal||0)+1; if ((run.bossDamageTaken || 0) <= 0) { meta.noDamageBoss = true; meta.noDamageBossCount=(meta.noDamageBossCount||0)+1; subtoast('FLAWLESS BOSS '+meta.noDamageBossCount+'/25 — LEGENDARY ARMOR'); } evaluateLegendary(); if(!meta.unlocked.aegis){meta.unlocked.aegis=true; subtoast('AEGIS UNLOCKED');} saveMeta();
+    run.bossesBonked++; draftToolsInit(); run.rerolls++; run.banishes++; subtoast('+1 REROLL · +1 BANISH'); meta.bossesTotal=(meta.bossesTotal||0)+1; if ((run.bossDamageTaken || 0) <= 0) { meta.noDamageBoss = true; meta.noDamageBossCount=(meta.noDamageBossCount||0)+1; subtoast('FLAWLESS BOSS '+meta.noDamageBossCount+'/25 — LEGENDARY ARMOR'); } evaluateLegendary(); if(!meta.unlocked.aegis){meta.unlocked.aegis=true; subtoast('AEGIS UNLOCKED');} saveMeta();
     $('boss-bar').classList.add('hidden');
     $('objective').textContent = 'BONK THE VOID';
     toast(e.name + ' DOWN', '#ff6b81');
@@ -6831,7 +6833,8 @@ function openLevelUp() {
     }
   }
   for (const c of endlessCards()) pool.push(c);
-  currentCards = draftCards(pool);
+  currentCards = draftCards(pool.filter(u => !(run.banished || {})[u.id]));
+  updateDraftTools();
   const box = $('cards');
   box.innerHTML = '';
   currentCards.forEach((u, i) => {
@@ -6854,8 +6857,36 @@ function openLevelUp() {
   });
   showOnly('levelup');
 }
+
+let banishMode = false;
+function draftToolsInit() {
+  if (run.rerolls === undefined) { run.rerolls = 3; run.banishes = 3; run.banished = {}; }
+}
+function updateDraftTools() {
+  draftToolsInit();
+  const r = $('btn-reroll'), b = $('btn-banish');
+  if (r) { r.textContent = '↻ REROLL ×' + run.rerolls + ' (R)'; r.disabled = run.rerolls <= 0; }
+  if (b) { b.textContent = banishMode ? '✕ CLICK A CARD TO BANISH IT' : '✕ BANISH ×' + run.banishes + ' (B)';
+    b.disabled = run.banishes <= 0 && !banishMode; b.classList.toggle('armed', banishMode); }
+}
+function rerollCards() {
+  if (state !== 'levelup' || !run) return;
+  draftToolsInit();
+  if (run.rerolls <= 0) return;
+  run.rerolls--; banishMode = false;
+  openLevelUp(); // anti-repeat memory makes the new draft genuinely different
+}
+function banishCard(i) {
+  if (state !== 'levelup' || !run || !currentCards[i]) return;
+  draftToolsInit();
+  if (run.banishes <= 0) return;
+  run.banishes--; run.banished[currentCards[i].id] = true; banishMode = false;
+  toast('BANISHED: ' + currentCards[i].name, '#ff6b81');
+  openLevelUp();
+}
 function chooseCard(i) {
   if (state !== 'levelup' || !currentCards[i]) return;
+  if (banishMode) { banishCard(i); return; }
   const u = currentCards[i];
   currentCards = []; // consume instantly: a double-click can never re-apply a card
   u.apply(stats, player);
@@ -7602,6 +7633,8 @@ on('btn-resume', resumeGame);
 on('btn-restart-pause', () => { const d = run && run.daily; finalizeRun(); startRun(d); });
 on('btn-quit-pause', quitToMenu);
 on('btn-share-card', downloadScoreCard);
+on('btn-reroll', rerollCards);
+on('btn-banish', () => { if (!run) return; draftToolsInit(); if (run.banishes > 0) { banishMode = !banishMode; updateDraftTools(); } });
 on('btn-challenge', copyChallenge);
 on('btn-again', () => { const d = run && run.daily; flushPendingSubmit(); finalizeRun(); startRun(d); });
 on('btn-end-shop', () => { flushPendingSubmit(); openShop(); });
@@ -7731,7 +7764,7 @@ const _testMode = (() => { try {
 if (_testMode) window.__VOIDBORN_TEST__ = { startRun, update, get run(){return run;}, get player(){return player;},
   get stats(){return stats;}, get enemies(){return enemies;}, get gems(){return gems;}, get state(){return state;},
   setKeys(k){Object.assign(keys,k);}, chooseCard, get cards(){return currentCards;}, AudioSys,
-  EVOLUTIONS, ENDLESS, FUSIONS, SYNERGIES, endlessCards, draftCards, cardFamily, ACHIEVEMENTS, CHARACTERS, MUTATORS, POWERUPS, UPGRADES, FALLBACK_CARDS, drawCostumeItem, drawHeroPreview, GlobalBoard, render, spawnEnemy,
+  EVOLUTIONS, ENDLESS, FUSIONS, SYNERGIES, endlessCards, draftCards, cardFamily, rerollCards, banishCard, ACHIEVEMENTS, CHARACTERS, MUTATORS, POWERUPS, UPGRADES, FALLBACK_CARDS, drawCostumeItem, drawHeroPreview, GlobalBoard, render, spawnEnemy,
   get bullets(){return bullets;}, updateEnemyAbilities, fireEnemyAbility, drawEnemyGear, get particles(){return particles;}, tryDash, useAbility,
   applyPowerup, dropPowerup, spawnVoidChest, get powerups(){return powerups;}, get chestCardsLeft(){return chestCardsLeft;}, openLevelUp, gainXp, get telegraphs(){return telegraphs;}, setState(v){state=v;},
   identity, ensureIdentity, Poki, CG, GD, portalKind, spellCooldown, sanitizeMeta, flushPendingSubmit, revive, setPlatformUsers(p,c){pokiUser=p;cgUser=c; refreshIdentityUI();}, finalizeRun, computeScore, heroSprite, enemyPxSprite,   BOSSES, hurtPlayer, SPELLS, grantSpell, castSpell, dropSpell, get ebullets(){return ebullets;}, get spellPickups(){return spellPickups;},

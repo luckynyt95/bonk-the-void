@@ -705,3 +705,8 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 
 .spell-px{width:52px;height:52px;image-rendering:pixelated}
 .card.rarity-legendary{border-color:#ff2d40;box-shadow:0 0 24px rgba(255,45,64,.55)}
+
+.draft-tools{display:flex;gap:10px;justify-content:center;margin-top:12px}
+.draft-btn{font-family:"Courier New",monospace;font-weight:bold;letter-spacing:2px;padding:8px 16px;background:#1b1440;color:#7ef0d4;border:3px solid #2dd4bf;box-shadow:4px 4px 0 #000;cursor:pointer}
+.draft-btn:hover{background:#2a1f5c}.draft-btn:disabled{opacity:.35;cursor:default}
+.draft-btn.armed{background:#5c1f2a;color:#ffd166;border-color:#ff6b81}
