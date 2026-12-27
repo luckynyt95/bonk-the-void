@@ -9,7 +9,7 @@ const VIEW_SCALE = 0.47;                   // v15: zoom in just a little from v1
 const TIER_TIME = 120;                     // tier up every 2:00
 const BOSS_EVERY = 120;                    // named boss every 2:00 (first at 1:30)
 const DASH_TIME = 0.35;                    // fixed-direction dash burst; cooldown is 2s
-const BUILD_STAMP = 'v51-shiny-hud-icons-2026-12-27';
+const BUILD_STAMP = 'v52-clean-font-2026-12-27';
 const $ = id => document.getElementById(id);
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const finiteOr = (v, fallback) => Number.isFinite(Number(v)) ? Number(v) : fallback;
@@ -6071,13 +6071,13 @@ function drawSpellHud() {
       { K: '#14101f', A: def.color, W: '#ffffff', D: '#ffd166' }, false);
     ctx.imageSmoothingEnabled = false; ctx.drawImage(ispr, x + 7, y0 + 4, sz - 14, sz - 14);
     if (frac > 0.02) { // light veil only — icon stays bright, timer small + centred
-      ctx.fillStyle = 'rgba(255,209,102,0.16)';
+      ctx.fillStyle = 'rgba(255,209,102,0.05)';
       ctx.fillRect(x, y0, sz, sz * frac);
-      ctx.fillStyle = def.color; ctx.fillRect(x, y0 + sz - 3, sz * (1 - frac), 3);
+      ctx.globalAlpha = 0.45; ctx.fillStyle = def.color; ctx.fillRect(x, y0 + sz - 3, sz * (1 - frac), 3); ctx.globalAlpha = 1;
       ctx.font = '800 13px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(10,6,20,0.9)';
+      ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(10,6,20,0.25)';
       ctx.strokeText(sp.cd.toFixed(1), x + sz / 2, y0 + sz / 2);
-      ctx.fillStyle = '#ffffff';
+      ctx.fillStyle = 'rgba(255,255,255,0.35)';
       ctx.fillText(sp.cd.toFixed(1), x + sz / 2, y0 + sz / 2);
       ctx.textBaseline = 'alphabetic'; }
     // level pips
@@ -6303,7 +6303,7 @@ function drawEnemy(e) {
   }
   if (e.name) {
     const isBoss = e.type === 'boss';
-    ctx.font = (isBoss ? '54px' : '20px') + ' BonkManuscript, Georgia, serif';
+    ctx.font = '800 ' + (isBoss ? '46px' : '20px') + " 'Arial Narrow', system-ui, sans-serif";
     ctx.textAlign = 'center';
     const ny = e.y - e.r - (isBoss ? 104 : 34);
     if (isBoss) { // dark name plate so it reads over any horde/background
