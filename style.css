@@ -780,3 +780,13 @@ button{font-size:17px}.daily-btn{font-size:20px}.daily-btn small{font-size:15px;
 .hero-preview{width:104px;height:78px;max-width:100%}
 @media(max-height:700px){.hero-preview{width:80px;height:60px}}
 @media(max-width:700px){.hero-preview{width:84px;height:63px}}
+
+/* v41 highlighted player corner: ID + global percentile in one box */
+#profile-card{border-color:#ffd166;background:linear-gradient(90deg,#241806,#120e26 55%,#06251f);box-shadow:0 0 0 2px #7ef0d4,0 0 18px rgba(255,209,102,.45),4px 4px 0 #000}
+#menu-name{border-color:#ffd166;color:#fff3c4;background:#2b2110;box-shadow:0 0 12px rgba(255,209,102,.55);width:auto;min-width:170px;text-align:center}
+#menu-name-source{color:#071512;background:#7ef0d4;border:2px solid #d9fff5;padding:3px 7px;font-size:11px;letter-spacing:1px;box-shadow:2px 2px 0 #000}
+#profile-percentile{margin-left:auto;text-align:right;line-height:1.05;color:#b9b3d9}
+#profile-percentile span{display:block;font-size:11px;letter-spacing:2px;color:#7ef0d4}
+#profile-percentile b{display:block;font-size:24px;letter-spacing:1px;color:#ffd166;text-shadow:2px 2px 0 #000}
+#profile-percentile small{display:block;font-size:11px;color:#e8e2ff}
+@media(max-width:700px){#profile-percentile b{font-size:19px}#menu-name{min-width:132px}}

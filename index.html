@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#0d0a1a">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg">
-<link rel="stylesheet" href="style.css?v=31">
+<link rel="stylesheet" href="style.css?v=32">
 <!-- No portal SDK loads on the open web. Portal packages carry a
      bonk-portal meta marker plus only their own SDK; game.js also loads
      the matching SDK dynamically on portal hostnames. Signed-in players
@@ -65,6 +65,7 @@
             <span class="profile-label">PLAYER</span>
             <span id="menu-name">Guest#XXXX</span>
             <span id="menu-name-source">GUEST</span>
+            <div id="profile-percentile" aria-live="polite"><span>GLOBAL</span><b>LOADING…</b></div>
           </div>
           <div id="profile-stats"></div>
         </div>
@@ -74,7 +75,7 @@
           <button id="btn-daily" class="big-btn daily-btn">DAILY — MOST KILLS IN 5:00<br><small>new twists every UTC day</small></button>
         </div>
         <div id="char-select"></div>
-      <div id="hero-detail"></div><div id="build-stamp" style="opacity:.45;font-size:11px;letter-spacing:2px">BUILD v40 · 15 HEROES · 16 BOSSES · 30 ENEMIES · 111 ACHIEVEMENTS · 168 COSTUMES</div>
+      <div id="hero-detail"></div><div id="build-stamp" style="opacity:.45;font-size:11px;letter-spacing:2px">BUILD v41 · 15 HEROES · 16 BOSSES · 30 ENEMIES · 111 ACHIEVEMENTS · 168 COSTUMES</div>
         <div class="menu-buttons secondary-row">
           <button id="btn-shop" class="big-btn">⬆ SHOP — UPGRADES & POWER-UPS</button>
           <button id="btn-costumes" class="big-btn">👑 COSTUME SHOP — 168 ITEMS</button>
@@ -223,6 +224,6 @@
     </div>
   </div>
 </div>
-<script src="game.js?v=31"></script>
+<script src="game.js?v=32"></script>
 </body>
 </html>

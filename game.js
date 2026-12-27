@@ -9,7 +9,7 @@ const VIEW_SCALE = 0.47;                   // v15: zoom in just a little from v1
 const TIER_TIME = 120;                     // tier up every 2:00
 const BOSS_EVERY = 120;                    // named boss every 2:00 (first at 1:30)
 const DASH_TIME = 0.35;                    // fixed-direction dash burst; cooldown is 2s
-const BUILD_STAMP = 'v40-home-heroes-2x-2026-12-27';
+const BUILD_STAMP = 'v41-player-corner-percentile-2026-12-27';
 const $ = id => document.getElementById(id);
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const finiteOr = (v, fallback) => Number.isFinite(Number(v)) ? Number(v) : fallback;
@@ -2006,7 +2006,7 @@ async function startRun(daily) {
   $('boss-bar').classList.add('hidden');
   $('objective').textContent = daily ? dailyTrialHudText()
     : run.challenge !== null && run.challenge !== undefined ? '⚔ CHALLENGE SEED ' + run.seed + ' — beat your friend!'
-    : 'BONK THE VOID — v40';
+    : 'BONK THE VOID — v41';
     state = 'playing';
   CG.gameplayStart();
   toast(daily ? 'DAILY — MOST KILLS IN 5:00' : 'BONK THE VOID', '#ffd166');
@@ -6776,13 +6776,20 @@ function renderMenuLeaderboard() {
   $('menu-lb-best').innerHTML = meta.bestTime
     ? 'Best score ' + (meta.bestScore || 0).toLocaleString() +
       '<br>Best time ' + fmtTime(meta.bestTime) + ' &nbsp;•&nbsp; Best kills ' + meta.bestKills +
-      '<br>Coins ' + meta.coins + '<br><span id="menu-lb-pct">Top-% loading…</span>'
+      '<br>Coins ' + meta.coins
     : 'No runs yet';
-  if (meta.bestTime) ownPercentiles().then(pct => {
-    if (seq !== menuLbSeq) return;
-    const el = $('menu-lb-pct');
-    if (el) el.innerHTML = percentileLine(pct) || '';
-  }).catch(() => {});
+  const pctEl = $('profile-percentile');
+  if (pctEl) pctEl.innerHTML = '<span>GLOBAL</span><b>LOADING…</b>';
+  ownPercentiles().then(pct => {
+    if (seq !== menuLbSeq || !pctEl) return;
+    const g = pct && pct.global;
+    pctEl.innerHTML = g
+      ? '<span>GLOBAL</span><b>' + fmtTopPct(g) + '</b><small>#' + g.rank.toLocaleString() + ' of ' + g.total.toLocaleString() + '</small>'
+      : '<span>GLOBAL</span><b>UNRANKED</b><small>finish a run</small>';
+  }).catch(() => {
+    if (seq === menuLbSeq && pctEl)
+      pctEl.innerHTML = '<span>GLOBAL</span><b>UNRANKED</b><small>finish a run</small>';
+  });
 }
 function cardDelta(u) {
   if (u.delta) return u.delta();
