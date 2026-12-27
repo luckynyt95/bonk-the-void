@@ -1,13 +1,15 @@
-/* BONK THE VOID service worker — cache-first app shell, offline play.
-   Bump CACHE_VERSION on every release so old shells are purged. */
-const CACHE_VERSION = 'bonk-the-void-v14';
+/* BONK THE VOID v25 service worker — root/self-hosted build only.
+   Portal packages exclude this file and game.js never registers it on a
+   portal hostname/marker. Network-first app shell, offline fallback. */
+const CACHE_VERSION = 'bonk-the-void-v25';
 const APP_SHELL = [
   './',
   './index.html',
-  './style.css',
-  './game.js',
+  './style.css?v=16',
+  './game.js?v=16',
   './manifest.webmanifest',
   './icon.svg',
+  './privacy.html',
 ];
 
 self.addEventListener('install', (event) => {
@@ -22,7 +24,8 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys()
       .then((keys) => Promise.all(
-        keys.filter((k) => k !== CACHE_VERSION).map((k) => caches.delete(k))
+        keys.filter((k) => k.startsWith('bonk-the-void-') && k !== CACHE_VERSION)
+          .map((k) => caches.delete(k))
       ))
       .then(() => self.clients.claim())
   );
@@ -31,15 +34,12 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   const { request } = event;
   if (request.method !== 'GET') return;
-
   const url = new URL(request.url);
-
-  /* Never cache cross-origin calls (Firebase leaderboard, CrazyGames SDK):
-     they must hit the network live, and fail cleanly when offline. */
+  // Never cache cross-origin calls (Firebase leaderboard, portal SDKs).
   if (url.origin !== self.location.origin) return;
-
-  /* Network-first for the app shell so a new deploy (HTML/JS/CSS) is
-     never masked by a stale cached shell; cache is the offline fallback. */
+  // Only handle this app's scope.
+  const scope = new URL(self.registration.scope);
+  if (!url.pathname.startsWith(scope.pathname)) return;
   event.respondWith(
     fetch(request)
       .then((response) => {

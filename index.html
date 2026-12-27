@@ -2,19 +2,17 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>BONK THE VOID</title>
 <meta name="description" content="BONK THE VOID — endless arena roguelike. Survive, evolve your weapons, defeat bosses, climb the global leaderboard.">
 <meta name="theme-color" content="#0d0a1a">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg">
-<link rel="stylesheet" href="style.css?v=14">
-<!-- Platform SDKs: optional at runtime, guarded in game.js. Signed-in
-     Poki/CrazyGames players appear on the leaderboard under their platform
-     username automatically; guests play as Guest#XXXX. Portal packages
-     ship only their own SDK script (see SUBMISSION.md). -->
-<script src="https://game-cdn.poki.com/scripts/v2/poki-sdk.js"></script>
-<script src="https://sdk.crazygames.com/crazygames-sdk-v3.js"></script>
+<link rel="stylesheet" href="style.css?v=16">
+<!-- No portal SDK loads on the open web. Portal packages carry a
+     bonk-portal meta marker plus only their own SDK; game.js also loads
+     the matching SDK dynamically on portal hostnames. Signed-in players
+     appear under their platform username; guests play as Guest#XXXX. -->
 </head>
 <body>
 <div id="wrap">
@@ -41,9 +39,9 @@
         <div id="hud-right">
           <div id="stats-line"></div>
           <div id="hud-buttons">
-            <button id="btn-ability" class="icon-btn ability-btn" title="Hero power (E)">E</button>
-            <button id="btn-pause" class="icon-btn" title="Pause (P)">&#10073;&#10073;</button>
-            <button id="btn-mute" class="icon-btn" title="Mute (M)">&#128266;</button>
+            <button id="btn-ability" class="icon-btn ability-btn" title="Hero power (E)" aria-label="Hero power">E</button>
+            <button id="btn-pause" class="icon-btn" title="Pause (P)" aria-label="Pause">&#10073;&#10073;</button>
+            <button id="btn-mute" class="icon-btn" title="Mute (M)" aria-label="Mute or unmute">&#128266;</button>
           </div>
         </div>
       </div>
@@ -73,16 +71,16 @@
         </div>
         <div id="quest-line"></div>
         <div class="menu-buttons play-row">
-          <button id="btn-play" class="big-btn primary">▶ PLAY</button>
+          <button id="btn-play" class="big-btn primary" aria-label="Play">▶ PLAY</button>
           <button id="btn-daily" class="big-btn daily-btn">🏁 DAILY SPEED RACE<br><small>same seed for everyone • kill Agent Raka fastest</small></button>
         </div>
         <div id="char-select"></div>
-      <div id="hero-detail"></div><div id="build-stamp" style="opacity:.45;font-size:11px;letter-spacing:2px">BUILD v23 · 15 HEROES · 16 BOSSES · 111 ACHIEVEMENTS</div>
+      <div id="hero-detail"></div><div id="build-stamp" style="opacity:.45;font-size:11px;letter-spacing:2px">BUILD v25 · 15 HEROES · 16 BOSSES · 30 ENEMIES · 111 ACHIEVEMENTS · 168 COSTUMES</div>
         <div class="menu-buttons secondary-row">
           <button id="btn-shop" class="big-btn">⬆ SHOP — UPGRADES & POWER-UPS</button>
           <button id="btn-costumes" class="big-btn">👑 COSTUME SHOP — 168 ITEMS</button>
           <button id="btn-leaderboard" class="big-btn">🏆 LEADERBOARD</button>
-          <button id="btn-achievements" class="big-btn">⭐ ACHIEVEMENTS (100)</button>
+          <button id="btn-achievements" class="big-btn">⭐ ACHIEVEMENTS (111)</button>
           <button id="btn-spells" class="big-btn">✨ SPELLS (13)</button>
           <button id="btn-overdrive" class="big-btn ghost">Overdrive: Off</button>
           <button id="btn-how" class="big-btn ghost">HOW TO PLAY</button>
@@ -92,7 +90,7 @@
           <span>&#128266;</span>
           <input id="volume" type="range" min="0" max="100" value="85" aria-label="Volume">
         </div>
-        <p class="controls-line">WASD MOVE &nbsp;•&nbsp; SPACE DASH &nbsp;•&nbsp; E HERO POWER &nbsp;•&nbsp; P PAUSE &nbsp;•&nbsp; M MUTE</p>
+        <p class="controls-line"><a href="privacy.html" target="_blank" rel="noopener" style="color:#7ef0d4">PRIVACY</a> &nbsp;•&nbsp; WASD MOVE &nbsp;•&nbsp; SPACE DASH &nbsp;•&nbsp; E HERO POWER &nbsp;•&nbsp; P PAUSE &nbsp;•&nbsp; M MUTE</p>
       </div>
     </div>
 
@@ -102,13 +100,15 @@
         <h2>HOW TO PLAY</h2>
         <ul class="how-list">
           <li><b>Move</b> — WASD, arrow keys, or touch. Weapons fire automatically. <b>Space</b> (or double-tap) dashes with i-frames.</li>
-          <li><b>Hero power</b> — press <b>E</b> (or the E button). Each of the 15 heroes has a unique power. Most heroes are expensive coin unlocks (5,000–100,000) or hard achievements.</li>
+          <li><b>Hero power</b> — press <b>E</b> (or the E button). Each of the 15 heroes has a unique power. Heroes unlock with coins (5,000–100,000), hard achievements, or — for the 3 legendary heroes — reaching Level 200 / 300 / 400 in one run. Every hero card shows its description and passive, locked or not.</li>
           <li><b>Level up</b> — choose 1 of 3 upgrades. Paired upgrades evolve at rank 2.</li>
           <li><b>Power-ups</b> — strong abilities drop in the void, including BONK KNOCKBACK and 10 extremely powerful RARES (Voidfall Crown, Phoenix Ledger, Mirror Legion…). Five are free; the rest are permanent coin unlocks in the Shop.</li>
           <li><b>Void Chest</b> — a very rare chest appears in the void. Open it for <b>10 card picks in a row</b>.</li>
           <li><b>Resonance Wave</b> — kills charge the meter. Wave lasts 6s, then 24s recharge (30s cycle).</li>
           <li><b>Endless sectors</b> — 10 named sectors, a new one every 2:00 with mutators, then laps repeat harder forever. There is no final sector. First boss at 1:30, then every 2:00 — the ring seals you into an arena duel.</li>
-          <li><b>Leaderboard</b> — every finished run submits to the global board.</li>
+          <li><b>Leaderboard</b> — every finished run submits to the global board (one best entry per player). Score = time×10 + kills×25 + level×150 + bosses×1500; Overdrive adds +50%; final score is capped at 10,000,000. Daily board and Daily Speed Race use the UTC day and reset at 00:00 UTC. By Hero filters each player’s all-time best by the hero used for that best run.</li>
+          <li><b>XP gems</b> — each gem pickup grants at most 5,000 XP before Gem Tempest’s triple bonus; overflow gems merge instead of disappearing, so XP value is preserved.</li>
+          <li><b>Privacy</b> — <a href="privacy.html" target="_blank" rel="noopener">Privacy policy</a>: what the leaderboard stores and why.</li>
           <li><b>Rewards</b> — coins from kills, sectors, bosses, chests, daily quests, achievements and login streaks. Spend them on heroes, power-up unlocks, permanent upgrades and 168 shiny costumes (hat, cape, armor, gloves, boots, aura, trail, pet) in the Costume Shop.</li>
         </ul>
         <button id="btn-how-back" class="big-btn primary">GOT IT</button>
@@ -130,7 +130,7 @@
       <div class="panel shop-panel costume-panel">
         <h2>👑 COSTUME SHOP</h2>
         <p id="costume-coins"></p>
-        <div id="costume-showcase">★ LEGENDARY — NOT FOR SALE. Earn them: survive 30:00 · 100,000 kills · Level 200 · no-damage boss · Sector 30 ★</div>
+        <div id="costume-showcase">★ LEGENDARY — NOT FOR SALE. Earn them: survive 90:00 · 2,500,000 total kills · 25 flawless bosses · 250,000 kills in one run · Sector 75 · 25,000,000 score · survive 45:00 on Overdrive · Level 400 ★</div>
         <canvas id="costume-preview" width="300" height="190"></canvas>
         <p id="costume-equipped"></p>
         <div id="costume-tabs"></div>
@@ -172,7 +172,7 @@
         <div id="name-entry"><span id="end-identity">Leaderboard: Guest#XXXX</span></div>
         <div id="end-stats"></div>
         <div class="menu-buttons">
-          <button id="btn-revive" class="big-btn revive hidden">▶ WATCH AD — REVIVE AT 50% HP</button>
+          <button id="btn-revive" class="big-btn revive hidden" aria-label="Watch ad to revive at 50 percent HP">🎬 WATCH AD — REVIVE AT 50% HP</button>
           <button id="btn-again" class="big-btn primary">▶ PLAY AGAIN</button>
           <button id="btn-share-card" class="big-btn">📸 DOWNLOAD SCORE CARD</button>
           <button id="btn-challenge" class="big-btn">⚔ CHALLENGE A FRIEND (same seed)</button>
@@ -209,7 +209,7 @@
     <div id="leaderboard" class="overlay hidden">
       <div class="panel lb-panel">
         <h2>BONK THE VOID LEADERBOARD</h2>
-        <p class="lb-note">Worldwide scores only. Score = time&times;10 + kills&times;25 + level&times;150 + bosses&times;1500.</p>
+        <p class="lb-note" id="lb-note">One best entry per player. Score = time&times;10 + kills&times;25 + level&times;150 + bosses&times;1500; Overdrive +50%; capped at 10,000,000.</p>
         <div id="lb-tabs">
           <button class="lb-tab active" data-tab="all">GLOBAL ALL-TIME</button>
           <button class="lb-tab" data-tab="daily">DAILY</button>
@@ -223,6 +223,6 @@
     </div>
   </div>
 </div>
-<script src="game.js?v=14"></script>
+<script src="game.js?v=16"></script>
 </body>
 </html>

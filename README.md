@@ -16,7 +16,7 @@ WebAudio (original chiptune-metal). Total game size well under 1 MB.
 - True pixel art: the canvas backing store is **960×540**, upscaled
   nearest-neighbour with smoothing off (logical space 1280×720).
 - Hand-defined sprite maps (string grids) for the **15 heroes**,
-  **27 enemy types** (skeleton, bat, ghost wolf, ogre, stone golem, slime,
+  **30 enemy types** (skeleton, bat, ghost wolf, ogre, stone golem, slime,
   cultist, necromancer, goblin, demon knight, stinger, weaver, bulwark,
   hexer, raider, mirage, pikeman, reaver, dreadnought, great-demon bosses…),
   gems, power-up icons and props (torches, bones, crystals, ruins, stumps).
@@ -106,13 +106,18 @@ the single-file `BONK-THE-VOID-play.html` playtest build, or serve the folder:
   zones), Agent Saka (royal charges), Agent Taka (spiral queen),
   Master Zaka (slam titan), SERAPH OF RUIN (mirror clones), KAIZAROTH
   (portal summons), MOTHER OF THORNS (gravity pull + thorn lines) and
-  THE LAST ECLIPSE (darkness arena), VORATH THE UNSEEN (teleport blink + fake-out charges), SABLE SERPENT (zigzag venom), ORBITAL WIDOW (orbit strafe) and PHASELESS SAINT (phase-shift immunity). Telegraphs (beam + charging orb, rune circles, shockwaves, meteor
+  THE LAST ECLIPSE (darkness arena), VORATH THE UNSEEN (teleport blink + fake-out charges), SABLE SERPENT (zigzag venom), ORBITAL WIDOW (orbit strafe) and PHASELESS SAINT (phase-shift immunity), VELMIRA FROST EMPRESS, GORATH THE VOID MAW, TEMPEST KING and CHRONARCH — **16 bosses** total. Telegraphs (beam + charging orb, rune circles, shockwaves, meteor
   shadows) deal real dodgeable damage. Phase 3 enrages every boss.
 - **15 heroes** (not ships), each with a distinct sprite, stat
-  profile (SPD/ARM/DMG/MAG) and a unique **E-key power**: BONKER, LANCER,
-  AEGIS, HELIOS, WRAITH, BUZZKILL, PYRE, GLACIA, TEMPEST, UMBRA, ORACLE,
-  ECLIPSE. Most are long-term unlocks: 5,000-100,000 coins or hard
-  achievements (survival, boss kills, kill/sector milestones).
+  profile (SPD/ARM/DMG/MAG), description + passive shown locked or not,
+  and a unique **E-key power**: BONKER, LANCER, AEGIS, HELIOS, WRAITH,
+  BUZZKILL, PYRE, GLACIA, TEMPEST, UMBRA, ORACLE, ECLIPSE, plus the
+  legendary AURELION / NYXAR / CHRONARCH. Unlocks: 5,000-100,000 coins,
+  hard achievements, or Level 200 / 300 / 400 in one run for the
+  legendary heroes (never coin-buyable). Aurelion has a permanent
+  radiant aura and revives once at 50% HP (separate from Phoenix
+  Ledger's 60%); Nyxar drags/slows nearby enemies; Chronarch makes
+  nearby enemies crawl and halves dash cooldown to 1.0s.
 - **Strong power-ups** float in the void as world pickups (a new one every
   ~12-18s, labelled, 45s to grab); instant power-up level cards are rare.
   Magnet, Void Bomb, Full Heart and Overclock drop free; a **Void Chest** spawns very rarely in the void and
@@ -140,7 +145,9 @@ the single-file `BONK-THE-VOID-play.html` playtest build, or serve the folder:
   runes, wings and a crown to the hero.
 - **Daily Speed Race:** same seed for everyone, kill Agent Raka fastest;
   splits, live race clock and today's best on the home screen, alongside
-  the daily + global leaderboards with TOP X% standing.
+  the daily + global leaderboards with TOP X% standing. Daily board,
+  race, quests and login streak all use the **UTC day** (reset 00:00 UTC).
+  Daily quests accumulate progress across every run that day.
 - **Share hooks:** downloadable score-card image, challenge-a-friend seeded link
   (`?seed=N` — same run), prominent daily seed, near-rank taunt on the end screen.
 - **Rewards:** coins from kills, sector bonuses, bosses/elites, chests,
@@ -148,8 +155,7 @@ the single-file `BONK-THE-VOID-play.html` playtest build, or serve the folder:
   daily login streak. End screen breaks down every coin source.
 - **Level-up evolutions:** paired upgrades evolve at rank 2
   (Storm Array, Aegis Saw, Tempest Engine, Supernova Core, Event Horizon).
-- Shop (permanent upgrades + power-up unlocks), achievements with coin rewards, daily quests, login streak, daily seed run, Overdrive
-  (+50% score), revive via rewarded ad where the portal supports it.
+- Shop (permanent upgrades + power-up unlocks), achievements with coin rewards, daily quests, login streak, daily seed run, Overdrive (+50% score; final score capped at 10,000,000), revive via rewarded ad where the portal supports it. Score = time×10 + kills×25 + level×150 + bosses×1500.
 
 ## Leaderboard & player identity
 
@@ -187,13 +193,17 @@ the single-file `BONK-THE-VOID-play.html` playtest build, or serve the folder:
 
 ## Packaging
 
-- `bonk-the-void-crazygames.zip` — portal upload build (game files at zip root).
-- `bonk-the-void-itch.zip` — itch.io HTML5 upload build (no portal SDK).
+- `bonk-the-void-crazygames.zip` — CrazyGames build (CrazyGames SDK only).
 - `bonk-the-void-poki.zip` — Poki build (Poki SDK only).
-- `BONK-THE-VOID-play.html` — single-file playtest (CrazyGames SDK stripped).
-  Do not submit this file to portals.
-- PWA: `manifest.webmanifest` + `sw.js` + icons (offline app shell;
-  service worker does not register inside portal iframes).
+- `bonk-the-void-gamedistribution.zip` — GameDistribution build (GD hooks
+  guarded; SDK stays off until a real `GD_GAME_ID` is configured).
+- `bonk-the-void-itch.zip` — itch.io HTML5 build (no portal SDK).
+- Portal ZIPs contain only `index.html` (root), `game.js`, `style.css`,
+  `icon.svg` and `privacy.html` — no README, service worker or manifest.
+- `BONK-THE-VOID-play.html` — single-file playtest build (no portal SDK,
+  no service worker). Do not submit this file to portals.
+- PWA (root/self-hosted only): `manifest.webmanifest` + `sw.js` + icons;
+  the service worker never registers on a portal hostname/marker.
 - Android: `android/` Capacitor wrapper + `android/ANDROID.md`
   (Play Store path; the signing keystore is generated by the account
   holder — none is included).
@@ -216,8 +226,7 @@ network entirely). The board query is `orderBy score desc, limit 100`
 (`count where score > best`) — no collection scans at any player count.
 Legacy UUID-keyed docs are left
 untouched and merge into the same row by name when displayed. The daily
-board is a separate collection `daily_YYYY-MM-DD`, also one doc per name. The hero board filters the
-best entries client-side. Legacy `n_<NAME>` docs from the old name-entry
+board is a separate collection `daily_YYYY-MM-DD` (UTC date), also one doc per name. The hero board filters each player’s all-time best entry by the hero used for that best run — it is not a separate best-per-hero board. Legacy `n_<NAME>` docs from the old name-entry
 build stay on the board untouched. Publish these rules in Firebase Console →
 Firestore → Rules (project `voidborn-game-4d3ee`):
 
@@ -253,7 +262,9 @@ true ownership. Display names up to 16 chars fit the rules as published. After
 publishing, delete legacy duplicate docs in `scores` once so the board
 starts clean.
 
-## v16 — brutal bosses + costume shop
+## Historical version notes (superseded counts/prices below are history, not current)
+
+### v16 — brutal bosses + costume shop
 - Bosses hit much harder: more HP/shield/damage, faster movement and
   attack cadence, denser/faster bullet patterns, phase-change bullet
   bursts + add summons, and a FINAL FURY phase below 18% HP. Late laps
@@ -269,7 +280,7 @@ starts clean.
   shown in the shop. Cosmetics never affect stats or score.
 
 
-## v21 overhaul (27 Dec 2026)
+### v21 overhaul (27 Dec 2026)
 - 5 new crafted monsters with unique telegraphed abilities: Void Mantis
   (scythe combo), Prism Golem (splitting refraction shards), Chrono Wisp
   (time sap), Gravemaw (vacuum bite), Star Serpent (constellation + charge).
@@ -287,7 +298,7 @@ starts clean.
   No own server needed (Firebase leaderboard; Poki CSP approval required).
 - Build stamp v21 shown in menu; assets versioned ?v=12.
 
-## v22 legendary update (27 Dec 2026)
+### v22 legendary update (27 Dec 2026)
 - **111 achievements**, targets made much harder across every category,
   plus 11 extreme achievements (60:00 survive, 75k kills/run, 2M total
   kills, 750 bosses, Sector 100, Level 400, 10M score, 150 costumes...).
@@ -303,3 +314,62 @@ starts clean.
   (AURELION), **300** (NYXAR) and **400** (CHRONARCH) in one run.
   Never coin-buyable.
 - Build stamp v22 shown in menu; assets versioned ?v=13.
+
+## v24 full-audit update (27 Dec 2026)
+
+Current counts: **15 heroes · 16 bosses · 30 enemy types · 111
+achievements · 168 costumes · 13 spells · 25 power-ups (10 rares)**.
+Build stamp v24 in menu; assets versioned `?v=15`.
+
+- Input/bugs: key-repeat + typing/overlay guards, blur pauses, touch
+  preventDefault, zero-size canvas guard, stuck-edge exploit closed
+  (escape has a cooldown, grants no invulnerability and no dash reset),
+  escape dash respects cooldown, hard caps + despawn for
+  elites/goblins/mirage decoys, boss/elite catch-up cannot burst,
+  smart-dodge throttled, render culling + gradient cache, NaN
+  sanitization (meta/damage/boss), DoT no longer spams crit/knockback,
+  direct-HP deaths handled, freeze/telegraph/enemy-bullet timers
+  consistent, effect timers extend instead of shortening, Static Heart
+  resonance math fixed, cap splicing protects the Void Chest, boss
+  telegraphs and guaranteed spell orbs, lowFx particle cap at creation,
+  audio delay arguments + node accounting fixed, pagehide autosave,
+  test hook gated behind `?test=1` (or localhost/file).
+- Balance: elite HP flattened below boss HP, late enemy HP growth
+  softened (polynomial time + gentler sector exponent; density/speed
+  keep it hard), boss `speedMul` actually used, both mutators fire,
+  late roster fallback variety, shrines respect stat caps, legendary
+  passives implemented (Aurelion aura + 50% revive, Nyxar drag/slow,
+  Chronarch crawl), hero description/passive visible while locked, buy
+  confirmation, `startRun` verifies the hero is unlocked, evolution /
+  power-up / spell-cooldown text matches actual effects, instant
+  power-up cards use drop-weight rarity, chest picks never merge with
+  XP level-ups, guaranteed spell orbs always drop, costume prices
+  monotonic with reachable-ish Mythical prices, achievement names match
+  targets with monotonic-ish rewards, XP/gem cap disclosed in-game
+  (5,000 XP per gem pickup; overflow gems merge), coin multipliers say
+  they stack, shop magnet text exact (+16/rank), daily quests
+  cumulative with a fair picker, score cap + Overdrive text, player
+  text says HP (not hull).
+- Platform/UI: root loads no portal SDK (dynamic/host-based; portal
+  packages carry a marker + only their own SDK), SDK ready latching,
+  identity late migration + full-username hash (guests stay
+  `Guest#XXXX`), CrazyGames midgame ads at death/level milestones
+  (deferred to the natural break) + portal mute sync, Poki commercial
+  break + rewarded revive + `privacy.html`, GameDistribution
+  config/ad hooks guarded behind an empty `GD_GAME_ID` placeholder,
+  daily board/race UTC clarity, leaderboard queue dedupe by day +
+  identity, fetch timeouts, sequence guards, hero-board note, revive
+  happens before submission with complete rollback and idempotent
+  timed-out ads, portrait PLAY always visible with safe-area + `dvh`,
+  ARIA labels, zoom no longer disabled, service-worker portal
+  detection + v24 cache scope, manifest PNG/maskable icons, stale
+  pre-v24 ZIPs archived, single-file playtest rebuilt.
+
+Remaining external blockers (nothing invented, nothing submitted):
+Poki CSP approval for `https://firestore.googleapis.com`;
+GameDistribution real `gameId`; CrazyGames leaderboard encryption key
+(`CG_LEADERBOARD_KEY`).
+
+## v25 pro overhaul (27 Dec 2026)
+
+Unique 16x16 small-pixel icons for every spell/power-up/upgrade (cards, home, shop, HUD, pickups); 111 achievements with much tougher targets (easier-era unlocks re-locked once); stronger bosses with 65%/35% phase gates and build/time HP scaling; endless upgrade paths + synergies so level-ups stay meaningful past 60 minutes. Build stamp v25; assets `?v=16`.
