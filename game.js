@@ -9,7 +9,7 @@ const VIEW_SCALE = 0.47;                   // v15: zoom in just a little from v1
 const TIER_TIME = 120;                     // tier up every 2:00
 const BOSS_EVERY = 120;                    // named boss every 2:00 (first at 1:30)
 const DASH_TIME = 0.35;                    // fixed-direction dash burst; cooldown is 2s
-const BUILD_STAMP = 'v39-daily-board-old-lb-thin-font-2026-12-27';
+const BUILD_STAMP = 'v40-home-heroes-2x-2026-12-27';
 const $ = id => document.getElementById(id);
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const finiteOr = (v, fallback) => Number.isFinite(Number(v)) ? Number(v) : fallback;
@@ -2006,7 +2006,7 @@ async function startRun(daily) {
   $('boss-bar').classList.add('hidden');
   $('objective').textContent = daily ? dailyTrialHudText()
     : run.challenge !== null && run.challenge !== undefined ? '⚔ CHALLENGE SEED ' + run.seed + ' — beat your friend!'
-    : 'BONK THE VOID — v39';
+    : 'BONK THE VOID — v40';
     state = 'playing';
   CG.gameplayStart();
   toast(daily ? 'DAILY — MOST KILLS IN 5:00' : 'BONK THE VOID', '#ffd166');
@@ -7112,7 +7112,7 @@ function renderCharacters() {
     const bars = Object.entries(c.bars).map(([k, v]) =>
       '<span class="stat-row"><em>' + k + '</em><span class="stat-track"><span class="stat-fill" style="width:' +
       (v * 20) + '%"></span></span></span>').join('');
-    b.innerHTML = '<canvas class="hero-preview" width="112" height="64"></canvas>' +
+    b.innerHTML = '<canvas class="hero-preview" width="224" height="128"></canvas>' +
       '<b>' + c.name + '</b>' +
       '<span class="hero-desc">' + HERO_LORE[c.id].tag + '</span>' +
       '<span class="hero-power">E — ' + c.power + ' (' + c.cd + 's)</span>' +
@@ -7123,9 +7123,9 @@ function renderCharacters() {
     const cv = b.querySelector('.hero-preview');
     if (cv) { const g = cv.getContext('2d');
       g.imageSmoothingEnabled = false; 
-      g.translate(56, 42);
+      g.translate(112, 84);
       if (!unlocked && !c.legendary) g.globalAlpha = 0.45; // legendary heroes stay fully visible as a preview
-      drawHeroPreview(g, c, 1.1);
+      drawHeroPreview(g, c, 2.2);
       g.globalAlpha = 1;
     }
     b.setAttribute('aria-label', c.name + (unlocked ? '' : ' locked: ' + c.unlock) +
