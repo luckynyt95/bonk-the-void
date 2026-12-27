@@ -9,7 +9,7 @@ const VIEW_SCALE = 0.47;                   // v15: zoom in just a little from v1
 const TIER_TIME = 120;                     // tier up every 2:00
 const BOSS_EVERY = 120;                    // named boss every 2:00 (first at 1:30)
 const DASH_TIME = 0.35;                    // fixed-direction dash burst; cooldown is 2s
-const BUILD_STAMP = 'v37-rich-leaderboard-2026-12-27';
+const BUILD_STAMP = 'v38-tiny5-font-2026-12-27';
 const $ = id => document.getElementById(id);
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const finiteOr = (v, fallback) => Number.isFinite(Number(v)) ? Number(v) : fallback;
@@ -1997,7 +1997,7 @@ async function startRun(daily) {
   $('boss-bar').classList.add('hidden');
   $('objective').textContent = daily ? dailyTrialHudText()
     : run.challenge !== null && run.challenge !== undefined ? '⚔ CHALLENGE SEED ' + run.seed + ' — beat your friend!'
-    : 'BONK THE VOID — v37';
+    : 'BONK THE VOID — v38';
     state = 'playing';
   CG.gameplayStart();
   toast(daily ? 'DAILY — MOST KILLS IN 5:00' : 'BONK THE VOID', '#ffd166');
@@ -5375,7 +5375,7 @@ const ICON_MOTIFS = {
   'up:regen':m=>{m.R(7,2,3,12);m.R(2,7,12,3);m.R(7,7,3,3,'W');m.P(3,3,'D');m.P(13,13,'D');},
   'up:crit':m=>{m.C(8,8,6);m.C(8,8,3,'D');m.P(8,8,'W');m.L(8,0,8,3,'W');m.L(8,13,8,15,'W');m.L(0,8,3,8,'W');m.L(13,8,15,8,'W');},
   'up:armor':m=>{m.R(4,2,8,3);m.R(3,5,10,5);m.L(3,10,8,14);m.L(13,10,8,14);m.R(7,4,2,7,'W');m.P(8,12,'D');},
-  'up:hp':m=>{m.C(5,6,3,'A',true);m.C(11,6,3,'A',true);m.D(8,10,5);m.P(5,5,'W');m.R(7,8,2,2,'D');},
+  'up:hp':m=>{m.R(3,2,3,1);m.R(10,2,3,1);m.R(2,3,5,1);m.R(9,3,5,1);m.R(2,4,12,2);m.R(3,6,10,2);m.R(4,8,8,1);m.R(5,9,6,1);m.R(6,10,4,1);m.R(7,11,2,2);m.R(3,4,2,2,'W');m.P(5,3,'W');m.R(11,6,2,2,'D');m.R(9,8,2,1,'D');m.P(8,10,'D');m.P(8,6,'W');},
   'up:xp':m=>{m.D(8,7,5);m.D(8,7,2,'W');m.L(8,12,8,14,'D');m.P(3,3,'W');m.P(13,4,'W');},
   // power-ups
   bonk:m=>{m.R(2,2,9,5);m.R(3,3,7,1,'W');m.R(6,7,3,7,'D');for(let i=0;i<6;i++){const a=i/6*Math.PI*2;m.P(Math.round(12+Math.cos(a)*3),Math.round(8+Math.sin(a)*5),'W');}},
@@ -5383,7 +5383,7 @@ const ICON_MOTIFS = {
   chest:m=>{m.R(2,4,12,9);m.R(2,4,12,2,'D');m.R(7,7,3,4,'W');m.P(8,9,'K');m.L(2,7,14,7,'K');},
   sigil:m=>{m.D(8,8,6);m.D(8,8,3,'W');m.P(8,8,'K');m.P(8,1,'W');m.P(8,14,'W');m.P(1,8,'W');m.P(14,8,'W');},
   bomb:m=>{m.C(8,10,5,'A',true);m.R(6,7,3,3,'W');m.L(10,5,13,2,'D');m.P(14,1,'W');m.P(12,1,'D');m.P(14,4,'D');},
-  heart:m=>{m.C(5,6,3,'A',true);m.C(11,6,3,'A',true);m.D(8,10,5);m.R(4,4,2,2,'W');m.L(6,9,10,9,'D');},
+  heart:m=>{m.R(3,2,3,1);m.R(10,2,3,1);m.R(2,3,5,1);m.R(9,3,5,1);m.R(2,4,12,2);m.R(3,6,10,2);m.R(4,8,8,1);m.R(5,9,6,1);m.R(6,10,4,1);m.R(7,11,2,2);m.R(3,4,2,2,'W');m.P(5,3,'W');m.R(11,6,2,2,'D');m.R(9,8,2,1,'D');m.P(8,10,'D');},
   overclock:m=>{m.L(10,1,5,8);m.L(5,8,9,8,'W');m.L(9,8,4,14);m.C(12,12,2,'D');m.P(3,3,'W');},
   doubledmg:m=>{m.L(3,13,11,3);m.L(13,13,5,3,'D');m.R(7,7,2,2,'W');m.P(8,2,'W');m.P(2,8,'D');m.P(14,8,'D');},
   invincible:m=>{m.R(4,2,8,3);m.R(3,5,10,5);m.L(3,10,8,14);m.L(13,10,8,14);m.D(8,7,2,'W');},
@@ -5404,13 +5404,13 @@ const ICON_MOTIFS = {
   gemtempest:m=>{m.D(8,8,5);m.D(8,8,2,'W');m.L(2,3,5,3,'D');m.L(11,13,14,13,'D');m.P(13,3,'W');},
   dawnward:m=>{m.R(4,3,8,3);m.R(3,6,10,4);m.L(3,10,8,14);m.L(13,10,8,14);m.C(8,7,2,'W',true);m.L(8,1,8,3,'D');},
   // permanent shop upgrades (v29): own detailed pixel art, same style
-  'perm:vit':m=>{m.C(5,5,3,'A',true);m.C(11,5,3,'A',true);m.D(8,10,5);m.R(4,4,2,2,'W');m.L(8,7,8,12,'D');m.P(6,9,'W');m.P(10,9,'W');},
+  'perm:vit':m=>{m.R(3,2,3,1);m.R(10,2,3,1);m.R(2,3,5,1);m.R(9,3,5,1);m.R(2,4,12,2);m.R(3,6,10,2);m.R(4,8,8,1);m.R(5,9,6,1);m.R(6,10,4,1);m.R(7,11,2,2);m.R(3,4,2,2,'W');m.P(5,3,'W');m.R(11,6,2,2,'D');m.R(9,8,2,1,'D');m.P(8,10,'D');m.R(7,5,2,5,'D');m.R(6,7,4,1,'D');},
   'perm:pow':m=>{m.D(8,8,6);m.D(8,8,3,'D');m.C(8,8,1,'W',true);m.L(8,0,8,3,'W');m.L(0,8,3,8,'W');m.L(13,8,15,8,'W');m.L(8,13,8,15,'W');m.P(3,3,'D');m.P(13,13,'D');},
   'perm:swift':m=>{m.R(3,3,4,7);m.R(3,9,10,3);m.R(11,10,3,2,'D');m.R(4,4,2,2,'W');m.L(1,13,6,13,'D');m.L(8,14,13,14,'W');m.P(14,6,'W');},
   'perm:greed':m=>{m.C(8,8,6,'A',true);m.C(8,8,4,'D');m.R(7,5,2,6,'W');m.P(6,6,'W');m.P(10,10,'W');m.P(3,3,'D');m.P(13,4,'D');},
   'perm:mag':m=>{m.R(3,1,4,9);m.R(9,1,4,9);m.R(3,9,10,4);m.R(3,1,4,3,'W');m.R(9,1,4,3,'W');m.R(7,10,2,2,'D');m.P(1,14,'D');m.P(14,14,'D');m.P(8,15,'W');},
   'perm:arm':m=>{m.R(4,1,8,3);m.R(3,4,10,6);m.L(3,10,8,15);m.L(13,10,8,15);m.R(7,3,2,8,'W');m.D(8,7,2,'D');m.P(5,5,'W');m.P(11,5,'W');},
-  staticheart:m=>{m.C(5,6,3,'A',true);m.C(11,6,3,'A',true);m.D(8,10,5);m.L(9,6,7,10,'W');m.L(7,10,9,10,'W');m.L(9,10,7,13,'D');},
+  staticheart:m=>{m.R(3,2,3,1);m.R(10,2,3,1);m.R(2,3,5,1);m.R(9,3,5,1);m.R(2,4,12,2);m.R(3,6,10,2);m.R(4,8,8,1);m.R(5,9,6,1);m.R(6,10,4,1);m.R(7,11,2,2);m.R(3,4,2,2,'W');m.P(5,3,'W');m.R(11,6,2,2,'D');m.R(9,8,2,1,'D');m.P(8,10,'D');m.L(9,4,7,8,'W');m.L(7,8,9,8,'W');m.L(9,8,7,12,'K');},
 };
 const ICON_MAPS = {};
 for (const k of Object.keys(ICON_MOTIFS)) ICON_MAPS[k] = buildIconMap(ICON_MOTIFS[k]);
@@ -5631,7 +5631,7 @@ function render() {
         ctx.fillStyle = '#6b5636'; ctx.fillRect(-13, -52, 26, 78);
         ctx.fillStyle = '#8a6d3b'; ctx.fillRect(-18, -62, 36, 11); ctx.fillRect(-18, 18, 36, 10);
         ctx.shadowColor = 'rgba(231,200,115,0.5)'; ctx.shadowBlur = lowFx ? 0 : (10 * pulse);
-        ctx.fillStyle = '#e7c873'; ctx.font = 'bold 25px "VT323", monospace'; ctx.textAlign = 'center'; ctx.fillText('✦', 0, -14);
+        ctx.fillStyle = '#e7c873'; ctx.font = 'bold 25px "Tiny5", monospace'; ctx.textAlign = 'center'; ctx.fillText('✦', 0, -14);
       }
       ctx.restore();
     }
@@ -5665,7 +5665,7 @@ function render() {
         ctx.strokeStyle = tg.color; ctx.shadowColor = tg.color; ctx.shadowBlur = lowFx ? 0 : (12);
         ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(0, 0, tg.r, 0, TAU); ctx.stroke();
         ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, 0, tg.r * 0.78, 0, TAU); ctx.stroke();
-        ctx.shadowBlur = lowFx ? 0 : (0); ctx.fillStyle = '#fecdd3'; ctx.font = 'bold 25px "VT323", monospace'; ctx.textAlign = 'center';
+        ctx.shadowBlur = lowFx ? 0 : (0); ctx.fillStyle = '#fecdd3'; ctx.font = 'bold 25px "Tiny5", monospace'; ctx.textAlign = 'center';
         const runes = 'ᚱᚨᚦᚱᚨᚦᚱᚨᚦᚱᚨᚦ';
         for (let i = 0; i < 12; i++) { const a = globalT * 0.9 + i / 12 * TAU;
           ctx.fillText(runes[i], Math.cos(a) * tg.r * 0.89, Math.sin(a) * tg.r * 0.89 + 6); }
@@ -5781,7 +5781,7 @@ function render() {
       const ispr = cachedSprite('icon:spell:' + p.spell, ICON_MAPS['spell:' + p.spell] || ICON_MAPS.chest,
         { K: '#14101f', A: def.color, W: '#ffffff', D: '#ffd166' }, false);
       ctx.imageSmoothingEnabled = false; ctx.drawImage(ispr, -27, -27, 54, 54);
-      ctx.font = 'bold 16px "VT323", monospace'; ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 16px "Tiny5", monospace'; ctx.fillStyle = '#ffffff';
       ctx.fillText('SPELL', 0, 44);
       ctx.restore();
     }
@@ -5792,9 +5792,9 @@ function render() {
         const spr = cachedSprite('prop:ruin', PROP_MAPS.ruin.rows, PROP_MAPS.ruin.pal, false);
         drawPx(spr, run.shrine.x, run.shrine.y + Math.sin(globalT * 3) * 5, 84, 84);
         pxRing(run.shrine.x, run.shrine.y, 62 + Math.sin(globalT * 5) * 7, kind.color, 6);
-        ctx.fillStyle = kind.color; ctx.font = 'bold 23px "VT323", monospace'; ctx.textAlign = 'center';
+        ctx.fillStyle = kind.color; ctx.font = 'bold 23px "Tiny5", monospace'; ctx.textAlign = 'center';
         ctx.fillText('⛩ ' + kind.name, run.shrine.x, run.shrine.y + 66);
-        ctx.fillStyle = '#ffffff'; ctx.font = 'bold 17px "VT323", monospace';
+        ctx.fillStyle = '#ffffff'; ctx.font = 'bold 17px "Tiny5", monospace';
         ctx.fillText(kind.desc, run.shrine.x, run.shrine.y + 84);
       }
     }
@@ -5817,7 +5817,7 @@ function render() {
     for (const e of vis) drawEnemy(e);
     if (run.huntElite && !run.huntElite.dead) { // ELITE HUNT marker
       const h = run.huntElite, bobH = Math.sin(globalT * 6) * 6;
-      ctx.fillStyle = '#e84393'; ctx.font = 'bold 44px "VT323", monospace'; ctx.textAlign = 'center';
+      ctx.fillStyle = '#e84393'; ctx.font = 'bold 44px "Tiny5", monospace'; ctx.textAlign = 'center';
       ctx.fillText('🎯', h.x, h.y - h.r - 34 + bobH);
       pxRing(h.x, h.y, h.r + 26 + Math.sin(globalT * 6) * 5, 'rgba(232,67,147,0.85)', 5);
     }
@@ -5965,7 +5965,7 @@ function render() {
     ctx.textAlign = 'center';
     for (const b of bubbles) { if (!inView(b.e.x, b.e.y, 160)) continue;
       const bx = b.e.x, by = b.e.y - (b.e.r || 20) - 56;
-      ctx.font = 'bold 22px "VT323", monospace';
+      ctx.font = 'bold 22px "Tiny5", monospace';
       const tw = ctx.measureText(b.text).width + 26;
       ctx.globalAlpha = clamp(Math.min(b.life, b.max - b.life + 0.4) * 2.2, 0, 1);
       ctx.fillStyle = '#0d0a1e';
@@ -6042,7 +6042,7 @@ function drawSpellHud() {
   const ids = Object.keys(run.spells);
   const x0 = 16, y0 = H - 76, sz = 52;
   ctx.save();
-  ctx.font = 'bold 16px "VT323", monospace'; ctx.textAlign = 'left'; ctx.fillStyle = 'rgba(243,239,255,0.85)';
+  ctx.font = 'bold 16px "Tiny5", monospace'; ctx.textAlign = 'left'; ctx.fillStyle = 'rgba(243,239,255,0.85)';
   ctx.fillText(ids.length ? 'SPELLS' : 'SPELLS — find a spell orb', x0, y0 - 8);
   for (let i = 0; i < MAX_SPELLS; i++) {
     const x = x0 + i * (sz + 8), id = ids[i];
@@ -6061,7 +6061,7 @@ function drawSpellHud() {
     ctx.imageSmoothingEnabled = false; ctx.drawImage(ispr, x + 7, y0 + 4, sz - 14, sz - 14);
     if (frac > 0.02) { ctx.fillStyle = 'rgba(3,2,12,0.68)';
       ctx.fillRect(x, y0, sz, sz * frac);
-      ctx.font = 'bold 20px "VT323", monospace'; ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 20px "Tiny5", monospace'; ctx.fillStyle = '#ffffff';
       ctx.fillText(sp.cd.toFixed(1), x + sz / 2, y0 + 30); }
     // level pips
     for (let k = 0; k < 5; k++) {
@@ -6120,7 +6120,7 @@ function drawPowerup(p) {
   ctx.strokeStyle = def.color; ctx.lineWidth = 4;
   ctx.strokeRect(-37, -37, 74, 74);
   if (def.rare) { ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 3; ctx.strokeRect(-44, -44, 88, 88);
-    ctx.fillStyle = '#ffd166'; ctx.font = 'bold 19px "VT323", monospace'; ctx.textAlign = 'center';
+    ctx.fillStyle = '#ffd166'; ctx.font = 'bold 19px "Tiny5", monospace'; ctx.textAlign = 'center';
     ctx.fillText(p.type === 'chest' ? '▣ VOID CHEST — 10 CARDS ▣' : p.type === 'sigil' ? '◆ VOID SIGIL ◆' : '★ RARE ★', 0, -52); }
   if (p.type === 'chest') { const pu = 50 + Math.sin(globalT * 4) * 7;
     ctx.strokeStyle = 'rgba(255,209,102,0.75)'; ctx.lineWidth = 3;
@@ -6128,7 +6128,7 @@ function drawPowerup(p) {
   const spr = cachedSprite('icon:' + p.type, ICON_MAPS[p.type] || ICON_MAPS.chest,
     { K: '#14101f', A: def.color, W: '#ffffff', D: '#ffd166' }, false);
   ctx.imageSmoothingEnabled = false; const ib = Math.sin(globalT * 4 + p.t) * 4; ctx.drawImage(spr, -28, -28 + ib, 56, 56);
-  if (p.type !== 'chest') { ctx.fillStyle = def.color; ctx.font = 'bold 17px "VT323", monospace';
+  if (p.type !== 'chest') { ctx.fillStyle = def.color; ctx.font = 'bold 17px "Tiny5", monospace';
     ctx.textAlign = 'center'; ctx.fillText(def.name.replace(/!$/, ''), 0, 54); }
   ctx.restore();
 }
@@ -6280,7 +6280,7 @@ function drawEnemy(e) {
     ctx.shadowColor = '#ff2d40'; ctx.shadowBlur = lowFx ? 0 : (14);
     ctx.beginPath(); ctx.arc(e.x, e.y, e.r * 1.5 + wf * 46, 0, TAU); ctx.stroke();
     ctx.shadowBlur = lowFx ? 0 : (0);
-    ctx.font = 'bold 44px "VT323", monospace'; ctx.textAlign = 'center';
+    ctx.font = 'bold 44px "Tiny5", monospace'; ctx.textAlign = 'center';
     ctx.fillStyle = '#14101f'; ctx.fillText('!', px(e.x) + 2, px(e.y - e.r - 30) + 2);
     ctx.fillStyle = '#ff2d40'; ctx.fillText('!', px(e.x), px(e.y - e.r - 30));
   }
@@ -6734,7 +6734,7 @@ function menuLbRowsHtml(rows, emptyMsg) {
     (isMyRow(e, idn) ? ' me' : '') + '">' +
     '<span class="rk">' + (medals[i] || '#' + (i + 1)) + '</span>' +
     '<span class="nm">' + escapeHtml(e.name) + '</span>' +
-     '<span class="tm">' + fmtTime(e.time) + ' • ' + escapeHtml(displayHeroName(e)) + ' • Lv ' + (e.level||1) + ' • Sector ' + (e.tier||1) + '<br>' + (e.kills||0).toLocaleString() + ' kills • ' + (e.bosses||0) + ' bosses</span>' +
+      '<span class="tm">' + fmtTime(e.time) + ' • ' + escapeHtml(displayHeroName(e)) + ' • Lv ' + (e.level||1) + ' • Sector ' + (e.tier||1) + '<br>' + (e.kills||0).toLocaleString() + ' kills • ' + (e.bosses||0) + ' bosses</span>' +
     '<span class="sc">' + e.score.toLocaleString() + '</span></div>'
   ).join('');
 }
@@ -7733,23 +7733,23 @@ function downloadScoreCard() {
     x.globalAlpha = 0.25 + (i % 5) * 0.12; x.fillRect((i * 173) % 1080, (i * 311) % 1350, 8, 8); }
   x.globalAlpha = 1; x.strokeStyle = '#ffd166'; x.lineWidth = 14; x.strokeRect(28, 28, 1024, 1294);
   x.textAlign = 'center'; x.fillStyle = '#f3efff';
-  x.font = 'bold 92px "VT323", monospace'; x.fillText('BONK', 540, 190);
+  x.font = 'bold 92px "Tiny5", monospace'; x.fillText('BONK', 540, 190);
   x.fillStyle = '#ff4757'; x.fillText('THE VOID', 540, 292);
-  x.fillStyle = '#8b85b3'; x.font = 'bold 34px "VT323", monospace';
+  x.fillStyle = '#8b85b3'; x.font = 'bold 34px "Tiny5", monospace';
   x.fillText(identity().name + '  •  ' + heroOf(run.character).name, 540, 372);
-  x.fillStyle = '#ffd166'; x.font = 'bold 150px "VT323", monospace';
+  x.fillStyle = '#ffd166'; x.font = 'bold 150px "Tiny5", monospace';
   x.fillText(computeScore().toLocaleString(), 540, 560);
-  x.fillStyle = '#7ef0d4'; x.font = 'bold 40px "VT323", monospace'; x.fillText('SCORE', 540, 622);
+  x.fillStyle = '#7ef0d4'; x.font = 'bold 40px "Tiny5", monospace'; x.fillText('SCORE', 540, 622);
   const rows = [['🪙 COINS', (run.coins || 0).toLocaleString()], ['☠ KILLS', run.kills.toLocaleString()],
     ['⏱ SURVIVED', fmtTime(run.t)], ['⭐ LEVEL', player.level], ['👑 BOSSES', run.bossesBonked],
     ['🌀 SECTOR', run.tier]];
-  x.font = 'bold 46px "VT323", monospace';
+  x.font = 'bold 46px "Tiny5", monospace';
   rows.forEach((r, i) => { const y = 730 + i * 78;
     x.textAlign = 'left'; x.fillStyle = '#b9b3d9'; x.fillText(r[0], 190, y);
     x.textAlign = 'right'; x.fillStyle = '#f3efff'; x.fillText(String(r[1]), 890, y); });
-  x.textAlign = 'center'; x.fillStyle = '#ff8fa3'; x.font = 'italic bold 36px "VT323", monospace';
+  x.textAlign = 'center'; x.fillStyle = '#ff8fa3'; x.font = 'italic bold 36px "Tiny5", monospace';
   x.fillText(run.deathCause ? 'Fell to ' + run.deathCause : 'The void bonked back.', 540, 1242);
-  x.fillStyle = '#8b85b3'; x.font = 'bold 28px "VT323", monospace';
+  x.fillStyle = '#8b85b3'; x.font = 'bold 28px "Tiny5", monospace';
   x.fillText('Beat this run — challenge seed ' + (run.seed ?? ''), 540, 1296);
   const a = document.createElement('a');
   a.download = 'bonk-the-void-' + computeScore() + '.png';
