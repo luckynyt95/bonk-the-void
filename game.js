@@ -9,7 +9,7 @@ const VIEW_SCALE = 0.47;                   // v15: zoom in just a little from v1
 const TIER_TIME = 120;                     // tier up every 2:00
 const BOSS_EVERY = 120;                    // named boss every 2:00 (first at 1:30)
 const DASH_TIME = 0.35;                    // fixed-direction dash burst; cooldown is 2s
-const BUILD_STAMP = 'v54-royal-play-2026-12-27';
+const BUILD_STAMP = 'v56-sharp-spells-2026-12-27';
 const $ = id => document.getElementById(id);
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const finiteOr = (v, fallback) => Number.isFinite(Number(v)) ? Number(v) : fallback;
@@ -6066,18 +6066,21 @@ function drawSpellHud() {
     const frac = clamp(sp.cd / cdMax, 0, 1);
     ctx.strokeStyle = sp.lvl >= 5 ? '#ffd166' : def.color; ctx.lineWidth = sp.lvl >= 5 ? 3.5 : 2.5;
     ctx.shadowColor = def.color; ctx.shadowBlur = lowFx ? 0 : (frac <= 0.02 ? 14 : 0);
-    ctx.strokeRect(x, y0, sz, sz); ctx.shadowBlur = lowFx ? 0 : (0);
+    ctx.strokeRect(x, y0, sz, sz); ctx.shadowBlur = 0; ctx.shadowOffsetX = 0; ctx.shadowOffsetY = 0;
     const ispr = cachedSprite('icon:spell:' + id, ICON_MAPS['spell:' + id] || ICON_MAPS.chest,
       { K: '#14101f', A: def.color, W: '#ffffff', D: '#ffd166' }, false);
-    ctx.imageSmoothingEnabled = false; ctx.filter = 'brightness(1.35) saturate(1.25)'; ctx.drawImage(ispr, x + 5, y0 + 2, sz - 10, sz - 10); ctx.filter = 'none';
-    if (frac > 0.02) { // light veil only — icon stays bright, timer small + centred
-      ctx.fillStyle = 'rgba(255,209,102,0.03)';
-      ctx.fillRect(x, y0, sz, sz * frac);
-      ctx.globalAlpha = 0.35; ctx.fillStyle = def.color; ctx.fillRect(x, y0 + sz - 3, sz * (1 - frac), 3); ctx.globalAlpha = 1;
-      ctx.font = '800 11px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(10,6,20,0.18)';
+    // Sharp pixels: no ctx.filter (it resamples/blurs), integer 3x scale of the
+    // 16x16 map (48px) on integer coords, smoothing off.
+    ctx.imageSmoothingEnabled = false; ctx.filter = 'none';
+    ctx.drawImage(ispr, x + 2, y0 + 1, 48, 48);
+    if (frac > 0.02) { // light veil only — icon stays bright, timer small, centred, readable
+      ctx.fillStyle = 'rgba(255,209,102,0.06)';
+      ctx.fillRect(x, y0, sz, Math.round(sz * frac));
+      ctx.globalAlpha = 0.85; ctx.fillStyle = def.color; ctx.fillRect(x, y0 + sz - 3, Math.round(sz * (1 - frac)), 3); ctx.globalAlpha = 1;
+      ctx.font = '900 12px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(10,6,20,0.8)';
       ctx.strokeText(sp.cd.toFixed(1), x + sz / 2, y0 + sz / 2);
-      ctx.fillStyle = 'rgba(255,255,255,0.28)';
+      ctx.fillStyle = 'rgba(255,255,255,0.88)';
       ctx.fillText(sp.cd.toFixed(1), x + sz / 2, y0 + sz / 2);
       ctx.textBaseline = 'alphabetic'; }
     // level pips
