@@ -1,12 +1,12 @@
 /* BONK THE VOID v26 service worker — root/self-hosted build only.
    Portal packages exclude this file and game.js never registers it on a
    portal hostname/marker. Network-first app shell, offline fallback. */
-const CACHE_VERSION = 'bonk-the-void-v42';
+const CACHE_VERSION = 'bonk-the-void-v43';
 const APP_SHELL = [
   './',
   './index.html',
-  './style.css?v=33',
-  './game.js?v=33',
+  './style.css?v=34',
+  './game.js?v=34',
   './manifest.webmanifest',
   './icon.svg',
   './privacy.html',
