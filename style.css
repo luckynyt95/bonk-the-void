@@ -824,3 +824,78 @@ button{font-size:17px}.daily-btn{font-size:20px}.daily-btn small{font-size:15px;
 #menu-lb-best b{font-size:18px;color:#ffd166}
 @media(max-width:700px){.logo{gap:8px}.logo-mark{width:48px;height:48px}.logo-words b{font-size:38px}.logo-words span{font-size:27px;letter-spacing:5px}.logo-tag{font-size:13px;letter-spacing:2px}.menu-lb-row .tm{font-size:12px!important}}
 @media(prefers-reduced-motion:reduce){.logo-mark{animation:none}}
+
+/* v44 compact structure, thin type everywhere, only player ID block highlighted */
+*,*::before,*::after{font-weight:400!important}
+body,button,input,select,textarea{font-family:'Tiny5',monospace!important;letter-spacing:.2px}
+button{font-size:14px}.big-btn{font-size:14px;letter-spacing:.6px;padding:9px 12px}
+.big-btn.primary,.play-row #btn-play{font-size:18px}.daily-btn{font-size:15px!important}.daily-btn small{font-size:12px!important}
+.secondary-row .big-btn{font-size:12px;padding:7px 6px}
+.panel h2,h2{font-size:22px;letter-spacing:2px}h3{font-size:15px}
+#hud{font-size:15px}#objective{font-size:16px}#timer{font-size:26px;letter-spacing:1px}
+#toast{font-size:24px;letter-spacing:1px}#subtoast{font-size:15px;letter-spacing:.5px}
+#boss-name{font-size:clamp(20px,3vw,28px);letter-spacing:1px}
+.logo{gap:10px}.logo-mark{width:52px;height:52px}
+.logo-words b{font-size:clamp(34px,5.4vh,48px);letter-spacing:3px;text-shadow:2px 0 0 #b45309,4px 4px 0 #6d28d9,6px 6px 0 #000}
+.logo-words span{font-size:clamp(23px,3.8vh,34px);letter-spacing:5px;text-shadow:2px 2px 0 #ff2d40,4px 4px 0 #000}
+.logo-tag{font-size:13px;letter-spacing:2px;margin:3px 0 7px}
+
+/* Plain profile area; highlight belongs only to ID + percentile block */
+#profile-card{background:transparent;border:0;box-shadow:none;padding:0;margin-bottom:7px}
+#player-id-block{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:7px 10px;background:linear-gradient(90deg,#2b2110,#120e26 58%,#06251f);border:2px solid #ffd166;box-shadow:0 0 0 1px #7ef0d4,3px 3px 0 #000}
+.player-id-left{display:flex;align-items:center;gap:8px;min-width:0;flex-wrap:wrap}
+#profile-card .profile-label{font-size:10px;letter-spacing:1.5px;color:#b9b3d9}
+#menu-name{width:auto;min-width:0;padding:2px 7px;font-size:15px;letter-spacing:.5px;color:#fff3c4;background:#171006;border:1px solid #ffd166;box-shadow:none;overflow-wrap:anywhere}
+#menu-name-source{font-size:10px;padding:2px 5px;letter-spacing:.5px;box-shadow:none}
+#profile-percentile{margin-left:auto;text-align:right;line-height:1.05;flex:none}
+#profile-percentile span{font-size:10px;letter-spacing:1.2px}
+#profile-percentile b{font-size:18px;letter-spacing:.3px;text-shadow:1px 1px 0 #000}
+#profile-percentile small{font-size:10.5px}
+#profile-stats{font-size:11.5px;line-height:1.35;margin-top:5px}
+
+/* Main leaderboard: compact, structured, nothing truncated */
+#menu-lb{width:292px;min-width:262px;padding:10px;border:2px solid #8a6d1f;box-shadow:4px 4px 0 #000;background:#100c24}
+#menu-lb h3{font-size:15px!important;letter-spacing:1px;padding:6px 3px;border-width:2px;box-shadow:2px 2px 0 #000;white-space:nowrap}
+.menu-lb-note{font-size:11.5px!important;margin:6px 0!important}
+.menu-lb-row{grid-template-columns:30px minmax(0,1fr) auto;grid-template-areas:"rk nm sc" "rk tm sc";gap:2px 7px;margin-bottom:5px;padding:6px 7px;border:1px solid #2a1f5c;border-left:3px solid #45455c;background:#15102b}
+.menu-lb-row .rk{font-size:13px;padding:4px 0;border-width:1px}
+.menu-lb-row .nm{font-size:13.5px;line-height:1.05;letter-spacing:.2px;white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere}
+.menu-lb-row .nm em{font-size:9.5px;padding:0 3px;vertical-align:1px}
+.menu-lb-row .sc{font-size:14.5px;line-height:1;letter-spacing:.2px;text-shadow:1px 1px 0 #000;white-space:nowrap}
+.menu-lb-row .tm{display:flex;flex-direction:column;gap:1px;font-size:11px!important;line-height:1.15;white-space:normal;overflow-wrap:anywhere}
+.menu-lb-row.top1{background:#1d180d;border-color:#6b5518;border-left-color:#ffd166;box-shadow:none}
+.menu-lb-row.me{outline:none;background:#15102b}
+#menu-lb-best{gap:5px;border-top:2px solid #6b5518;padding-top:8px;margin-top:8px}
+#menu-lb-best span{padding:5px 7px;border-width:1px}
+#menu-lb-best small{font-size:9.5px;letter-spacing:1.2px}
+#menu-lb-best b{font-size:14px}
+.menu-lb-empty{font-size:12px}
+
+/* Full leaderboard table also compact/thin */
+#lb-table-wrap table{font-size:12px;min-width:620px}
+#lb-table-wrap th{font-size:10px;padding:5px 7px;letter-spacing:.8px}
+#lb-table-wrap td{padding:5px 7px}
+#lb-table-wrap td.lb-rank{font-size:12px}
+.lb-percentile{font-size:12.5px}.lb-note{font-size:11.5px}.lb-tab{font-size:12px;padding:6px 10px}
+
+@media(max-width:700px){
+  #menu-lb{width:100%;min-width:0;padding:8px}
+  #menu-lb h3{font-size:14px!important}
+  .menu-lb-row{grid-template-columns:28px minmax(0,1fr) auto;padding:5px 6px}
+  .menu-lb-row .nm{font-size:12.5px}.menu-lb-row .sc{font-size:13.5px}.menu-lb-row .tm{font-size:10.5px!important}
+  #player-id-block{gap:8px;padding:6px 8px}
+  #menu-name{font-size:13.5px}#profile-percentile b{font-size:16px}
+  .logo-mark{width:44px;height:44px}.logo-words b{font-size:32px}.logo-words span{font-size:22px;letter-spacing:4px}
+}
+/* v44 row meta uses full row width, wraps cleanly instead of truncating */
+#menu-lb{width:308px}
+.menu-lb-row{grid-template-areas:"rk nm sc" "rk tm tm"}
+.menu-lb-row .tm{flex-direction:row;flex-wrap:wrap;gap:1px 8px}
+.menu-lb-row .tm span{white-space:nowrap}
+@media(max-width:700px){#menu-lb{width:100%}}
+@media(max-width:860px){
+  .menu-overlay{overflow-y:auto;align-items:stretch}
+  #menu-lb{flex:none;max-height:none;overflow:visible}
+  .menu-panel{flex:none;max-height:none;overflow:visible}
+  #profile-stats{overflow-wrap:anywhere}
+}

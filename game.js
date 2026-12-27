@@ -9,7 +9,7 @@ const VIEW_SCALE = 0.47;                   // v15: zoom in just a little from v1
 const TIER_TIME = 120;                     // tier up every 2:00
 const BOSS_EVERY = 120;                    // named boss every 2:00 (first at 1:30)
 const DASH_TIME = 0.35;                    // fixed-direction dash burst; cooldown is 2s
-const BUILD_STAMP = 'v43-logo-leaderboard-2026-12-27';
+const BUILD_STAMP = 'v44-compact-leaderboard-2026-12-27';
 const $ = id => document.getElementById(id);
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const finiteOr = (v, fallback) => Number.isFinite(Number(v)) ? Number(v) : fallback;
@@ -6744,7 +6744,7 @@ function menuLbRowsHtml(rows, emptyMsg) {
     '<span class="rk">' + (medals[i] || '#' + (i + 1)) + '</span>' +
     '<span class="nm">' + escapeHtml(e.name) + (isMyRow(e, idn) ? ' <em>YOU</em>' : '') + '</span>' +
     '<span class="sc">' + e.score.toLocaleString() + '</span>' +
-    '<span class="tm"><span>' + fmtTime(e.time) + ' · ' + escapeHtml(displayHeroName(e)) + '</span><span>Lv ' + (e.level||1) + ' · Sector ' + (e.tier||1) + '</span><span>' + (e.kills||0).toLocaleString() + ' kills · ' + (e.bosses||0) + ' bosses</span></span></div>'
+    '<span class="tm"><span>' + fmtTime(e.time) + ' · ' + escapeHtml(displayHeroName(e)) + ' · Lv ' + (e.level||1) + '</span><span>Sector ' + (e.tier||1) + ' · ' + (e.kills||0).toLocaleString() + ' kills · ' + (e.bosses||0) + ' bosses</span></span></div>'
   ).join('');
 }
 function renderMenuLeaderboard() {
@@ -6780,16 +6780,16 @@ function renderMenuLeaderboard() {
       '<span><small>COINS</small><b>' + (meta.coins || 0).toLocaleString() + '</b></span>'
     : 'No runs yet';
   const pctEl = $('profile-percentile');
-  if (pctEl) pctEl.innerHTML = '<span>GLOBAL</span><b>LOADING…</b>';
+  if (pctEl) pctEl.innerHTML = '<span>GLOBAL PERCENTILE</span><b>LOADING…</b>';
   ownPercentiles().then(pct => {
     if (seq !== menuLbSeq || !pctEl) return;
     const g = pct && pct.global;
     pctEl.innerHTML = g
-      ? '<span>GLOBAL</span><b>' + fmtTopPct(g) + '</b><small>#' + g.rank.toLocaleString() + ' of ' + g.total.toLocaleString() + '</small>'
-      : '<span>GLOBAL</span><b>UNRANKED</b><small>finish a run</small>';
+      ? '<span>GLOBAL PERCENTILE</span><b>' + fmtTopPct(g) + '</b><small>#' + g.rank.toLocaleString() + ' of ' + g.total.toLocaleString() + '</small>'
+      : '<span>GLOBAL PERCENTILE</span><b>UNRANKED</b><small>finish a run</small>';
   }).catch(() => {
     if (seq === menuLbSeq && pctEl)
-      pctEl.innerHTML = '<span>GLOBAL</span><b>UNRANKED</b><small>finish a run</small>';
+      pctEl.innerHTML = '<span>GLOBAL PERCENTILE</span><b>UNRANKED</b><small>finish a run</small>';
   });
 }
 function cardDelta(u) {
