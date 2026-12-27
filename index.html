@@ -3,12 +3,12 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>BONK THE VOID</title>
+<title>Bonk The Void</title>
 <meta name="description" content="BONK THE VOID — arena roguelike. Survive, evolve your weapons, defeat bosses, climb the global leaderboard.">
 <meta name="theme-color" content="#0d0a1a">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg">
-<link rel="stylesheet" href="style.css?v=41">
+<link rel="stylesheet" href="style.css?v=42">
 <!-- No portal SDK loads on the open web. Portal packages carry a
      bonk-portal meta marker plus only their own SDK; game.js also loads
      the matching SDK dynamically on portal hostnames. Signed-in players
@@ -25,7 +25,7 @@
         <div id="hp-box">
           <div id="hp-bar"><div id="hp-fill"></div><span id="hp-text"></span></div>
           <div id="xp-bar"><div id="xp-fill"></div></div>
-          <div id="res-bar" title="Void Resonance"><div id="res-fill"></div><span id="res-text">RESONANCE</span></div>
+          <div id="res-bar" title="Void Resonance"><div id="res-fill"></div><span id="res-text">Resonance</span></div>
           <div id="power-timers"></div>
           <div id="ability-line"></div>
           <div id="dash-line"></div>
@@ -33,7 +33,7 @@
         <div id="hud-center">
           <div id="timer">0:00</div>
           <div id="tier-line">Sector 1 — Obsidian Reach</div>
-          <div id="objective">BONK THE VOID</div>
+          <div id="objective">Bonk the Void</div>
         </div>
         <div id="hud-right">
           <div id="stats-line"></div>
@@ -45,7 +45,7 @@
         </div>
       </div>
       <div id="boss-bar" class="hidden"><div id="boss-name">Agent Raka</div><div id="boss-track"><div id="boss-fill"></div></div></div>
-      <div id="hint" class="hidden">WASD move &nbsp;•&nbsp; Space dash &nbsp;•&nbsp; E hero power</div>
+      <div id="hint" class="hidden">Wasd move &nbsp;•&nbsp; Space dash &nbsp;•&nbsp; E hero power</div>
       <div id="toast" class="hidden"></div>
       <div id="subtoast" class="hidden"></div>
     </div>
@@ -53,7 +53,7 @@
     <!-- Main menu: global leaderboard always visible on the left -->
     <div id="menu" class="overlay menu-overlay">
       <aside id="menu-lb" aria-label="Global leaderboard">
-        <h3 id="menu-lb-title">BONK THE VOID LEADERBOARD</h3>
+        <h3 id="menu-lb-title">Bonk The Void Leaderboard</h3>
         <p class="menu-lb-note" id="menu-lb-note">Global rankings.</p>
         <div id="menu-lb-rows"></div>
         <div id="menu-lb-best"></div>
@@ -63,103 +63,103 @@
         <div id="profile-card">
           <div id="player-id-block">
             <div class="player-id-left">
-              <span class="profile-label">PLAYER ID</span>
-              <span id="menu-name">Guest#XXXX</span>
-              <span id="menu-name-source">GUEST</span>
+              <span class="profile-label">Player Id</span>
+              <span id="menu-name">Guest#Xxxx</span>
+              <span id="menu-name-source">Guest</span>
             </div>
-            <div id="profile-percentile" aria-live="polite"><span>GLOBAL PERCENTILE</span><b>LOADING…</b></div>
+            <div id="profile-percentile" aria-live="polite"><span>Global Percentile</span><b>Loading…</b></div>
           </div>
           <div id="profile-stats"></div>
         </div>
         <div id="quest-line"></div>
         <div class="menu-buttons play-row">
-          <button id="btn-play" class="big-btn primary" aria-label="Play">▶ PLAY</button>
-          <button id="btn-daily" class="big-btn daily-btn">DAILY — MOST KILLS IN 5:00<br><small>new twists every UTC day</small></button>
+          <button id="btn-play" class="big-btn primary" aria-label="Play">▶ Play</button>
+          <button id="btn-daily" class="big-btn daily-btn">Daily — Most Kills In 5:00<br><small>new twists every Utc day</small></button>
         </div>
         <div id="char-select"></div>
-      <div id="hero-detail"></div><div id="build-stamp" style="opacity:.45;font-size:11px;letter-spacing:2px">BUILD v50 · 15 HEROES · 16 BOSSES · 30 ENEMIES · 111 ACHIEVEMENTS · 168 COSTUMES</div>
+      <div id="hero-detail"></div><div id="build-stamp" style="opacity:.45;font-size:11px;letter-spacing:2px">Build v51 · 15 Heroes · 16 Bosses · 30 Enemies · 111 Achievements · 168 Costumes</div>
         <div class="menu-buttons secondary-row">
-          <button id="btn-shop" class="big-btn">⬆ SHOP — UPGRADES & POWER-UPS</button>
-          <button id="btn-costumes" class="big-btn">👑 COSTUME SHOP — 168 ITEMS</button>
-          <button id="btn-leaderboard" class="big-btn">🏆 LEADERBOARD</button>
-          <button id="btn-achievements" class="big-btn">⭐ ACHIEVEMENTS (111)</button>
-          <button id="btn-spells" class="big-btn">✨ SPELLS (13)</button>
+          <button id="btn-shop" class="big-btn">⬆ Shop — Upgrades & Power-Ups</button>
+          <button id="btn-costumes" class="big-btn">👑 Costume Shop — 168 Items</button>
+          <button id="btn-leaderboard" class="big-btn">🏆 Leaderboard</button>
+          <button id="btn-achievements" class="big-btn">⭐ Achievements (111)</button>
+          <button id="btn-spells" class="big-btn">✨ Spells (13)</button>
           <button id="btn-overdrive" class="big-btn ghost">Overdrive: Off</button>
-          <button id="btn-how" class="big-btn ghost">HOW TO PLAY</button>
+          <button id="btn-how" class="big-btn ghost">How To Play</button>
         </div>
         <div id="menu-meta"></div>
         <div id="volume-row">
           <span>&#128266;</span>
           <input id="volume" type="range" min="0" max="100" value="85" aria-label="Volume">
         </div>
-        <p class="controls-line"><a href="privacy.html" target="_blank" rel="noopener" style="color:#7ef0d4">PRIVACY</a> &nbsp;•&nbsp; WASD MOVE &nbsp;•&nbsp; SPACE DASH &nbsp;•&nbsp; E HERO POWER &nbsp;•&nbsp; P PAUSE &nbsp;•&nbsp; M MUTE</p>
+        <p class="controls-line"><a href="privacy.html" target="_blank" rel="noopener" style="color:#7ef0d4">Privacy</a> &nbsp;•&nbsp; Wasd Move &nbsp;•&nbsp; Space Dash &nbsp;•&nbsp; E Hero Power &nbsp;•&nbsp; P Pause &nbsp;•&nbsp; M Mute</p>
       </div>
     </div>
 
     <!-- How to play -->
     <div id="howto" class="overlay hidden">
       <div class="panel">
-        <h2>HOW TO PLAY</h2>
+        <h2>How To Play</h2>
         <ul class="how-list">
-          <li><b>Move</b> — WASD, arrow keys, or touch. Weapons fire automatically. <b>Space</b> (or double-tap) dashes with i-frames.</li>
+          <li><b>Move</b> — Wasd, arrow keys, or touch. Weapons fire automatically. <b>Space</b> (or double-tap) dashes with i-frames.</li>
           <li><b>Hero power</b> — press <b>E</b> (or the E button). Each of the 15 heroes has a unique power. Heroes unlock with coins (5,000–100,000), hard achievements, or — for the 3 legendary heroes — reaching Level 200 / 300 / 400 in one run. Every hero card shows its description and passive, locked or not.</li>
           <li><b>Level up</b> — choose 1 of 3 upgrades. Paired upgrades evolve at rank 2.</li>
-          <li><b>Power-ups</b> — strong abilities drop in the void, including BONK KNOCKBACK and 10 extremely powerful RARES (Voidfall Crown, Phoenix Ledger, Mirror Legion…). Five are free; the rest are permanent coin unlocks in the Shop.</li>
+          <li><b>Power-ups</b> — strong abilities drop in the void, including Bonk Knockback and 10 extremely powerful Rares (Voidfall Crown, Phoenix Ledger, Mirror Legion…). Five are free; the rest are permanent coin unlocks in the Shop.</li>
           <li><b>Void Chest</b> — a very rare chest appears in the void. Open it for <b>10 card picks in a row</b>.</li>
           <li><b>Resonance Wave</b> — kills charge the meter. Wave lasts 6s, then 24s recharge (30s cycle).</li>
           <li><b>Sectors</b> — 10 named sectors, a new one every 2:00 with mutators, then laps repeat harder. First boss at 1:30, then every 2:00 — the ring seals you into an arena duel.</li>
           <li><b>Leaderboard</b> — normal runs submit to the global board (one best entry per player). Score = time×10 + kills×25 + level×150 + bosses×1500; Overdrive adds +50%; final score is capped at 10,000,000. Daily — most kills in 5:00, with explicit daily twists to health, damage, speed, fire rate, crit, magnet, XP, coins, knockback, dash, spells, armor, enemies, spawns, elites and boss damage. Daily scores go only to the separate daily board; the main screen shows only the global leaderboard. By Hero filters each player’s best by the hero used for that best run.</li>
-          <li><b>XP gems</b> — each gem pickup grants at most 5,000 XP before Gem Tempest’s triple bonus; overflow gems merge instead of disappearing, so XP value is preserved.</li>
+          <li><b>Xp gems</b> — each gem pickup grants at most 5,000 Xp before Gem Tempest’s triple bonus; overflow gems merge instead of disappearing, so Xp value is preserved.</li>
           <li><b>Privacy</b> — <a href="privacy.html" target="_blank" rel="noopener">Privacy policy</a>: what the leaderboard stores and why.</li>
           <li><b>Rewards</b> — coins from kills, sectors, bosses, chests, daily quests, achievements and login streaks. Spend them on heroes, power-up unlocks, permanent upgrades and 168 shiny costumes (hat, cape, armor, gloves, boots, aura, trail, pet) in the Costume Shop.</li>
         </ul>
-        <button id="btn-how-back" class="big-btn primary">GOT IT</button>
+        <button id="btn-how-back" class="big-btn primary">Got It</button>
       </div>
     </div>
 
     <!-- Permanent upgrade shop -->
     <div id="shop" class="overlay hidden">
       <div class="panel shop-panel">
-        <h2>SHOP</h2>
+        <h2>Shop</h2>
         <p id="shop-coins"></p>
-        <h3 class="shop-head">PERMANENT UPGRADES</h3><div id="shop-grid"></div><h3 class="shop-head">POWER-UP UNLOCKS — permanent drop pool</h3><div id="power-shop-grid"></div>
-        <button id="btn-shop-back" class="big-btn primary">BACK</button>
+        <h3 class="shop-head">Permanent Upgrades</h3><div id="shop-grid"></div><h3 class="shop-head">Power-Up Unlocks — permanent drop pool</h3><div id="power-shop-grid"></div>
+        <button id="btn-shop-back" class="big-btn primary">Back</button>
       </div>
     </div>
 
     <!-- Costume shop: 168 shiny cosmetics, hat to boots to pet -->
     <div id="costumes" class="overlay hidden">
       <div class="panel shop-panel costume-panel">
-        <h2>👑 COSTUME SHOP</h2>
+        <h2>👑 Costume Shop</h2>
         <p id="costume-coins"></p>
-        <div id="costume-showcase">★ LEGENDARY — NOT FOR SALE. Earn them: survive 90:00 · 2,500,000 total kills · 25 flawless bosses · 250,000 kills in one run · Sector 75 · 25,000,000 score · survive 45:00 on Overdrive · Level 400 ★</div>
+        <div id="costume-showcase">★ Legendary — Not For Sale. Earn them: survive 90:00 · 2,500,000 total kills · 25 flawless bosses · 250,000 kills in one run · Sector 75 · 25,000,000 score · survive 45:00 on Overdrive · Level 400 ★</div>
         <canvas id="costume-preview" width="300" height="190"></canvas>
         <p id="costume-equipped"></p>
         <div id="costume-tabs"></div>
         <div id="costume-rarity-tabs"></div>
         <div id="costume-grid"></div>
-        <button id="btn-costumes-back" class="big-btn primary">BACK</button>
+        <button id="btn-costumes-back" class="big-btn primary">Back</button>
       </div>
     </div>
 
     <!-- Level up -->
     <div id="levelup" class="overlay hidden">
       <div class="panel levelup-panel">
-        <h2 class="levelup-title">LEVEL UP!</h2>
+        <h2 class="levelup-title">Level Up!</h2>
         <p class="levelup-sub">Choose 1 <span class="dim">(1 / 2 / 3)</span></p>
         <div id="cards"></div>
-        <div class="draft-tools"><button id="btn-reroll" class="draft-btn">↻ REROLL (R)</button><button id="btn-banish" class="draft-btn">✕ BANISH (B)</button></div>
+        <div class="draft-tools"><button id="btn-reroll" class="draft-btn">↻ Reroll (R)</button><button id="btn-banish" class="draft-btn">✕ Banish (B)</button></div>
       </div>
     </div>
 
     <!-- Pause -->
     <div id="pause" class="overlay hidden">
       <div class="panel">
-        <h2>PAUSED</h2>
+        <h2 class="manuscript-h">Paused</h2>
         <div class="menu-buttons">
-          <button id="btn-resume" class="big-btn primary">RESUME</button>
-          <button id="btn-restart-pause" class="big-btn">RESTART RUN</button>
-          <button id="btn-quit-pause" class="big-btn ghost">QUIT TO MENU</button>
+          <button id="btn-resume" class="big-btn primary">Resume</button>
+          <button id="btn-restart-pause" class="big-btn">Restart Run</button>
+          <button id="btn-quit-pause" class="big-btn ghost">Quit To Menu</button>
         </div>
       </div>
     </div>
@@ -167,27 +167,27 @@
     <!-- Game over -->
     <div id="end" class="overlay hidden">
       <div class="panel">
-        <h2 id="end-title">RUN ENDED</h2>
+        <h2 id="end-title" class="manuscript-h">Run Ended</h2>
         <p id="end-sub"></p>
-        <div id="end-score-label">SCORE</div>
+        <div id="end-score-label">Score</div>
         <div id="end-score">0</div>
         <div id="end-rank">Submitting score…</div>
-        <div id="name-entry"><span id="end-identity">Leaderboard: Guest#XXXX</span></div>
+        <div id="name-entry"><span id="end-identity">Leaderboard: Guest#Xxxx</span></div>
         <div id="end-stats"></div>
         <div class="menu-buttons">
-          <button id="btn-revive" class="big-btn revive hidden" aria-label="Watch ad to revive at 50 percent HP">🎬 WATCH AD — REVIVE AT 50% HP</button>
-          <button id="btn-again" class="big-btn primary">▶ PLAY AGAIN</button>
-          <button id="btn-share-card" class="big-btn">📸 DOWNLOAD SCORE CARD</button>
-          <button id="btn-challenge" class="big-btn">⚔ CHALLENGE A FRIEND (same seed)</button>
-          <button id="btn-end-leaderboard" class="big-btn">🏆 LEADERBOARD</button>
-          <button id="btn-end-shop" class="big-btn">UPGRADE SHOP</button>
-          <button id="btn-end-menu" class="big-btn ghost">MENU</button>
+          <button id="btn-revive" class="big-btn revive hidden" aria-label="Watch ad to revive at 50 percent HP">🎬 Watch Ad — Revive At 50% Hp</button>
+          <button id="btn-again" class="big-btn primary">▶ Play Again</button>
+          <button id="btn-share-card" class="big-btn">📸 Download Score Card</button>
+          <button id="btn-challenge" class="big-btn">⚔ Challenge A Friend (same seed)</button>
+          <button id="btn-end-leaderboard" class="big-btn">🏆 Leaderboard</button>
+          <button id="btn-end-shop" class="big-btn">Upgrade Shop</button>
+          <button id="btn-end-menu" class="big-btn ghost">Menu</button>
         </div>
       </div>
     </div>
 
     <div id="achievements" class="overlay hidden">
-      <div class="panel ach-panel"><h2>ACHIEVEMENTS</h2>
+      <div class="panel ach-panel"><h2>Achievements</h2>
       <p id="ach-summary"></p>
       <div class="ach-controls">
         <input id="ach-search" type="search" placeholder="Search achievements…" aria-label="Search achievements">
@@ -197,35 +197,35 @@
         </select>
       </div>
       <div id="ach-list"></div>
-      <button id="btn-ach-back" class="big-btn primary">BACK</button></div>
+      <button id="btn-ach-back" class="big-btn primary">Back</button></div>
     </div>
 
     <!-- Spells gallery: every spell, visible from home -->
     <div id="spells" class="overlay hidden">
-      <div class="panel spells-panel"><h2>✨ SPELLS</h2>
-      <p class="spells-note">Find spell orbs in the void or pick spells on level-up cards. Carry up to 5 per run — reach LV5 to evolve.</p>
+      <div class="panel spells-panel"><h2>✨ Spells</h2>
+      <p class="spells-note">Find spell orbs in the void or pick spells on level-up cards. Carry up to 5 per run — reach Lv5 to evolve.</p>
       <div id="spell-grid"></div>
-      <button id="btn-spells-back" class="big-btn primary">BACK</button></div>
+      <button id="btn-spells-back" class="big-btn primary">Back</button></div>
     </div>
 
     <!-- Leaderboard -->
     <div id="leaderboard" class="overlay hidden">
       <div class="panel lb-panel">
-        <h2>BONK THE VOID LEADERBOARD</h2>
+        <h2>Bonk The Void Leaderboard</h2>
         <p class="lb-note" id="lb-note">One best entry per player. Score = time&times;10 + kills&times;25 + level&times;150 + bosses&times;1500; Overdrive +50%; capped at 10,000,000.</p>
         <div id="lb-tabs">
-          <button class="lb-tab active" data-tab="all">GLOBAL ALL-TIME</button>
-          <button class="lb-tab" data-tab="daily">DAILY</button>
-          <button class="lb-tab" data-tab="hero">BY HERO</button>
+          <button class="lb-tab active" data-tab="all">Global All-Time</button>
+          <button class="lb-tab" data-tab="daily">Daily</button>
+          <button class="lb-tab" data-tab="hero">By Hero</button>
           <select id="lb-hero-filter" class="hidden" aria-label="Hero filter"></select>
         </div>
         <div id="lb-percentile" class="lb-percentile"></div>
         <div id="lb-table-wrap"></div>
-        <button id="btn-lb-back" class="big-btn primary">BACK</button>
+        <button id="btn-lb-back" class="big-btn primary">Back</button>
       </div>
     </div>
   </div>
 </div>
-<script src="game.js?v=41"></script>
+<script src="game.js?v=42"></script>
 </body>
 </html>
