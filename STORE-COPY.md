@@ -4,10 +4,10 @@ Play online: https://luckynyt95.github.io/bonk-the-void/
 Repository: https://github.com/luckynyt95/bonk-the-void
 
 ## Title
-BONK THE VOID (v24 — 15 heroes · 16 bosses · 30 enemies · 111 achievements · 168 costumes)
+BONK THE VOID (v35 — 15 heroes · 16 bosses · 30 enemies · 111 achievements · 168 costumes)
 
 ## Short description
-pixel-art arena roguelike. Dodge the swarm, stack spells and
+Pixel-art arena roguelike. Dodge the swarm, stack spells and
 power-ups, duel a boss from 1:30, then every 2:00, and climb the global leaderboard.
 How long can you survive — and bonk — the void?
 
@@ -25,9 +25,9 @@ growing horde across 10 sectors that lap forever, harder every time.
 - Every enemy type looks and fights differently: distinct pixel silhouettes,
   animated appendages, smart movement, and fun throwables (bottles, shoes,
   bullets, rackets) from some enemies — challenging, always fair
-- Risk shrines, elite hunts, combo timer and arena events (Meteor Shower,
-  Gold Rush); spell evolutions visibly transform your hero
-- Daily Speed Race: same UTC-day seed for everyone (resets 00:00 UTC) — kill Agent Raka fastest
+- Risk shrines, elite hunts and arena events (Meteor Shower, Gold Rush);
+  spell evolutions visibly transform your hero
+- Daily — most kills in 5:00, with explicit daily twists to health, damage, speed, fire rate, crit, magnet, XP, coins, knockback, dash, spells, armor, enemies, spawns, elites and boss damage
 - 25 strong power-ups including 10 extremely powerful rares, unlocked permanently in the shop
 - 111 achievements with progress and coin rewards
 - Downloadable score card + challenge-a-friend seeded links
@@ -37,8 +37,10 @@ growing horde across 10 sectors that lap forever, harder every time.
 - 168 shiny costumes (hat, cape, armor, gloves, boots, aura, trail, pet) across Common to
   Mythical rarities — Legendary pieces can't be bought, only earned
   through near-impossible feats (survive 90:00, Sector 75, Level 400…)
-- Daily quests, achievements, chests and a daily seed run
-- Global + daily (UTC) leaderboards: one best score per player, worldwide, with your TOP X% standing; Overdrive +50% score, capped at 10,000,000
+- Daily quests, achievements and very rare void chests
+- Global leaderboard for normal runs and a separate daily board for the
+  Daily — most kills in 5:00, with explicit daily twists to health, damage, speed, fire rate, crit, magnet, XP, coins, knockback, dash, spells, armor, enemies, spawns, elites and boss damage
+  your rank pinned, TOP X% standing; Overdrive +50% score, capped at 10,000,000
 
 Survive. Evolve. Bonk the void.
 

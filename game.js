@@ -9,7 +9,7 @@ const VIEW_SCALE = 0.47;                   // v15: zoom in just a little from v1
 const TIER_TIME = 120;                     // tier up every 2:00
 const BOSS_EVERY = 120;                    // named boss every 2:00 (first at 1:30)
 const DASH_TIME = 0.35;                    // fixed-direction dash burst; cooldown is 2s
-const BUILD_STAMP = 'v35-readable-pixel-font-2026-12-27';
+const BUILD_STAMP = 'v36-daily-kill-race-pixel-font-2026-12-27';
 const $ = id => document.getElementById(id);
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const finiteOr = (v, fallback) => Number.isFinite(Number(v)) ? Number(v) : fallback;
@@ -105,169 +105,60 @@ const MUTATORS = [
   { id:'rush', name:'BOSS RUSH', desc:'Bosses arrive sooner' },
 ];
 
-// v29 Daily: not just a seed. Every UTC day picks TWO visible rules
-// (deterministic from the date, same for everyone) that change stats,
-// spawns, enemy mix, boss timing and rewards for that day only.
-const DAILY_RULES = [
- {id:'glass',name:'GLASS CANNON',color:'#fb7185',desc:'+60% damage, -40% max HP',apply:(st,m)=>{st.dmg*=1.6;st.maxHp=Math.round(st.maxHp*0.6);}},
- {id:'swarm',name:'VOID SWARM',color:'#a3e635',desc:'Horde spawns 45% faster, enemies -25% HP',apply:(st,m)=>{m.spawnIntervalMul*=0.55;m.spawnCapMul*=1.25;m.enemyHpMul*=0.75;}},
- {id:'magnetstorm',name:'MAGNET STORM',color:'#22d3ee',desc:'Magnet x2, +50% XP, enemies +12% speed',apply:(st,m)=>{st.magnet=Math.min(420,st.magnet*2);st.xpMul*=1.5;m.enemySpeedMul*=1.12;}},
- {id:'goldrush',name:'GOLD RUSH',color:'#ffd166',desc:'Coins x3, elites hunt far more often',apply:(st,m)=>{m.coinMul*=3;m.eliteMul*=2.2;}},
- {id:'bossrush',name:'BOSS RUSH DAY',color:'#ff2d40',desc:'First boss at 0:55, bosses every ~75s, +25% boss damage dealt',apply:(st,m)=>{m.bossAt=55;m.bossGapMul*=0.62;st.bossDmg*=1.25;}},
- {id:'spellstorm',name:'SPELL STORM',color:'#c084fc',desc:'Spells recharge 35% faster, weapon damage -20%',apply:(st,m)=>{st.cdr*=0.65;st.spellPow*=1.3;st.dmg*=0.8;}},
- {id:'critfest',name:'CRIT FESTIVAL',color:'#fde047',desc:'+35% crit chance, crits +1x',apply:(st,m)=>{st.crit=Math.min(0.9,st.crit+0.35);st.critDmg+=1;}},
- {id:'bonkchaos',name:'BONK CHAOS',color:'#fb923c',desc:'Knockback x3, enemies +20% HP',apply:(st,m)=>{st.knockback*=3;m.enemyHpMul*=1.2;}},
- {id:'slowvoid',name:'SLOW VOID',color:'#7dd3fc',desc:'Enemies -22% speed, you -8% speed, +40% XP',apply:(st,m)=>{m.enemySpeedMul*=0.78;st.speed*=0.92;st.xpMul*=1.4;}},
- {id:'tankday',name:'TANK DAY',color:'#94a3b8',desc:'+60% max HP, +4 armor, -15% speed',apply:(st,m)=>{st.maxHp=Math.round(st.maxHp*1.6);st.armor+=4;st.speed*=0.85;}},
- {id:'dashday',name:'PHASE DAY',color:'#2dd4bf',desc:'Dash recharges 45% faster, +18% speed',apply:(st,m)=>{st.dashMul*=0.55;st.speed*=1.18;}},
- {id:'apexday',name:'APEX DAY',color:'#e879f9',desc:'Elite/apex enemies far more common, +60% coins',apply:(st,m)=>{m.eliteMul*=2.6;m.coinMul*=1.6;m.enemyHpMul*=1.15;}},
+// Daily: exactly 5 minutes, most kills wins. Same seed + explicit numeric
+// twists for everyone that UTC day. No named twist modes.
+const DAILY_SECONDS=300;
+const DAILY_TWISTS=[
+ {key:'health',label:'Health',values:[-30,-20,20,35,50],apply:(st,m,v)=>{st.maxHp=Math.max(40,Math.round(st.maxHp*(1+v/100)));}},
+ {key:'damage',label:'Damage',values:[-25,-15,20,35,60],apply:(st,m,v)=>{st.dmg*=1+v/100;}},
+ {key:'speed',label:'Speed',values:[-15,-8,10,18,28],apply:(st,m,v)=>{st.speed*=1+v/100;}},
+ {key:'fire',label:'Fire rate',values:[-20,15,30,50],apply:(st,m,v)=>{st.fireRate*=1+v/100;}},
+ {key:'crit',label:'Crit chance',values:[-5,10,20,35],apply:(st,m,v)=>{st.crit=clamp(st.crit+v/100,0,0.9);}},
+ {key:'magnet',label:'Magnet',values:[-40,50,100,200],apply:(st,m,v)=>{st.magnet=clamp(st.magnet*(1+v/100),30,520);}},
+ {key:'xp',label:'XP',values:[-25,30,60,100],apply:(st,m,v)=>{st.xpMul*=1+v/100;}},
+ {key:'coins',label:'Coins',values:[50,100,200],apply:(st,m,v)=>{m.coinMul*=1+v/100;}},
+ {key:'knockback',label:'Knockback',values:[-30,50,100,200],apply:(st,m,v)=>{st.knockback*=1+v/100;}},
+ {key:'dash',label:'Dash cooldown',values:[-45,-25,25],apply:(st,m,v)=>{st.dashMul*=1+v/100;}},
+ {key:'spellpower',label:'Spell power',values:[-25,30,60],apply:(st,m,v)=>{st.spellPow*=1+v/100;}},
+ {key:'spellcd',label:'Spell cooldown',values:[-35,-20,25],apply:(st,m,v)=>{st.cdr*=1+v/100;}},
+ {key:'armor',label:'Armor',values:[-2,3,6],apply:(st,m,v)=>{st.armor=Math.max(0,st.armor+v);}},
+ {key:'enemyhp',label:'Enemy health',values:[-30,-15,20,40],apply:(st,m,v)=>{m.enemyHpMul*=1+v/100;}},
+ {key:'enemyspeed',label:'Enemy speed',values:[-20,-10,12,25],apply:(st,m,v)=>{m.enemySpeedMul*=1+v/100;}},
+ {key:'spawn',label:'Enemy spawns',values:[20,40,70],apply:(st,m,v)=>{m.spawnIntervalMul/=1+v/100;m.spawnCapMul*=1+v/200;}},
+ {key:'elites',label:'Elites',values:[100,200],apply:(st,m,v)=>{m.eliteMul*=1+v/100;}},
+ {key:'bossdamage',label:'Boss damage',values:[-20,30,60],apply:(st,m,v)=>{st.bossDmg*=1+v/100;}},
 ];
-const DAILY_FAVORED = [['dasher','stinger','raider'],['tank','bulwark','phalanx'],['sniper','hexer','weaver'],['splitter','mini','beetle'],['wraith','mirage','reaver'],['summoner','healer','warden']];
-// Rules that fight each other on the same stat never pair up
-// (e.g. TANK DAY +60% HP with GLASS CANNON -40% HP read as nonsense).
-const DAILY_CONFLICTS = {
-  glass:['tankday','spellstorm'], tankday:['glass','dashday'],
-  dashday:['tankday','slowvoid'], slowvoid:['dashday','magnetstorm'],
-  magnetstorm:['slowvoid'], spellstorm:['glass'],
-  swarm:['bonkchaos','apexday'], bonkchaos:['swarm'],
-  apexday:['swarm','goldrush'], goldrush:['apexday'],
-};
-function dailyRulesFor(dateStr) {
-  const mix = x => { x ^= x >>> 16; x = Math.imul(x, 2246822519); x ^= x >>> 13; x = Math.imul(x, 3266489917); x ^= x >>> 16; return x >>> 0; };
-  const h1 = mix(hashStr('daily-rules-' + dateStr)), h2 = mix(hashStr('twist:' + dateStr + ':void'));
-  const a = DAILY_RULES[h1 % DAILY_RULES.length];
-  const banned = new Set([a.id, ...(DAILY_CONFLICTS[a.id] || [])]);
-  let b = null;
-  for (let i = 0; i < DAILY_RULES.length; i++) {
-    const cand = DAILY_RULES[(h2 + i * 5) % DAILY_RULES.length];
-    if (!banned.has(cand.id)) { b = cand; break; }
-  }
-  if (!b) b = DAILY_RULES.find(r => r.id !== a.id);
-  return { rules:[a,b], favored: DAILY_FAVORED[(h1 ^ h2) % DAILY_FAVORED.length],
-           label: a.name + ' + ' + b.name, desc: a.desc + ' • ' + b.desc };
+const DAILY_FAVORED=[['dasher','stinger','raider'],['tank','bulwark','phalanx'],['sniper','hexer','weaver'],['splitter','mini','beetle'],['wraith','mirage','reaver'],['summoner','healer','warden']];
+function dailyRulesFor(dateStr){
+ const mix=x=>{x^=x>>>16;x=Math.imul(x,2246822519);x^=x>>>13;x=Math.imul(x,3266489917);x^=x>>>16;return x>>>0;};
+ let h=mix(hashStr('daily-twists-'+dateStr)); const next=()=>{h=mix(h+0x9e3779b9);return h;};
+ const pool=DAILY_TWISTS.slice();
+ // Health, damage and speed always shown; plus 4 more twists.
+ const chosen=[pool[0],pool[1],pool[2]]; const rest=pool.slice(3);
+ for(let i=rest.length-1;i>0;i--){const j=next()%(i+1);[rest[i],rest[j]]=[rest[j],rest[i]];}
+ chosen.push(...rest.slice(0,4));
+ const twists=chosen.map(t=>({def:t,value:t.values[next()%t.values.length]}));
+ const fmt=t=>t.def.label+' '+(t.value>0?'+':'')+t.value+'%';
+ return {twists,favored:DAILY_FAVORED[next()%DAILY_FAVORED.length],label:twists.map(fmt).join(' • '),desc:twists.map(fmt).join(' • ')};
 }
-
-// v33 DAILY RIFT TRIAL: Daily is a finite special mode, not a normal run
-// with modifiers. One distinct objective/structure rotates every UTC day
-// (same for everyone), the two rules above are only the day's twist.
-// Win = run ends in victory with a coin + score bonus. Daily scores go
-// ONLY to the daily board; normal runs go ONLY to the global board.
-const DAILY_TRIALS = [
- {id:'gauntlet', name:'BOSS GAUNTLET', icon:'👑', color:'#ff2d40', goal:3, unit:'bosses',
-  objective:'Defeat 3 bosses back-to-back', desc:'First boss at 0:25, next boss ~30s after each kill. No horde farming — pure duels.'},
- {id:'sigil', name:'SIGIL HUNT', icon:'◆', color:'#22d3ee', goal:8, unit:'sigils',
-  objective:'Collect 8 void sigils, then kill the guardian boss', desc:'One sigil at a time, far away, guarded by the horde. Follow the edge arrow.'},
- {id:'harvest', name:'VOID HARVEST', icon:'☠', color:'#a3e635', goal:1000, unit:'kills', deadline:360,
-  objective:'1,000 kills before 6:00', desc:'No bosses. A pure kill race against the clock — build for clear speed.'},
- {id:'chest', name:'CHEST RAID', icon:'▣', color:'#ffd166', goal:3, unit:'chests',
-  objective:'Open 3 void chests', desc:'Chests spawn again and again today. Each gives 10 card picks — become broken, fast.'},
- {id:'survival', name:'LAST STAND', icon:'⏱', color:'#fb923c', goal:300, unit:'seconds',
-  objective:'Survive 5:00 — final boss at 4:00', desc:'The horde escalates hard. Live to 5:00 and the rift closes behind you.'},
- {id:'elite', name:'ELITE HUNT', icon:'🎯', color:'#e84393', goal:6, unit:'elites',
-  objective:'Hunt down 6 elites', desc:'Marked elites arrive every ~25s. Each drops a spell orb — snowball or die.'},
- {id:'resonance', name:'RESONANCE RITUAL', icon:'✦', color:'#c084fc', goal:5, unit:'waves',
-  objective:'Trigger 5 Resonance Waves', desc:'Kills fill Resonance. Chain waves back-to-back — never stop killing.'},
-];
-function dailyTrialFor(dateStr) {
-  // Unique every day: each 7-day block contains all 7 trials exactly once,
-  // in a seeded order that reshuffles every block — combined with the two
-  // twist rules + favored enemy mix + daily seed, no two days play alike.
-  const day = Math.floor(Date.parse(dateStr + 'T00:00:00Z') / 86400000);
-  const n = DAILY_TRIALS.length, block = Math.floor(day / n), idx = ((day % n) + n) % n;
-  const orderFor = b => {
-    const order = DAILY_TRIALS.map((_, i) => i);
-    let h = hashStr('daily-trial-order-' + b);
-    for (let i = n - 1; i > 0; i--) { h = (Math.imul(h ^ (h >>> 15), 2246822519) >>> 0); const j = h % (i + 1); [order[i], order[j]] = [order[j], order[i]]; }
-    return order;
-  };
-  const order = orderFor(block);
-  if (order[0] === orderFor(block - 1)[n - 1]) [order[0], order[1]] = [order[1], order[0]]; // never same trial two days running
-  return DAILY_TRIALS[order[idx]];
+const DAILY_TRIAL={id:'kills',name:'5-MINUTE KILL RACE',icon:'◆',color:'#ffd166',goal:DAILY_SECONDS,unit:'kills',objective:'Most kills in 5:00',desc:'Survive or die trying — every kill counts. Ranked only by kills.'};
+const DAILY_TRIALS=[DAILY_TRIAL];
+function dailyTrialFor(){return DAILY_TRIAL;}
+function dailyTrialProgress(){return run?run.kills:0;}
+function dailyTrialGoalTotal(){return DAILY_SECONDS;}
+function dailyTrialHudText(){const tr=run.dailyTrial;if(tr.done)return 'DAILY — '+run.kills.toLocaleString()+' KILLS';return 'DAILY • KILLS '+run.kills.toLocaleString()+' • '+fmtTime(Math.max(0,DAILY_SECONDS-run.t))+' LEFT';}
+function spawnDailySigil(){}
+function completeDailyTrial(){
+ const tr=run.dailyTrial;if(!tr||tr.done)return;tr.done=true;tr.won=true;tr.finishT=run.t;
+ const bonus=500+run.kills;addCoins(bonus,'daily');
+ const today=todaySeed(),prev=meta.dailyRace&&meta.dailyRace.date===today?meta.dailyRace.best:null;
+ if(prev==null||run.kills>prev)meta.dailyRace={date:today,best:run.kills};
+ saveMeta();toast('DAILY — '+run.kills.toLocaleString()+' KILLS','#ffd166');
+ subtoast('+'+bonus.toLocaleString()+' coins'+(prev!=null&&run.kills<=prev?'':' • NEW BEST!'));
+ AudioSys.bossDown();shake=Math.max(shake,12);pendingLevels=0;chestCardsLeft=0;currentCards=[];run.endTimer=1.2;
 }
-function dailyTrialProgress() {
-  const tr = run && run.dailyTrial; if (!tr) return 0;
-  switch (tr.id) {
-    case 'gauntlet': return run.bossesBonked;
-    case 'sigil': return tr.sigils + (tr.finalBoss && run.bossesBonked > 0 ? 1 : 0);
-    case 'harvest': return run.kills;
-    case 'chest': return run.chestsOpened || 0;
-    case 'survival': return Math.floor(run.t);
-    case 'elite': return tr.eliteKills;
-    case 'resonance': return tr.waves;
-  }
-  return 0;
-}
-function dailyTrialGoalTotal(tr) { return tr.id === 'sigil' ? tr.goal + 1 : tr.goal; }
-function dailyTrialHudText() {
-  const tr = run.dailyTrial, def = tr.def;
-  if (tr.done) return def.icon + ' ' + def.name + (tr.won ? ' — CLEARED ✓' : ' — FAILED');
-  let prog;
-  if (tr.id === 'survival') prog = fmtTime(run.t) + ' / ' + fmtTime(def.goal);
-  else if (tr.id === 'sigil' && tr.finalBoss) prog = 'KILL THE GUARDIAN BOSS';
-  else prog = Math.min(dailyTrialProgress(), def.goal).toLocaleString() + ' / ' + def.goal.toLocaleString() + ' ' + def.unit;
-  const clock = def.deadline ? ' • ⏳ ' + fmtTime(Math.max(0, def.deadline - run.t)) : '';
-  return def.icon + ' DAILY ' + def.name + ' — ' + prog + clock;
-}
-function spawnDailySigil() {
-  const a = rr(0, TAU), d = rr(750, 1250);
-  const x = clamp(player.x + Math.cos(a) * d, 70, WORLD_W - 70);
-  const y = clamp(player.y + Math.sin(a) * d, 70, WORLD_H - 70);
-  powerups.push({ type:'sigil', x, y, t: rr(0, TAU), life: 9999 });
-  rings.push({ x, y, r: 14, maxR: 340, life: 0.9, color: '#22d3ee' });
-  addParticles(x, y, '#22d3ee', 40, 320, 0.8, 4);
-}
-function completeDailyTrial() {
-  const tr = run.dailyTrial; if (!tr || tr.done) return;
-  tr.done = true; tr.won = true; tr.finishT = run.t;
-  const timeBonus = Math.max(0, Math.round(600 - run.t));
-  const bonus = 1500 + timeBonus;
-  addCoins(bonus, 'daily');
-  const today = todaySeed();
-  const prev = meta.dailyRace && meta.dailyRace.date === today ? meta.dailyRace.best : null;
-  if (!prev || run.t < prev) meta.dailyRace = { date: today, best: Math.round(run.t) };
-  saveMeta();
-  toast('🏆 DAILY ' + tr.def.name + ' CLEARED — ' + fmtTime(run.t), '#ffd166');
-  subtoast('+' + bonus.toLocaleString() + ' coins • daily-board score bonus' + (prev && run.t >= prev ? '' : ' • NEW BEST CLEAR!'));
-  AudioSys.bossDown(); shake = Math.max(shake, 12);
-  rings.push({ x: player.x, y: player.y, r: 16, maxR: 900, life: 1.0, color: '#ffd166' });
-  pendingLevels = 0; chestCardsLeft = 0; currentCards = [];
-  run.endTimer = 1.4;
-}
-function failDailyTrial(reason) {
-  const tr = run.dailyTrial; if (!tr || tr.done) return;
-  tr.done = true; tr.won = false; tr.failReason = reason;
-  toast('✕ DAILY ' + tr.def.name + ' FAILED', '#ff2d40');
-  subtoast(reason);
-  pendingLevels = 0; chestCardsLeft = 0; currentCards = [];
-  run.endTimer = 1.2;
-}
-function updateDailyTrial(dt) {
-  const tr = run && run.dailyTrial;
-  if (!tr || tr.done || player.dead) return;
-  const def = tr.def;
-  if (def.deadline && run.t >= def.deadline && dailyTrialProgress() < def.goal) {
-    failDailyTrial('Time ran out at ' + dailyTrialProgress().toLocaleString() + ' / ' + def.goal.toLocaleString() + ' ' + def.unit);
-    return;
-  }
-  switch (tr.id) {
-    case 'gauntlet': if (run.bossesBonked >= def.goal) completeDailyTrial(); break;
-    case 'sigil':
-      if (tr.finalBoss && run.bossesBonked >= 1) completeDailyTrial();
-      break;
-    case 'harvest': if (run.kills >= def.goal) completeDailyTrial(); break;
-    case 'chest':
-      if ((run.chestsOpened || 0) >= def.goal) {
-        if (chestCardsLeft <= 0 && pendingLevels <= 0) completeDailyTrial();
-      } else if (!powerups.some(p => p.type === 'chest') && !run.arena) {
-        tr.chestCd -= dt;
-        if (tr.chestCd <= 0) { tr.chestCd = 18; spawnVoidChest(); }
-      }
-      break;
-    case 'survival': if (run.t >= def.goal) completeDailyTrial(); break;
-    case 'elite': if (tr.eliteKills >= def.goal) completeDailyTrial(); break;
-    case 'resonance': if (tr.waves >= def.goal) completeDailyTrial(); break;
-  }
-}
+function failDailyTrial(){completeDailyTrial();}
+function updateDailyTrial(){const tr=run&&run.dailyTrial;if(!tr||tr.done||player.dead)return;if(run.t>=DAILY_SECONDS)completeDailyTrial();}
 const SHRINE_KINDS = [
   { id:'blood', name:'BLOOD SHRINE', color:'#ff6b81', desc:'+30% damage — lose 25% HP' },
   { id:'greed', name:'GREED SHRINE', color:'#ffd166', desc:'Coin gains x2 for 60s (stacks) — an elite hunts you' },
@@ -905,8 +796,7 @@ const POWERUPS = {
   bonk:     { icon: '🔨', name: 'BONK KNOCKBACK!', color: '#ffd166', w: 0.85, cost: 0, desc:'Massive radial BONK: damage + huge knockback + stun' },
   vacuum:   { icon: '🧲', name: 'MAGNET!', color: '#22d3ee', w: 1.5, cost: 0, desc:'Every XP gem on the field flies to you' },
   chest:    { icon: '▣', name: 'VOID CHEST!', color: '#ffd166', w: 0, cost: 0, rare: true, desc:'VERY RARE void spawn — open it for 10 card picks in a row' },
-  sigil:    { icon: '◆', name: 'VOID SIGIL', color: '#22d3ee', w: 0, cost: 0, rare: true, desc:'Daily Sigil Hunt objective — collect them all' },
-  bomb:     { icon: '●', name: 'VOID BOMB!', color: '#ff6b81', w: 0.9, cost: 0, desc:'Massive blast around you' },
+    bomb:     { icon: '●', name: 'VOID BOMB!', color: '#ff6b81', w: 0.9, cost: 0, desc:'Massive blast around you' },
   heart:    { icon: '♥', name: 'FULL HEART!', color: '#ff6b81', w: 0.95, cost: 0, desc:'Restore 55% HP' },
   overclock:{ icon: '»', name: 'OVERCLOCK!', color: '#2dd4bf', w: 0.9, cost: 0, desc:'+45% speed, +90% fire rate, 12s' },
   doubledmg:{ icon: '⚔', name: 'TRIPLE DAMAGE!', color: '#ff4757', w: 0.85, cost: 5000, desc:'TRIPLE weapon damage for 12s' },
@@ -2070,16 +1960,8 @@ async function startRun(daily) {
   const dailyInfo = daily ? dailyRulesFor(todaySeed()) : null;
   const dailyTrialDef = daily ? dailyTrialFor(todaySeed()) : null;
   const dailyMods = { spawnIntervalMul:1, spawnCapMul:1, enemyHpMul:1, enemySpeedMul:1, coinMul:1, eliteMul:1, bossAt:90, bossGapMul:1 };
-  if (dailyInfo) for (const r of dailyInfo.rules) r.apply(stats, dailyMods);
-  if (dailyTrialDef) { // trial structure overrides the twist rules
-    switch (dailyTrialDef.id) {
-      case 'gauntlet': dailyMods.bossAt = 25; dailyMods.bossGapMul = 0.35; break;
-      case 'survival': dailyMods.bossAt = 240; dailyMods.spawnIntervalMul *= 0.8; break;
-      case 'elite': dailyMods.bossAt = 99999; dailyMods.eliteMul *= 3; break;
-      case 'harvest': dailyMods.bossAt = 99999; dailyMods.spawnIntervalMul *= 0.75; dailyMods.spawnCapMul *= 1.15; break;
-      default: dailyMods.bossAt = 99999; break; // sigil / chest / resonance: no timed boss
-    }
-  }
+  if (dailyInfo) for (const t of dailyInfo.twists) t.def.apply(stats, dailyMods, t.value);
+  if(daily){dailyMods.spawnIntervalMul*=0.82;dailyMods.spawnCapMul*=1.15;}
   player = {
     x: WORLD_W / 2, y: WORLD_H / 2, vx: 0, vy: 0, r: 15, hp: stats.maxHp,
     angle: -Math.PI / 2, lean: 0, squash: 0, fireCd: 0.3, hurtCd: 0, level: 1, xp: 0, xpNeed: xpNeedFor(1),
@@ -2089,7 +1971,7 @@ async function startRun(daily) {
   dmgNums = []; zaps = []; rings = []; powerups = []; telegraphs = []; bubbles = []; spellPickups = []; poisonClouds = []; lanceFx = [];
   run = {
     t: 0, kills: 0, coins: 0, spawnCd: 0.6,
-    eliteAt: dailyTrialDef && dailyTrialDef.id === 'elite' ? 12 : 22, eliteCount: 0, seed: seed, challenge: runChallenge, bossAt: dailyMods.bossAt, dailyInfo, dailyMods, bossCount: 0, bossesBonked: 0, boss: null,
+    eliteAt:22, eliteCount: 0, seed: seed, challenge: runChallenge, bossAt: dailyMods.bossAt, dailyInfo, dailyMods, bossCount: 0, bossesBonked: 0, boss: null,
     tier: 1, daily: !!daily, revived: false, finalized: false, endTimer: -1,
     upgradesTaken: {}, endlessTaken: {}, hintShown: true,
     resonance: 0, resonanceIdle: 0, burstT: 0, resCooldown: 0, slowT: 0, mutator:null, mutatorT:0, rainCd:2, goblin:null, shrine:null, evolved:{}, character: meta.character||'vessel', overdrive: !!meta.overdrive,
@@ -2104,7 +1986,7 @@ async function startRun(daily) {
     race: null, dailyTrial: dailyTrialDef ? { id: dailyTrialDef.id, def: dailyTrialDef, sigils: 0, eliteKills: 0, waves: 0, finalBoss: false, done: false, won: false, chestCd: 6 } : null,
     overclockT: 0, tauntCd: 14, bossPhase: 0, submitted: false, rewards:{}, bonusCoins:0,
     meteorT:0, meteorCd:0, stormT:0, stormCd:0, ghostT:0, critT:0,
-    spells:{}, heroSlowT:0, heroSlowF:1, latchT:0, spellDropCd: 26, chestCd: dailyTrialDef && dailyTrialDef.id === 'chest' ? 8 : rr(180, 360), chestsOpened: 0, haloT:0, haloLvl:0, haloAngle:0, impulseCd:0, dmgWindowT:0, dmgWindow:0, deathCause:null, lastHitSource:null, lastHitAt:-99,
+    spells:{}, heroSlowT:0, heroSlowF:1, latchT:0, spellDropCd: 26, chestCd: rr(180, 360), chestsOpened: 0, haloT:0, haloLvl:0, haloAngle:0, impulseCd:0, dmgWindowT:0, dmgWindow:0, deathCause:null, lastHitSource:null, lastHitAt:-99,
   };
   pendingLevels = 0; chestCardsLeft = 0; shake = 0; hitFlash = 0; pulseT = 0.35;
   cam.x = player.x; cam.y = player.y;
@@ -2115,12 +1997,11 @@ async function startRun(daily) {
   $('boss-bar').classList.add('hidden');
   $('objective').textContent = daily ? dailyTrialHudText()
     : run.challenge !== null && run.challenge !== undefined ? '⚔ CHALLENGE SEED ' + run.seed + ' — beat your friend!'
-    : 'BONK THE VOID — v35';
-  if (dailyTrialDef && dailyTrialDef.id === 'sigil') spawnDailySigil();
-  state = 'playing';
+    : 'BONK THE VOID — v36';
+    state = 'playing';
   CG.gameplayStart();
-  toast(daily ? dailyTrialDef.icon + ' DAILY ' + dailyTrialDef.name : 'BONK THE VOID', daily ? dailyTrialDef.color : '#ffd166');
-  if (daily) subtoast(dailyTrialDef.objective + ' • Twist: ' + dailyInfo.label);
+  toast(daily ? 'DAILY — MOST KILLS IN 5:00' : 'BONK THE VOID', '#ffd166');
+  if (daily) subtoast(dailyInfo.label);
   updateHud(true);
 }
 
@@ -5750,7 +5631,7 @@ function render() {
         ctx.fillStyle = '#6b5636'; ctx.fillRect(-13, -52, 26, 78);
         ctx.fillStyle = '#8a6d3b'; ctx.fillRect(-18, -62, 36, 11); ctx.fillRect(-18, 18, 36, 10);
         ctx.shadowColor = 'rgba(231,200,115,0.5)'; ctx.shadowBlur = lowFx ? 0 : (10 * pulse);
-        ctx.fillStyle = '#e7c873'; ctx.font = 'bold 17px monospace'; ctx.textAlign = 'center'; ctx.fillText('✦', 0, -14);
+        ctx.fillStyle = '#e7c873'; ctx.font = 'bold 25px "VT323", monospace'; ctx.textAlign = 'center'; ctx.fillText('✦', 0, -14);
       }
       ctx.restore();
     }
@@ -5784,7 +5665,7 @@ function render() {
         ctx.strokeStyle = tg.color; ctx.shadowColor = tg.color; ctx.shadowBlur = lowFx ? 0 : (12);
         ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(0, 0, tg.r, 0, TAU); ctx.stroke();
         ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, 0, tg.r * 0.78, 0, TAU); ctx.stroke();
-        ctx.shadowBlur = lowFx ? 0 : (0); ctx.fillStyle = '#fecdd3'; ctx.font = 'bold 17px monospace'; ctx.textAlign = 'center';
+        ctx.shadowBlur = lowFx ? 0 : (0); ctx.fillStyle = '#fecdd3'; ctx.font = 'bold 25px "VT323", monospace'; ctx.textAlign = 'center';
         const runes = 'ᚱᚨᚦᚱᚨᚦᚱᚨᚦᚱᚨᚦ';
         for (let i = 0; i < 12; i++) { const a = globalT * 0.9 + i / 12 * TAU;
           ctx.fillText(runes[i], Math.cos(a) * tg.r * 0.89, Math.sin(a) * tg.r * 0.89 + 6); }
@@ -5900,7 +5781,7 @@ function render() {
       const ispr = cachedSprite('icon:spell:' + p.spell, ICON_MAPS['spell:' + p.spell] || ICON_MAPS.chest,
         { K: '#14101f', A: def.color, W: '#ffffff', D: '#ffd166' }, false);
       ctx.imageSmoothingEnabled = false; ctx.drawImage(ispr, -27, -27, 54, 54);
-      ctx.font = 'bold 11px monospace'; ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 16px "VT323", monospace'; ctx.fillStyle = '#ffffff';
       ctx.fillText('SPELL', 0, 44);
       ctx.restore();
     }
@@ -5911,9 +5792,9 @@ function render() {
         const spr = cachedSprite('prop:ruin', PROP_MAPS.ruin.rows, PROP_MAPS.ruin.pal, false);
         drawPx(spr, run.shrine.x, run.shrine.y + Math.sin(globalT * 3) * 5, 84, 84);
         pxRing(run.shrine.x, run.shrine.y, 62 + Math.sin(globalT * 5) * 7, kind.color, 6);
-        ctx.fillStyle = kind.color; ctx.font = 'bold 16px monospace'; ctx.textAlign = 'center';
+        ctx.fillStyle = kind.color; ctx.font = 'bold 23px "VT323", monospace'; ctx.textAlign = 'center';
         ctx.fillText('⛩ ' + kind.name, run.shrine.x, run.shrine.y + 66);
-        ctx.fillStyle = '#ffffff'; ctx.font = 'bold 12px monospace';
+        ctx.fillStyle = '#ffffff'; ctx.font = 'bold 17px "VT323", monospace';
         ctx.fillText(kind.desc, run.shrine.x, run.shrine.y + 84);
       }
     }
@@ -5936,7 +5817,7 @@ function render() {
     for (const e of vis) drawEnemy(e);
     if (run.huntElite && !run.huntElite.dead) { // ELITE HUNT marker
       const h = run.huntElite, bobH = Math.sin(globalT * 6) * 6;
-      ctx.fillStyle = '#e84393'; ctx.font = 'bold 30px monospace'; ctx.textAlign = 'center';
+      ctx.fillStyle = '#e84393'; ctx.font = 'bold 44px "VT323", monospace'; ctx.textAlign = 'center';
       ctx.fillText('🎯', h.x, h.y - h.r - 34 + bobH);
       pxRing(h.x, h.y, h.r + 26 + Math.sin(globalT * 6) * 5, 'rgba(232,67,147,0.85)', 5);
     }
@@ -6084,7 +5965,7 @@ function render() {
     ctx.textAlign = 'center';
     for (const b of bubbles) { if (!inView(b.e.x, b.e.y, 160)) continue;
       const bx = b.e.x, by = b.e.y - (b.e.r || 20) - 56;
-      ctx.font = 'bold 15px monospace';
+      ctx.font = 'bold 22px "VT323", monospace';
       const tw = ctx.measureText(b.text).width + 26;
       ctx.globalAlpha = clamp(Math.min(b.life, b.max - b.life + 0.4) * 2.2, 0, 1);
       ctx.fillStyle = '#0d0a1e';
@@ -6161,7 +6042,7 @@ function drawSpellHud() {
   const ids = Object.keys(run.spells);
   const x0 = 16, y0 = H - 76, sz = 52;
   ctx.save();
-  ctx.font = 'bold 11px monospace'; ctx.textAlign = 'left'; ctx.fillStyle = 'rgba(243,239,255,0.85)';
+  ctx.font = 'bold 16px "VT323", monospace'; ctx.textAlign = 'left'; ctx.fillStyle = 'rgba(243,239,255,0.85)';
   ctx.fillText(ids.length ? 'SPELLS' : 'SPELLS — find a spell orb', x0, y0 - 8);
   for (let i = 0; i < MAX_SPELLS; i++) {
     const x = x0 + i * (sz + 8), id = ids[i];
@@ -6180,7 +6061,7 @@ function drawSpellHud() {
     ctx.imageSmoothingEnabled = false; ctx.drawImage(ispr, x + 7, y0 + 4, sz - 14, sz - 14);
     if (frac > 0.02) { ctx.fillStyle = 'rgba(3,2,12,0.68)';
       ctx.fillRect(x, y0, sz, sz * frac);
-      ctx.font = 'bold 14px monospace'; ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 20px "VT323", monospace'; ctx.fillStyle = '#ffffff';
       ctx.fillText(sp.cd.toFixed(1), x + sz / 2, y0 + 30); }
     // level pips
     for (let k = 0; k < 5; k++) {
@@ -6239,7 +6120,7 @@ function drawPowerup(p) {
   ctx.strokeStyle = def.color; ctx.lineWidth = 4;
   ctx.strokeRect(-37, -37, 74, 74);
   if (def.rare) { ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 3; ctx.strokeRect(-44, -44, 88, 88);
-    ctx.fillStyle = '#ffd166'; ctx.font = 'bold 13px monospace'; ctx.textAlign = 'center';
+    ctx.fillStyle = '#ffd166'; ctx.font = 'bold 19px "VT323", monospace'; ctx.textAlign = 'center';
     ctx.fillText(p.type === 'chest' ? '▣ VOID CHEST — 10 CARDS ▣' : p.type === 'sigil' ? '◆ VOID SIGIL ◆' : '★ RARE ★', 0, -52); }
   if (p.type === 'chest') { const pu = 50 + Math.sin(globalT * 4) * 7;
     ctx.strokeStyle = 'rgba(255,209,102,0.75)'; ctx.lineWidth = 3;
@@ -6247,7 +6128,7 @@ function drawPowerup(p) {
   const spr = cachedSprite('icon:' + p.type, ICON_MAPS[p.type] || ICON_MAPS.chest,
     { K: '#14101f', A: def.color, W: '#ffffff', D: '#ffd166' }, false);
   ctx.imageSmoothingEnabled = false; const ib = Math.sin(globalT * 4 + p.t) * 4; ctx.drawImage(spr, -28, -28 + ib, 56, 56);
-  if (p.type !== 'chest') { ctx.fillStyle = def.color; ctx.font = 'bold 12px monospace';
+  if (p.type !== 'chest') { ctx.fillStyle = def.color; ctx.font = 'bold 17px "VT323", monospace';
     ctx.textAlign = 'center'; ctx.fillText(def.name.replace(/!$/, ''), 0, 54); }
   ctx.restore();
 }
@@ -6399,7 +6280,7 @@ function drawEnemy(e) {
     ctx.shadowColor = '#ff2d40'; ctx.shadowBlur = lowFx ? 0 : (14);
     ctx.beginPath(); ctx.arc(e.x, e.y, e.r * 1.5 + wf * 46, 0, TAU); ctx.stroke();
     ctx.shadowBlur = lowFx ? 0 : (0);
-    ctx.font = 'bold 30px monospace'; ctx.textAlign = 'center';
+    ctx.font = 'bold 44px "VT323", monospace'; ctx.textAlign = 'center';
     ctx.fillStyle = '#14101f'; ctx.fillText('!', px(e.x) + 2, px(e.y - e.r - 30) + 2);
     ctx.fillStyle = '#ff2d40'; ctx.fillText('!', px(e.x), px(e.y - e.r - 30));
   }
@@ -6825,8 +6706,7 @@ function refreshMenuMeta() { renderCharacters(); renderProfile(); renderQuests()
       const today = todaySeed();
       const best = meta.dailyRace && meta.dailyRace.date === today ? meta.dailyRace.best : null;
       const di = dailyRulesFor(today), tr = dailyTrialFor(today);
-      db.innerHTML = tr.icon + ' DAILY RIFT — ' + tr.name + '<br><small>' + tr.objective + '<br>Twist: ' + di.label + ' • UTC ' + today + ' • resets 00:00 UTC' +
-        (best ? ' • cleared ' + fmtTime(best) : '') + '</small>';
+      db.innerHTML = 'DAILY — MOST KILLS IN 5:00<br><small>' + di.label + '<br>UTC ' + today + ' • resets 00:00 UTC' + (best ? ' • your best ' + best.toLocaleString() + ' kills' : '') + '</small>';
     } }
   $('menu-meta').innerHTML =
     'Coins: ' + meta.coins.toLocaleString() +
@@ -7441,10 +7321,10 @@ function finishRunInner() {
   meta.bestScore = Math.max(meta.bestScore || 0, run.score); saveMeta();
   CG.gameplayStop();
   const hero = heroOf(run.character);
-  $('end-title').textContent = run.dailyTrial ? (run.dailyTrial.won ? '🏆 Daily ' + run.dailyTrial.def.name + ' CLEARED' : 'Daily ' + run.dailyTrial.def.name + ' — ' + dailyTrialProgress().toLocaleString() + '/' + dailyTrialGoalTotal(run.dailyTrial.def).toLocaleString()) : 'Run ended';
+  $('end-title').textContent = run.daily ? 'Daily — ' + run.kills.toLocaleString() + ' kills' : 'Run ended';
   $('end-sub').textContent = DEATH_LINES[Math.floor(Math.random() * DEATH_LINES.length)] + ' ' +
     (run.deathCause ? 'Fell to ' + run.deathCause + ' • ' : '') + hero.name + ' — Sector ' + run.tier + ' ' + tierDef(run.t).name +
-    (run.daily ? ' • Daily Rift (daily board only)' : '') + (run.overdrive ? ' • Overdrive' : '');
+    (run.daily ? ' • Daily (daily board only)' : '') + (run.overdrive ? ' • Overdrive' : '');
   // Submit globally right away (queued first), then show exact status + rank.
   finalizeRun();
   updateSubmitStatus(entry);
@@ -7468,7 +7348,7 @@ function finishRunInner() {
     '<span>Hero</span><span class="v">' + hero.name + '</span>' +
     '<span>Coins earned</span><span class="v">🪙 ' + (run.coins + (run.bonusCoins||0)).toLocaleString() + '</span>' +
     Object.entries(run.rewards || {}).filter(([,v]) => v > 0).map(([k,v]) =>
-      '<span class="reward-src">↳ ' + ({kills:'Kills',boss:'Bosses/elites',sector:'Sector bonuses',chest:'Chests & storms',survival:'Survival',quest:'Daily quests',achievement:'Achievements',daily:'Daily Trial'}[k] || k) +
+      '<span class="reward-src">↳ ' + ({kills:'Kills',boss:'Bosses/elites',sector:'Sector bonuses',chest:'Chests & storms',survival:'Survival',quest:'Daily quests',achievement:'Achievements',daily:'Daily'}[k] || k) +
       '</span><span class="v">🪙 ' + v.toLocaleString() + '</span>').join('') +
     ((run.bonusCoins||0) ? '<span class="reward-src">↳ Achievements</span><span class="v">🪙 ' + run.bonusCoins.toLocaleString() + '</span>' : '') +
     '<span>Best score</span><span class="v">' + (meta.bestScore || 0).toLocaleString() + (isBest ? ' ★ NEW' : '') + '</span>';
@@ -7583,8 +7463,7 @@ function renderShop() {
   if (pgrid) {
     pgrid.innerHTML = '';
     for (const id of Object.keys(POWERUPS)) {
-      if (id === 'sigil') continue; // daily objective, not a shop item
-      const def = POWERUPS[id], owned = powerUnlocked(id);
+            const def = POWERUPS[id], owned = powerUnlocked(id);
       const item = document.createElement('div');
       item.className = 'shop-item' + (owned ? ' unlocked' : '') + (id === 'bonk' ? ' power-highlight' : '');
       item.dataset.powerId = id;
@@ -7701,15 +7580,9 @@ function openCostumes() {
 // Score = time×10 + kills×25 + level×150 + bosses×1500.
 // Entries kept only for best-score stat + global submission.
 function computeScore() {
-  let trialBonus = 0;
-  if (run.dailyTrial) {
-    const tr = run.dailyTrial;
-    const frac = Math.min(1, dailyTrialProgress() / dailyTrialGoalTotal(tr.def));
-    trialBonus = Math.round(frac * 10000) + (tr.won ? 25000 + Math.max(0, 600 - Math.floor(run.t)) * 20 : 0);
-  }
-  const raw = Math.round((Math.floor(run.t) * 10 + run.kills * 25 + player.level * 150 +
-    run.bossesBonked * 1500 + trialBonus) * (run.overdrive ? 1.5 : 1)); // Overdrive +50%
-  return Math.min(SCORE_CAP, Math.max(0, finiteOr(raw, 0))); // capped at 10,000,000
+  if (run.daily) return Math.max(0, Math.floor(run.kills)); // Daily ranked only by kills
+  const raw = Math.round((Math.floor(run.t) * 10 + run.kills * 25 + player.level * 150 + run.bossesBonked * 1500) * (run.overdrive ? 1.5 : 1));
+  return Math.min(SCORE_CAP, Math.max(0, finiteOr(raw, 0)));
 }
 function recordLeaderboardEntry() {
   run.score = computeScore();
@@ -7748,10 +7621,10 @@ function renderLeaderboard() {
   const seq = ++lbSeq;
   const note = $('lb-note');
   if (note) note.textContent = lbTab === 'daily'
-    ? 'DAILY board — separate from global. Only today\'s Daily Rift Trial (' + dailyTrialFor(todaySeed()).name + ', UTC ' + todaySeed() + ') scores count here. Resets 00:00 UTC. One best entry per player.'
+    ? 'DAILY board — most kills in 5:00 today (UTC ' + todaySeed() + '). Twists: ' + dailyRulesFor(todaySeed()).label + '. Resets 00:00 UTC. One best entry per player.'
     : lbTab === 'hero'
       ? 'By Hero filters each player’s all-time best entry by the hero used for that best run — it is not a separate best score for every hero.'
-      : 'GLOBAL board — normal runs only (Daily Trial scores never appear here). One best entry per player. Score = time×10 + kills×25 + level×150 + bosses×1500; Overdrive +50%; capped at 10,000,000.';
+      : 'GLOBAL board — normal runs only (Daily scores never appear here). One best entry per player. Score = time×10 + kills×25 + level×150 + bosses×1500; Overdrive +50%; capped at 10,000,000.';
   document.querySelectorAll('.lb-tab').forEach(t =>
     t.classList.toggle('active', t.dataset.tab === lbTab));
   const filter = $('lb-hero-filter');
@@ -7782,7 +7655,7 @@ function renderLeaderboard() {
       return null;
     };
     if (lbTab === 'daily') {
-      renderLbTable(data.daily, 'No Daily Trial scores yet today (' + todaySeed() + ').<br>Play the Daily Rift and claim #1.',
+      renderLbTable(data.daily, 'No Daily scores yet today (' + todaySeed() + ').<br>Play Daily and claim #1.',
         await ownOutside(data.daily, GlobalBoard.dailyCollection(null)));
     } else if (lbTab === 'hero') {
       const hero = filter ? filter.value : 'vessel';
@@ -7859,23 +7732,23 @@ function downloadScoreCard() {
     x.globalAlpha = 0.25 + (i % 5) * 0.12; x.fillRect((i * 173) % 1080, (i * 311) % 1350, 8, 8); }
   x.globalAlpha = 1; x.strokeStyle = '#ffd166'; x.lineWidth = 14; x.strokeRect(28, 28, 1024, 1294);
   x.textAlign = 'center'; x.fillStyle = '#f3efff';
-  x.font = 'bold 92px "Courier New", monospace'; x.fillText('BONK', 540, 190);
+  x.font = 'bold 92px "VT323", monospace'; x.fillText('BONK', 540, 190);
   x.fillStyle = '#ff4757'; x.fillText('THE VOID', 540, 292);
-  x.fillStyle = '#8b85b3'; x.font = 'bold 34px "Courier New", monospace';
+  x.fillStyle = '#8b85b3'; x.font = 'bold 34px "VT323", monospace';
   x.fillText(identity().name + '  •  ' + heroOf(run.character).name, 540, 372);
-  x.fillStyle = '#ffd166'; x.font = 'bold 150px "Courier New", monospace';
+  x.fillStyle = '#ffd166'; x.font = 'bold 150px "VT323", monospace';
   x.fillText(computeScore().toLocaleString(), 540, 560);
-  x.fillStyle = '#7ef0d4'; x.font = 'bold 40px "Courier New", monospace'; x.fillText('SCORE', 540, 622);
+  x.fillStyle = '#7ef0d4'; x.font = 'bold 40px "VT323", monospace'; x.fillText('SCORE', 540, 622);
   const rows = [['🪙 COINS', (run.coins || 0).toLocaleString()], ['☠ KILLS', run.kills.toLocaleString()],
     ['⏱ SURVIVED', fmtTime(run.t)], ['⭐ LEVEL', player.level], ['👑 BOSSES', run.bossesBonked],
     ['🌀 SECTOR', run.tier]];
-  x.font = 'bold 46px "Courier New", monospace';
+  x.font = 'bold 46px "VT323", monospace';
   rows.forEach((r, i) => { const y = 730 + i * 78;
     x.textAlign = 'left'; x.fillStyle = '#b9b3d9'; x.fillText(r[0], 190, y);
     x.textAlign = 'right'; x.fillStyle = '#f3efff'; x.fillText(String(r[1]), 890, y); });
-  x.textAlign = 'center'; x.fillStyle = '#ff8fa3'; x.font = 'italic bold 36px "Courier New", monospace';
+  x.textAlign = 'center'; x.fillStyle = '#ff8fa3'; x.font = 'italic bold 36px "VT323", monospace';
   x.fillText(run.deathCause ? 'Fell to ' + run.deathCause : 'The void bonked back.', 540, 1242);
-  x.fillStyle = '#8b85b3'; x.font = 'bold 28px "Courier New", monospace';
+  x.fillStyle = '#8b85b3'; x.font = 'bold 28px "VT323", monospace';
   x.fillText('Beat this run — challenge seed ' + (run.seed ?? ''), 540, 1296);
   const a = document.createElement('a');
   a.download = 'bonk-the-void-' + computeScore() + '.png';

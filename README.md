@@ -139,23 +139,22 @@ the single-file `BONK-THE-VOID-play.html` playtest build, or serve the folder:
   auto-fire violet bolts. Level cards are square pixel cards with a royal
   golden frame; every hit visibly knocks enemies back a little.
 - **Risk shrines** (Blood / Greed / Haste altars), **elite hunts**
-  (marked elite = spell orb + 100 coins), a **combo timer** with coin
-  milestones, and **arena events** (Meteor Shower, Gold Rush).
+  (marked elite = spell orb + 100 coins) and **arena events**
+  (Meteor Shower, Gold Rush).
 - **Evolution look:** each level-5 spell evolution adds aura, orbiting
   runes, wings and a crown to the hero.
-- **Daily Speed Race:** same seed for everyone, kill Agent Raka fastest;
-  splits, live race clock and today's best on the home screen, alongside
-  the daily + global leaderboards with TOP X% standing. Daily board,
-  race, quests and login streak all use the **UTC day** (reset 00:00 UTC).
-  Daily quests accumulate progress across every run that day.
+- **Daily — most kills in 5:00, with explicit daily twists to health, damage, speed, fire rate, crit, magnet, XP, coins, knockback, dash, spells, armor, enemies, spawns, elites and boss damage
+  Seven twists are shown explicitly (health, damage and speed always, plus four more). Same for everyone that day, resets 00:00 UTC. Daily scores go only to the separate daily board;
+  the main screen shows only the global leaderboard. Daily quests
+  accumulate progress across every run that day.
 - **Share hooks:** downloadable score-card image, challenge-a-friend seeded link
-  (`?seed=N` — same run), prominent daily seed, near-rank taunt on the end screen.
+  (`?seed=N` — same run), near-rank taunt on the end screen.
 - **Rewards:** coins from kills, sector bonuses, bosses/elites, chests,
   survival time, daily quests (3/day), achievement coin rewards and a
   daily login streak. End screen breaks down every coin source.
 - **Level-up evolutions:** paired upgrades evolve at rank 2
   (Storm Array, Aegis Saw, Tempest Engine, Supernova Core, Event Horizon).
-- Shop (permanent upgrades + power-up unlocks), achievements with coin rewards, daily quests, login streak, daily seed run, Overdrive (+50% score; final score capped at 10,000,000), revive via rewarded ad where the portal supports it. Score = time×10 + kills×25 + level×150 + bosses×1500.
+- Shop (permanent upgrades + power-up unlocks), achievements with coin rewards, daily quests, login streak, Daily — most kills in 5:00, with explicit daily twists to health, damage, speed, fire rate, crit, magnet, XP, coins, knockback, dash, spells, armor, enemies, spawns, elites and boss damage. Score = time×10 + kills×25 + level×150 + bosses×1500.
 
 ## Leaderboard & player identity
 
