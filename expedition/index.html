@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>BONK THE VOID — EXPEDITION</title>
+<meta name="description" content="Open-space expedition: travel sector to sector, survive the dangerous paths, defeat each boss to unlock the next sector.">
+<link rel="icon" href="../icon.svg"><link rel="stylesheet" href="style.css?v=1">
+</head><body>
+<div id="wrap"><div id="stage">
+<canvas id="game" width="960" height="540" aria-label="BONK THE VOID Expedition game canvas"></canvas>
+<div id="hud" class="hidden">
+  <div id="hud-left"><div id="hpbar"><div id="hpfill"></div><span id="hptext"></span></div>
+  <div id="xpbar"><div id="xpfill"></div></div><div id="stats"></div></div>
+  <div id="hud-center"><div id="objective">EXPEDITION</div><div id="compass">➤</div><div id="distance"></div></div>
+  <div id="hud-right"><canvas id="minimap" width="168" height="132"></canvas><div id="sector-line"></div></div>
+  <div id="bossbar" class="hidden"><div id="bossname"></div><div id="bosstrack"><div id="bossfill"></div></div></div>
+  <div id="toast" class="hidden"></div>
+  <button id="btn-dash" aria-label="Dash">DASH</button><button id="btn-nova" aria-label="Void Nova">E</button>
+</div>
+<div id="menu" class="overlay"><div class="panel">
+<h1>BONK <span>THE VOID</span></h1><h2>🧭 EXPEDITION</h2>
+<p class="tag">Open space. Eight boss sectors. One dangerous road between them.</p>
+<p>Follow the compass to the next sector. The path is patrolled, mined and storm-torn — it gets worse every sector. Enter a sector ring and it seals: defeat its boss to unlock the road onward.</p>
+<div id="route"></div>
+<button id="btn-play" class="big primary">▶ START EXPEDITION</button>
+<button id="btn-continue" class="big hidden">CONTINUE — SECTOR <span id="cont-sector"></span></button>
+<a class="big ghost" href="../">← BACK TO ARENA VERSION</a>
+<p class="controls">WASD / arrows / touch move • SPACE dash • E Void Nova • P pause<br>Weapons auto-fire. Level up, choose upgrades, keep travelling.</p>
+<div class="stamp">EXPEDITION BUILD v1 · SEPARATE VERSION · 8 SECTORS · 8 BOSSES</div>
+</div></div>
+<div id="levelup" class="overlay hidden"><div class="panel"><h2>LEVEL UP!</h2><p>Choose 1 upgrade</p><div id="cards"></div></div></div>
+<div id="pause" class="overlay hidden"><div class="panel"><h2>PAUSED</h2>
+<button id="btn-resume" class="big primary">RESUME</button>
+<button id="btn-restart" class="big">RESTART EXPEDITION</button>
+<a class="big ghost" href="../">ARENA VERSION</a></div></div>
+<div id="end" class="overlay hidden"><div class="panel"><h2 id="end-title">EXPEDITION ENDED</h2>
+<p id="end-sub"></p><div id="end-stats"></div>
+<button id="btn-again" class="big primary">▶ TRY AGAIN</button>
+<button id="btn-checkpoint" class="big">RETRY FROM LAST SECTOR</button>
+<a class="big ghost" href="../">ARENA VERSION</a></div></div>
+</div></div>
+<script src="game.js?v=1"></script>
+</body></html>

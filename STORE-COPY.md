@@ -4,19 +4,20 @@ Play online: https://luckynyt95.github.io/bonk-the-void/
 Repository: https://github.com/luckynyt95/bonk-the-void
 
 ## Title
-BONK THE VOID
+BONK THE VOID (v24 — 15 heroes · 16 bosses · 30 enemies · 111 achievements · 168 costumes)
 
 ## Short description
-Endless pixel-art arena roguelike. Dodge the swarm, stack spells and
+pixel-art arena roguelike. Dodge the swarm, stack spells and
 power-ups, duel a boss from 1:30, then every 2:00, and climb the global leaderboard.
 How long can you survive — and bonk — the void?
 
 ## Long description
-BONK THE VOID is an endless arena survivor. You are one hero against a
+BONK THE VOID is an arena survivor. You are one hero against a
 growing horde across 10 sectors that lap forever, harder every time.
 
-- 12 heroes to unlock, each with a unique power (Void Nova, Time
-  Dilation, Event Collapse and more) — the best cost up to 100,000 coins
+- 15 heroes to unlock, each with a unique power and passive (Void Nova,
+  Time Dilation, Event Collapse and more) — coin unlocks up to 100,000,
+  plus 3 legendary heroes earned at Level 200 / 300 / 400
 - 13 spells found in pickups and level-up cards, upgradeable to level 5
   evolutions — radial barrages, spiral novas, crossfire and bullet halos
 - BONK KNOCKBACK power-up + BONK FORCE upgrade; Helios burns nearby
@@ -26,18 +27,18 @@ growing horde across 10 sectors that lap forever, harder every time.
   bullets, rackets) from some enemies — challenging, always fair
 - Risk shrines, elite hunts, combo timer and arena events (Meteor Shower,
   Gold Rush); spell evolutions visibly transform your hero
-- Daily Speed Race: same seed for everyone — kill Agent Raka fastest
+- Daily Speed Race: same UTC-day seed for everyone (resets 00:00 UTC) — kill Agent Raka fastest
 - 25 strong power-ups including 10 extremely powerful rares, unlocked permanently in the shop
 - 111 achievements with progress and coin rewards
 - Downloadable score card + challenge-a-friend seeded links
 - A boss duel from 1:30, then every 2:00 — the arena seals, it's you vs the boss:
-  12 bosses: beam wardens, spiral queens, slam titans, mirror clones, teleporting and phase-shifting hunters
+  16 bosses: beam wardens, spiral queens, slam titans, mirror clones, teleporting and phase-shifting hunters
 - Void Resonance: kills charge a burst that slows time and doubles XP
 - 168 shiny costumes (hat, cape, armor, gloves, boots, aura, trail, pet) across Common to
   Mythical rarities — Legendary pieces can't be bought, only earned
-  through near-impossible feats
+  through near-impossible feats (survive 90:00, Sector 75, Level 400…)
 - Daily quests, achievements, chests and a daily seed run
-- Global + daily leaderboards: one best score per player, worldwide, with your TOP X% standing
+- Global + daily (UTC) leaderboards: one best score per player, worldwide, with your TOP X% standing; Overdrive +50% score, capped at 10,000,000
 
 Survive. Evolve. Bonk the void.
 
@@ -51,7 +52,7 @@ Survive. Evolve. Bonk the void.
 - Weapons fire automatically; choose 1 of 3 upgrades on level-up
 
 ## Tags
-roguelike, arena, survivor, pixel-art, action, endless, boss-fight,
+roguelike, arena, survivor, pixel-art, action, boss-fight,
 leaderboard, single-player, upgrades
 
 ## Category

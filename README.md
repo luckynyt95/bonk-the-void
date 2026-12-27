@@ -3,7 +3,7 @@
 **Play online:** https://luckynyt95.github.io/bonk-the-void/
 **Repository:** https://github.com/luckynyt95/bonk-the-void
 
-Endless arena-survivor roguelike for web game portals. Weapons
+arena-survivor roguelike for web game portals. Weapons
 auto-fire; you position, collect XP gems, evolve your build, and survive
 escalating sectors of the void.
 
@@ -38,7 +38,7 @@ WebAudio (original chiptune-metal). Total game size well under 1 MB.
 - Upgrade families add layers to the soundtrack; boss fights switch to a
   darker double-kick variant.
 - **10 named sectors** (new every 2:00, mutators, combos from sector 6,
-  endless laps beyond 10): Obsidian Reach → Dawn Halo → Violet Deep →
+  laps beyond 10): Obsidian Reach → Dawn Halo → Violet Deep →
   Crimson Eclipse → Teal Shallows → Gilded Ruin → Abyssal Choir →
   Ember Crown → Event Horizon → Eternal Void. Sectors 2 (Dawn Halo, soft aurora + ice crystals) and 6 (Gilded Ruin,
 golden pillars + dust) are calm showcase sectors with normal monsters
@@ -372,8 +372,11 @@ GameDistribution real `gameId`; CrazyGames leaderboard encryption key
 
 ## v25 pro overhaul (27 Dec 2026)
 
-Unique 16x16 small-pixel icons for every spell/power-up/upgrade (cards, home, shop, HUD, pickups); 111 achievements with much tougher targets (easier-era unlocks re-locked once); stronger bosses with 65%/35% phase gates and build/time HP scaling; endless upgrade paths + synergies so level-ups stay meaningful past 60 minutes. Build stamp v25; assets `?v=16`.
+Unique 16x16 small-pixel icons for every spell/power-up/upgrade (cards, home, shop, HUD, pickups); 111 achievements with much tougher targets (easier-era unlocks re-locked once); stronger bosses with 65%/35% phase gates and build/time HP scaling; upgrade paths + synergies so level-ups stay meaningful past 60 minutes. Build stamp v25; assets `?v=16`.
 
 ## v26 card draft (27 Dec 2026)
 
-Structured 3-slot level-up draft across offense/spell/endless/utility/survival axes at every stage, anti-repeat offer memory, guaranteed endless/synergy slot in every draft, 12 fusion endless paths so a fully maxed build still drafts from 31+ distinct evolving cards. Heal/coins filler never offered. Assets `?v=17`.
+Structured 3-slot level-up draft across offense/spell/endless/utility/survival axes at every stage, anti-repeat offer memory, guaranteed ascension/synergy slot in every draft, 12 fusion paths so a fully maxed build still drafts from 31+ distinct evolving cards. Heal/coins filler never offered. Assets `?v=17`.
+## v27 + Expedition
+
+Combo display removed; ascension cards/home/HUD no longer use the old label; bosses have no spawn shield so the HP bar moves from the first hit; ground tiles fill the whole view including past the world border. Separate open-space version: [EXPEDITION](https://luckynyt95.github.io/bonk-the-void/expedition/) — travel sector to sector through dangerous space, defeat each boss to unlock the next. Assets `?v=18`.

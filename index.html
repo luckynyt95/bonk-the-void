@@ -4,11 +4,11 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>BONK THE VOID</title>
-<meta name="description" content="BONK THE VOID — endless arena roguelike. Survive, evolve your weapons, defeat bosses, climb the global leaderboard.">
+<meta name="description" content="BONK THE VOID — arena roguelike. Survive, evolve your weapons, defeat bosses, climb the global leaderboard.">
 <meta name="theme-color" content="#0d0a1a">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg">
-<link rel="stylesheet" href="style.css?v=17">
+<link rel="stylesheet" href="style.css?v=18">
 <!-- No portal SDK loads on the open web. Portal packages carry a
      bonk-portal meta marker plus only their own SDK; game.js also loads
      the matching SDK dynamically on portal hostnames. Signed-in players
@@ -32,9 +32,8 @@
         </div>
         <div id="hud-center">
           <div id="timer">0:00</div>
-          <div id="tier-line">Sector 1 — Obsidian Reach • Endless</div>
+          <div id="tier-line">Sector 1 — Obsidian Reach</div>
           <div id="objective">BONK THE VOID</div>
-          <div id="combo-line" class="hidden"></div>
         </div>
         <div id="hud-right">
           <div id="stats-line"></div>
@@ -72,10 +71,11 @@
         <div id="quest-line"></div>
         <div class="menu-buttons play-row">
           <button id="btn-play" class="big-btn primary" aria-label="Play">▶ PLAY</button>
+          <a id="btn-expedition" class="big-btn expedition-btn" href="expedition/">🧭 EXPEDITION<br><small>open space • travel sector to sector • boss gates</small></a>
           <button id="btn-daily" class="big-btn daily-btn">🏁 DAILY SPEED RACE<br><small>same seed for everyone • kill Agent Raka fastest</small></button>
         </div>
         <div id="char-select"></div>
-      <div id="hero-detail"></div><div id="build-stamp" style="opacity:.45;font-size:11px;letter-spacing:2px">BUILD v26 · 15 HEROES · 16 BOSSES · 30 ENEMIES · 111 ACHIEVEMENTS · 168 COSTUMES</div>
+      <div id="hero-detail"></div><div id="build-stamp" style="opacity:.45;font-size:11px;letter-spacing:2px">BUILD v27 · 15 HEROES · 16 BOSSES · 30 ENEMIES · 111 ACHIEVEMENTS · 168 COSTUMES</div>
         <div class="menu-buttons secondary-row">
           <button id="btn-shop" class="big-btn">⬆ SHOP — UPGRADES & POWER-UPS</button>
           <button id="btn-costumes" class="big-btn">👑 COSTUME SHOP — 168 ITEMS</button>
@@ -105,7 +105,7 @@
           <li><b>Power-ups</b> — strong abilities drop in the void, including BONK KNOCKBACK and 10 extremely powerful RARES (Voidfall Crown, Phoenix Ledger, Mirror Legion…). Five are free; the rest are permanent coin unlocks in the Shop.</li>
           <li><b>Void Chest</b> — a very rare chest appears in the void. Open it for <b>10 card picks in a row</b>.</li>
           <li><b>Resonance Wave</b> — kills charge the meter. Wave lasts 6s, then 24s recharge (30s cycle).</li>
-          <li><b>Endless sectors</b> — 10 named sectors, a new one every 2:00 with mutators, then laps repeat harder forever. There is no final sector. First boss at 1:30, then every 2:00 — the ring seals you into an arena duel.</li>
+          <li><b>Sectors</b> — 10 named sectors, a new one every 2:00 with mutators, then laps repeat harder. First boss at 1:30, then every 2:00 — the ring seals you into an arena duel.</li>
           <li><b>Leaderboard</b> — every finished run submits to the global board (one best entry per player). Score = time×10 + kills×25 + level×150 + bosses×1500; Overdrive adds +50%; final score is capped at 10,000,000. Daily board and Daily Speed Race use the UTC day and reset at 00:00 UTC. By Hero filters each player’s all-time best by the hero used for that best run.</li>
           <li><b>XP gems</b> — each gem pickup grants at most 5,000 XP before Gem Tempest’s triple bonus; overflow gems merge instead of disappearing, so XP value is preserved.</li>
           <li><b>Privacy</b> — <a href="privacy.html" target="_blank" rel="noopener">Privacy policy</a>: what the leaderboard stores and why.</li>
@@ -162,7 +162,7 @@
       </div>
     </div>
 
-    <!-- Game over (endless: death is the only ending) -->
+    <!-- Game over -->
     <div id="end" class="overlay hidden">
       <div class="panel">
         <h2 id="end-title">RUN ENDED</h2>
@@ -224,6 +224,6 @@
     </div>
   </div>
 </div>
-<script src="game.js?v=17"></script>
+<script src="game.js?v=18"></script>
 </body>
 </html>

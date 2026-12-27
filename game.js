@@ -1,10 +1,10 @@
 'use strict';
-/* BONK THE VOID — endless arena roguelike. Original code, canvas art, WebAudio sound. */
+/* BONK THE VOID — arena roguelike. Original code, canvas art, WebAudio sound. */
 
 // ---------------- Constants & helpers ----------------
 const W = 1280, H = 720;                   // logical resolution (16:9)
 const PIXEL_W = 960, PIXEL_H = 540;        // true pixel-art backing store, nearest-neighbour upscale
-const WORLD_W = 6400, WORLD_H = 4600;      // vast endless void arena
+const WORLD_W = 6400, WORLD_H = 4600;      // vast void arena
 const VIEW_SCALE = 0.47;                   // v15: zoom in just a little from v14 0.423
 const TIER_TIME = 120;                     // tier up every 2:00
 const BOSS_EVERY = 120;                    // named boss every 2:00 (first at 1:30)
@@ -655,7 +655,7 @@ const FALLBACK_CARDS = [
 // spell power, cooldown, lifesteal, execute, boss shred, overflow projectiles
 // and pair synergies. Ranks are uncapped; gains diminish only via enemy HP.
 const ENDLESS = [
- {id:'might',icon:'up:dmg',name:'VOID MIGHT',desc:'+18% ALL damage, forever',delta:()=>'MIGHT ×'+(stats.might).toFixed(2)+' → ×'+(stats.might*1.18).toFixed(2),apply:st=>{st.might*=1.18;}},
+ {id:'might',icon:'up:dmg',name:'VOID MIGHT',desc:'+18% ALL damage',delta:()=>'MIGHT ×'+(stats.might).toFixed(2)+' → ×'+(stats.might*1.18).toFixed(2),apply:st=>{st.might*=1.18;}},
  {id:'haste',icon:'up:rate',name:'VOID HASTE',desc:'+10% fire rate (past the old cap)',delta:()=>'FIRE '+stats.fireRate.toFixed(1)+' → '+Math.min(20,stats.fireRate*1.10).toFixed(1)+'/s',apply:st=>{st.fireRate=Math.min(20,st.fireRate*1.10);}},
  {id:'critdmg',icon:'up:crit',name:'EXECUTIONER CORE',desc:'Crits hit +0.6x harder',delta:()=>'CRIT ×'+stats.critDmg.toFixed(1)+' → ×'+(stats.critDmg+0.6).toFixed(1),apply:st=>{st.critDmg+=0.6; if(st.crit<0.75)st.crit=Math.min(0.75,st.crit+0.03);}},
  {id:'area',icon:'up:nova',name:'VOID EXPANSION',desc:'+12% area: orbit, nova, blasts grow',delta:()=>'AREA ×'+stats.area.toFixed(2)+' → ×'+(stats.area*1.12).toFixed(2),apply:st=>{st.area*=1.12;}},
@@ -699,7 +699,7 @@ const SYNERGIES = [
 function endlessCards() {
   const taken = run.endlessTaken || (run.endlessTaken = {});
   const cards = ENDLESS.concat(FUSIONS).map(d => ({ id:'end:'+d.id, endless:d.id, fusion:d.id.startsWith('f_'), iconKey:d.icon, rare:!!d.rare, name:d.name+' '+(taken[d.id] ? 'LV '+(taken[d.id]+1) : ''),
-    desc:d.desc+' · endless rank '+(taken[d.id]||0)+' → '+((taken[d.id]||0)+1), delta:d.delta, apply:d.apply }));
+    desc:d.desc+' · rank '+(taken[d.id]||0)+' → '+((taken[d.id]||0)+1), delta:d.delta, apply:d.apply }));
   for (const syn of SYNERGIES) if (syn.need.every(id => (taken[id]||0) >= 1))
     cards.push({ id:'syn:'+syn.id, endless:syn.id, synergy:true, iconKey:syn.icon, rare:true, name:syn.name,
       desc:syn.desc+' · synergy rank '+(taken[syn.id]||0)+' → '+((taken[syn.id]||0)+1), delta:syn.delta, apply:syn.apply });
@@ -1890,7 +1890,7 @@ async function startRun(daily) {
     cloakT: 0, dilationT: 0, phoenix: false, aurelionRevive: (meta.character==='aurelion'),
     pendingSubmit: false, submitDeferred: false, metaSnapshot: null, milestonePending: false, shrineUses: {}, burstMaxT: 6, dronesT: 0, droneCd: 0, solarT: 0, solarA: 0, flareT: 0, flareA: 0, auraCd: 0, contactCd: 0,
     waveCd: 52, pendingWave: null, waveCount: 0, mutator2: null, arena: null,
-    combo: 0, comboT: 0, comboBest: 0, shrineCd: rr(60, 90), shrineCount: 0,
+    shrineCd: rr(60, 90), shrineCount: 0,
     eventCd: rr(100, 140), eventCount: 0, meteorEventT: 0, meteorEventCd: 0,
     goldRushT: 0, coinMulT: 0, curseT: 0, huntElite: null,
     race: daily ? { splits: {}, finish: null } : null,
@@ -1968,7 +1968,7 @@ const ENEMY_TYPES = {
   chronowisp:{ r: 14, hp: 190, speed: 205, dmg: 26, xp: 8, color: '#a5f3fc', speedCap: 760 },
   gravemaw: { r: 34, hp: 1250,speed: 92,  dmg: 44, xp: 12,color: '#f43f5e', shield: 420 },
   starserpent:{ r: 20, hp: 620, speed: 190, dmg: 36, xp: 11,color: '#fde047', speedCap: 800 },
-  boss:     { r: 62, hp: 3800,speed: 118, dmg: 42, xp: 80,color: '#ff3b57', shield: 700 },
+  boss:     { r: 62, hp: 3800,speed: 118, dmg: 42, xp: 80,color: '#ff3b57', shield: 0 }, // no spawn shield: HP bar must move from the first hit
 };
 let enemyId = 1;
 const SPAWN_CAPS = { total: 240, elite: 6, goblin: 4, decoy: 12, dreadnought: 3 };
@@ -2750,7 +2750,7 @@ function fireEnemyAbility(e) {
       break; }
     case 'voidmantis': { // SCYTHE COMBO: three predictive cross-dashes
       e.dashChain = 3; e.abBoostT = 2.2;
-      subtoast('VOID MANTIS — scythe combo'); AudioSys.dash(); break; }
+      subtoast('VOID MANTIS — scythe dash'); AudioSys.dash(); break; }
     case 'prismgolem': { // REFRACTION: radial prism shards that split mid-flight
       const n = 12, a0 = rr(0, TAU);
       for (let i = 0; i < n; i++) { const a = a0 + i / n * TAU;
@@ -3215,10 +3215,6 @@ function damageEnemy(e, dmg, kx, ky, opts) {
 function killEnemy(e) {
   e.dead = true;
   run.kills++;
-  run.combo = (run.combo || 0) + 1; run.comboT = 3;
-  if (run.combo > (run.comboBest || 0)) run.comboBest = run.combo;
-  const comboBonus = { 25: 10, 50: 25, 100: 50, 200: 100, 400: 200, 800: 400 }[run.combo];
-  if (comboBonus) { addCoins(comboBonus, 'combo'); toast('🔥 COMBO x' + run.combo + ' +' + comboBonus + ' COINS', '#fb923c'); AudioSys.coin(); }
   // Funny death poof: pale cloud + squeak + kill note (the song!)
   addParticles(e.x, e.y, '#ffffff', 8, 110, 0.55, 5);
   addParticles(e.x, e.y, e.color, e.type === 'boss' ? 150 : e.type === 'elite' ? 60 : 15,
@@ -3490,8 +3486,6 @@ function update(dt) {
   run.gemT = Math.max(0, (run.gemT || 0) - dt); run.dawnT = Math.max(0, (run.dawnT || 0) - dt);
   if (run.anthemT > 0) run.solarA += dt * 1.9; // rotating sun-beam
   run.critT = Math.max(0, run.critT - dt);
-  // Combo timer: kills refresh it; expiry resets the chain.
-  if (run.comboT > 0) { run.comboT -= dt; if (run.comboT <= 0) run.combo = 0; }
   run.goldRushT = Math.max(0, (run.goldRushT || 0) - dt);
   run.coinMulT = Math.max(0, (run.coinMulT || 0) - dt);
   run.curseT = Math.max(0, (run.curseT || 0) - dt);
@@ -5479,10 +5473,13 @@ function render() {
   const viewL = cx - halfVW - 90, viewR = cx + halfVW + 90, viewT = cy - halfVH - 90, viewB = cy + halfVH + 90;
   const inView = (x, y, pad) => x > viewL - (pad || 0) && x < viewR + (pad || 0) &&
     y > viewT - (pad || 0) && y < viewB + (pad || 0);
-  // Tiled pixel ground (only inside the world; sky shows beyond the edge)
+  // Tiled pixel ground fills the WHOLE view, including past the world
+  // border — the void never ends in a sky strip at the bottom/sides.
   const TILE = 128, ground = def.ground || 'void';
-  const tx0 = Math.max(0, Math.floor(viewL / TILE)), tx1 = Math.min(WORLD_W / TILE - 1, Math.floor(viewR / TILE));
-  const ty0 = Math.max(0, Math.floor(viewT / TILE)), ty1 = Math.min(WORLD_H / TILE - 1, Math.floor(viewB / TILE));
+  const tx0 = Math.floor(viewL / TILE), tx1 = Math.floor(viewR / TILE);
+  const ty0 = Math.floor(viewT / TILE), ty1 = Math.floor(viewB / TILE);
+  const ptx0 = Math.max(0, tx0), ptx1 = Math.min(WORLD_W / TILE - 1, tx1);
+  const pty0 = Math.max(0, ty0), pty1 = Math.min(WORLD_H / TILE - 1, ty1);
   for (let ty = ty0; ty <= ty1; ty++) for (let tx = tx0; tx <= tx1; tx++) {
     const variant = Math.floor(hash2(tx, ty) * 6);
     ctx.drawImage(tileSprite(ground, variant), tx * TILE, ty * TILE, TILE, TILE);
@@ -5495,7 +5492,7 @@ function render() {
     : ground === 'lava' ? ['crystal', 'bones', 'ruin', 'torch']
     : ground === 'ice' ? ['crystal', 'ruin', 'bones', 'torch']
     : ['torch', 'crystal', 'bones', 'ruin'];
-  for (let ty = ty0; ty <= ty1; ty++) for (let tx = tx0; tx <= tx1; tx++) {
+  for (let ty = pty0; ty <= pty1; ty++) for (let tx = ptx0; tx <= ptx1; tx++) {
     const h = hash2(tx * 3 + 11, ty * 5 + 7);
     if (h > 0.045) continue;
     const kind = propKinds[Math.floor(hash2(tx, ty * 9) * propKinds.length)];
@@ -5514,7 +5511,7 @@ function render() {
     }
   }
   if (def.feature) { // sparse, calm showcase props — normal monsters/count unchanged
-    for (let ty = ty0; ty <= ty1; ty++) for (let tx = tx0; tx <= tx1; tx++) {
+    for (let ty = pty0; ty <= pty1; ty++) for (let tx = ptx0; tx <= ptx1; tx++) {
       const h = hash2(tx * 13 + (def.feature === 'aurora' ? 7 : 29), ty * 17 + 3);
       if (h > 0.055) continue;
       const wx = tx * TILE + 30 + hash2(tx, ty) * 68, wy = ty * TILE + 30 + hash2(ty, tx) * 68;
@@ -6552,12 +6549,6 @@ function updateHud(force) {
   if (run.goldRushT > 0) timers.push('🪙 GOLD RUSH ' + Math.ceil(run.goldRushT));
   if (run.coinMulT > 0) timers.push('2x COINS ' + Math.ceil(run.coinMulT));
   if (run.curseT > 0) timers.push('HORDE FASTER ' + Math.ceil(run.curseT));
-  { const cl = $('combo-line');
-    if (cl) {
-      const show = run.combo >= 5;
-      cl.classList.toggle('hidden', !show);
-      if (show) cl.textContent = '🔥 COMBO x' + run.combo + '  ' + '▮'.repeat(Math.max(1, Math.round(run.comboT))) ;
-    } }
   hudSet('power-timers','textContent', timers.join('   '));
   { const hero = heroOf(run.character);
     const ab = $('ability-line');
@@ -6570,7 +6561,7 @@ function updateHud(force) {
   }
   hudSet('timer','textContent', fmtTime(run.t));
   const def = tierDef(run.t);
-  hudSet('tier-line','textContent', 'Sector ' + run.tier + ' — ' + def.name + ' • Lap ' + (Math.floor((run.tier-1)/10)+1) + ' • Endless');
+  hudSet('tier-line','textContent', 'Sector ' + run.tier + ' — ' + def.name + ' • Lap ' + (Math.floor((run.tier-1)/10)+1));
   $('tier-line').style.color = def.accent;
   if (!run.boss) hudSet('objective','textContent', (run.race && !run.race.finish ? '🏁 RACE ' + fmtTime(run.t) + ' • ' : run.race && run.race.finish ? '🏁 FINISHED ' + fmtTime(run.race.finish) + ' • ' : '') +
     (run.mutator ? run.mutator.name + (run.mutator2 ? ' + ' + run.mutator2.name : '') + ' • ' : '') + BOSSES[run.bossCount % BOSSES.length].name + ' ' + fmtTime(Math.max(0, run.bossAt - run.t)));
@@ -6846,11 +6837,11 @@ function openLevelUp() {
     const iconKey = u.iconKey || (u.spell ? 'spell:' + u.spell : u.power ? u.power : 'up:' + u.id);
     const iconColor = u.spell ? SPELLS[u.spell].color : u.power ? POWERUPS[u.power].color : (u.rare ? '#ffd166' : '#2dd4bf');
     card.innerHTML = '<span class="c-key">' + (i + 1) + '</span><span class="c-shine"></span>' +
-       '<div class="c-rarity">' + (u.synergy ? '★★ SYNERGY ★★' : u.endless ? '∞ ENDLESS ∞' : u.power ? '★ POWER-UP ★' : rarity === 'epic' ? '◆ EPIC SPELL ◆' : rarity === 'rare' ? '★ RARE ★' : 'UPGRADE') + '</div>' +
+       '<div class="c-rarity">' + (u.synergy ? '★★ SYNERGY ★★' : u.endless ? '◆ ASCENSION ◆' : u.power ? '★ POWER-UP ★' : rarity === 'epic' ? '◆ EPIC SPELL ◆' : rarity === 'rare' ? '★ RARE ★' : 'UPGRADE') + '</div>' +
       '<div class="c-icon"><img class="px-icon" alt="" src="' + pixelIconUrl(iconKey, iconColor) + '"></div>' +
       '<div class="c-name">' + u.name + '</div>' +
       '<div class="c-delta">' + cardDelta(u) + '</div>' +
-       '<div class="c-stack">' + (u.endless ? 'endless rank ' + ((run.endlessTaken||{})[u.endless]||0) + ' — never caps' : u.max ? taken + ' / ' + u.max + ' taken' : u.spell ? 'auto-casts in battle' : u.power ? 'instant effect' : u.id.startsWith('fb:') ? 'instant effect' : 'upgrade') + '</div>' +
+       '<div class="c-stack">' + (u.endless ? 'rank ' + ((run.endlessTaken||{})[u.endless]||0) + ' — keeps growing' : u.max ? taken + ' / ' + u.max + ' taken' : u.spell ? 'auto-casts in battle' : u.power ? 'instant effect' : u.id.startsWith('fb:') ? 'instant effect' : 'upgrade') + '</div>' +
       '<div class="c-desc">' + u.desc + '</div>';
     card.addEventListener('click', () => chooseCard(i));
     box.appendChild(card);
@@ -7185,7 +7176,7 @@ function finishRunInner() {
   $('end-title').textContent = 'Run ended';
   $('end-sub').textContent = DEATH_LINES[Math.floor(Math.random() * DEATH_LINES.length)] + ' ' +
     (run.deathCause ? 'Fell to ' + run.deathCause + ' • ' : '') + hero.name + ' — Sector ' + run.tier + ' ' + tierDef(run.t).name +
-    (run.daily ? ' • Daily Seed' : ' • Endless') + (run.overdrive ? ' • Overdrive' : '');
+    (run.daily ? ' • Daily Seed' : '') + (run.overdrive ? ' • Overdrive' : '');
   // Submit globally right away (queued first), then show exact status + rank.
   finalizeRun();
   updateSubmitStatus(entry);
