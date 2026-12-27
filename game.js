@@ -9,7 +9,7 @@ const VIEW_SCALE = 0.47;                   // v15: zoom in just a little from v1
 const TIER_TIME = 120;                     // tier up every 2:00
 const BOSS_EVERY = 120;                    // named boss every 2:00 (first at 1:30)
 const DASH_TIME = 0.35;                    // fixed-direction dash burst; cooldown is 2s
-const BUILD_STAMP = 'v46-golden-own-row-2026-12-27';
+const BUILD_STAMP = 'v47-overdrive-checked-2026-12-27';
 const $ = id => document.getElementById(id);
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const finiteOr = (v, fallback) => Number.isFinite(Number(v)) ? Number(v) : fallback;
@@ -1983,7 +1983,7 @@ async function startRun(daily) {
     eliteAt:22, eliteCount: 0, seed: seed, challenge: runChallenge, bossAt: dailyMods.bossAt, dailyInfo, dailyMods, bossCount: 0, bossesBonked: 0, boss: null,
     tier: 1, daily: !!daily, revived: false, finalized: false, endTimer: -1,
     upgradesTaken: {}, endlessTaken: {}, hintShown: true,
-    resonance: 0, resonanceIdle: 0, burstT: 0, resCooldown: 0, slowT: 0, mutator:null, mutatorT:0, rainCd:2, goblin:null, shrine:null, evolved:{}, character: meta.character||'vessel', overdrive: !!meta.overdrive,
+    resonance: 0, resonanceIdle: 0, burstT: 0, resCooldown: 0, slowT: 0, mutator:null, mutatorT:0, rainCd:2, goblin:null, shrine:null, evolved:{}, character: meta.character||'vessel', overdrive: !daily && !!meta.overdrive,
     shieldT: 0, freezeT: 0, vacuumT: 0, powerCd: 7, doubleT: 0,
     cloneT: 0, cloneCd: 0, cloneCount: 0, crownT: 0, crownCd: 0, requiemT: 0, anthemT: 0, cathedralT: 0, gemT: 0, dawnT: 0, gravityT: 0, gravityX: 0, gravityY: 0, flashT: 0,
     cloakT: 0, dilationT: 0, phoenix: false, aurelionRevive: (meta.character==='aurelion'),
@@ -2006,10 +2006,10 @@ async function startRun(daily) {
   $('boss-bar').classList.add('hidden');
   $('objective').textContent = daily ? dailyTrialHudText()
     : run.challenge !== null && run.challenge !== undefined ? '⚔ CHALLENGE SEED ' + run.seed + ' — beat your friend!'
-    : 'BONK THE VOID — v43';
+    : 'BONK THE VOID';
     state = 'playing';
   CG.gameplayStart();
-  toast(daily ? 'DAILY — MOST KILLS IN 5:00' : 'BONK THE VOID', '#ffd166');
+  toast(daily ? 'DAILY — MOST KILLS IN 5:00' : run.overdrive ? '⚡ OVERDRIVE — +50% SCORE' : 'BONK THE VOID', '#ffd166');
   if (daily) subtoast(dailyInfo.label);
   updateHud(true);
 }
@@ -6680,7 +6680,7 @@ function updateHud(force) {
   if (run.dailyTrial) hudSet('objective','textContent', dailyTrialHudText() + (run.boss ? ' • ' + run.boss.name : ''));
   else if (!run.boss) hudSet('objective','textContent',
     (run.mutator ? run.mutator.name + (run.mutator2 ? ' + ' + run.mutator2.name : '') + ' • ' : '') + BOSSES[run.bossCount % BOSSES.length].name + ' ' + fmtTime(Math.max(0, run.bossAt - run.t)));
-  hudSet('stats-line','innerHTML', 'KILLS ' + run.kills + ' &nbsp; COINS ' + run.coins +
+  hudSet('stats-line','innerHTML', (run.overdrive ? '<span style="color:#ffd166">⚡ OVERDRIVE +50% SCORE</span> &nbsp; ' : '') + 'KILLS ' + run.kills + ' &nbsp; COINS ' + run.coins +
     (run.bossesBonked ? ' &nbsp; BOSSES ×' + run.bossesBonked : ''));
   if (run.boss) $('boss-fill').style.width = clamp(run.boss.hp / run.boss.maxHp * 100, 0, 100) + '%';
 }
@@ -7153,7 +7153,7 @@ function renderCharacters() {
   if (hd) { const c = heroOf(meta.character);
     hd.innerHTML = '<b>' + c.name + '</b> — <i>' + HERO_LORE[c.id].tag + '</i><br>' +
       'E ' + c.power + ': ' + c.powerDesc + ' · Passive: ' + HERO_LORE[c.id].passive; }
-  const od = $('btn-overdrive'); if (od) od.textContent = 'Overdrive: ' + (meta.overdrive ? 'On (+50% score, cap 10,000,000)' : 'Off');
+  const od = $('btn-overdrive'); if (od) od.textContent = 'Overdrive: ' + (meta.overdrive ? 'ON — harder enemies, +50% score (normal runs)' : 'Off — harder enemies, +50% score');
 }
 function achProgress(a) {
   const done = !!(meta.achievements && meta.achievements[a.id] && a.test(meta));
