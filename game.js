@@ -9,7 +9,7 @@ const VIEW_SCALE = 0.47;                   // v15: zoom in just a little from v1
 const TIER_TIME = 120;                     // tier up every 2:00
 const BOSS_EVERY = 120;                    // named boss every 2:00 (first at 1:30)
 const DASH_TIME = 0.35;                    // fixed-direction dash burst; cooldown is 2s
-const BUILD_STAMP = 'v52-clean-font-2026-12-27';
+const BUILD_STAMP = 'v53-home-coin-2026-12-27';
 const $ = id => document.getElementById(id);
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const finiteOr = (v, fallback) => Number.isFinite(Number(v)) ? Number(v) : fallback;
@@ -6727,9 +6727,7 @@ function refreshMenuMeta() { renderCharacters(); renderProfile(); renderQuests()
       const di = dailyRulesFor(today), tr = dailyTrialFor(today);
       db.innerHTML = 'DAILY — MOST KILLS IN 5:00<br><small>' + di.label + '<br>UTC ' + today + ' • resets 00:00 UTC' + (best ? ' • your best ' + best.toLocaleString() + ' kills' : '') + '</small>';
     } }
-  $('menu-meta').innerHTML =
-    'Coins: ' + meta.coins.toLocaleString() +
-    (meta.bestTime ? ' &nbsp;•&nbsp; Best score: ' + (meta.bestScore || 0).toLocaleString() + ' &nbsp;•&nbsp; Best: ' + fmtTime(meta.bestTime) + ' &nbsp;•&nbsp; Best kills: ' + meta.bestKills : '');
+  $('menu-meta').innerHTML = '<span class="home-coins">' + HUD_COIN_ICON + '<b>' + meta.coins.toLocaleString() + '</b></span>';
   renderMenuLeaderboard();
 }
 // Left-side always-visible menu leaderboard: GLOBAL top when Firebase is

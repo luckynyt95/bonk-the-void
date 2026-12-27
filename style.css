@@ -996,3 +996,8 @@ h3{font-weight:800!important;letter-spacing:1.2px}
 .panel h2{font-size:28px;font-weight:800!important;font-style:normal!important;letter-spacing:1.5px;transform:scaleY(1.1);transform-origin:center}
 .levelup-title{font-size:36px;font-weight:800!important;font-style:normal!important;letter-spacing:2px;transform:scaleY(1.12);transform-origin:center}
 @media(max-width:700px){.panel h2{font-size:23px}.levelup-title{font-size:29px}#boss-name{font-size:23px}#toast{font-size:24px}}
+
+/* v53 home coin chip */
+#menu-meta{text-align:center;margin-top:6px}
+.home-coins{display:inline-flex;align-items:center;gap:7px;font-size:19px;font-weight:800;color:#ffd166;background:rgba(74,52,5,.55);border:2px solid #b45309;padding:3px 14px 3px 10px}
+.home-coins .hud-px-icon{width:26px;height:24px;vertical-align:0}
