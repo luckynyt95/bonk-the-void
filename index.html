@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#0d0a1a">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg">
-<link rel="stylesheet" href="style.css?v=23">
+<link rel="stylesheet" href="style.css?v=24">
 <!-- No portal SDK loads on the open web. Portal packages carry a
      bonk-portal meta marker plus only their own SDK; game.js also loads
      the matching SDK dynamically on portal hostnames. Signed-in players
@@ -71,10 +71,10 @@
         <div id="quest-line"></div>
         <div class="menu-buttons play-row">
           <button id="btn-play" class="big-btn primary" aria-label="Play">▶ PLAY</button>
-          <button id="btn-daily" class="big-btn daily-btn">🏁 DAILY SPEED RACE<br><small>new rules every UTC day • kill Agent Raka fastest</small></button>
+          <button id="btn-daily" class="big-btn daily-btn">◆ DAILY RIFT<br><small>a different trial every UTC day</small></button>
         </div>
         <div id="char-select"></div>
-      <div id="hero-detail"></div><div id="build-stamp" style="opacity:.45;font-size:11px;letter-spacing:2px">BUILD v32 · 15 HEROES · 16 BOSSES · 30 ENEMIES · 111 ACHIEVEMENTS · 168 COSTUMES</div>
+      <div id="hero-detail"></div><div id="build-stamp" style="opacity:.45;font-size:11px;letter-spacing:2px">BUILD v33 · 15 HEROES · 16 BOSSES · 30 ENEMIES · 111 ACHIEVEMENTS · 168 COSTUMES</div>
         <div class="menu-buttons secondary-row">
           <button id="btn-shop" class="big-btn">⬆ SHOP — UPGRADES & POWER-UPS</button>
           <button id="btn-costumes" class="big-btn">👑 COSTUME SHOP — 168 ITEMS</button>
@@ -105,7 +105,7 @@
           <li><b>Void Chest</b> — a very rare chest appears in the void. Open it for <b>10 card picks in a row</b>.</li>
           <li><b>Resonance Wave</b> — kills charge the meter. Wave lasts 6s, then 24s recharge (30s cycle).</li>
           <li><b>Sectors</b> — 10 named sectors, a new one every 2:00 with mutators, then laps repeat harder. First boss at 1:30, then every 2:00 — the ring seals you into an arena duel.</li>
-          <li><b>Leaderboard</b> — every finished run submits to the global board (one best entry per player). Score = time×10 + kills×25 + level×150 + bosses×1500; Overdrive adds +50%; final score is capped at 10,000,000. Daily Speed Race changes rules every UTC day (two visible modifiers: stats, spawns, enemy mix, boss timing, rewards — same for everyone that day) and resets at 00:00 UTC. By Hero filters each player’s all-time best by the hero used for that best run.</li>
+          <li><b>Leaderboard</b> — normal runs submit to the global board (one best entry per player). Score = time×10 + kills×25 + level×150 + bosses×1500; Overdrive adds +50%; final score is capped at 10,000,000. Daily Rift is a finite special trial that changes every UTC day (boss gauntlet, sigil hunt, kill race, chest raid, last stand, elite hunt or resonance ritual) with two twist rules — same for everyone that day, resets 00:00 UTC. Daily scores go only to the separate daily board; the main screen shows only the global leaderboard. By Hero filters each player’s all-time best by the hero used for that best run.</li>
           <li><b>XP gems</b> — each gem pickup grants at most 5,000 XP before Gem Tempest’s triple bonus; overflow gems merge instead of disappearing, so XP value is preserved.</li>
           <li><b>Privacy</b> — <a href="privacy.html" target="_blank" rel="noopener">Privacy policy</a>: what the leaderboard stores and why.</li>
           <li><b>Rewards</b> — coins from kills, sectors, bosses, chests, daily quests, achievements and login streaks. Spend them on heroes, power-up unlocks, permanent upgrades and 168 shiny costumes (hat, cape, armor, gloves, boots, aura, trail, pet) in the Costume Shop.</li>
@@ -223,6 +223,6 @@
     </div>
   </div>
 </div>
-<script src="game.js?v=23"></script>
+<script src="game.js?v=24"></script>
 </body>
 </html>

@@ -9,7 +9,7 @@ const VIEW_SCALE = 0.47;                   // v15: zoom in just a little from v1
 const TIER_TIME = 120;                     // tier up every 2:00
 const BOSS_EVERY = 120;                    // named boss every 2:00 (first at 1:30)
 const DASH_TIME = 0.35;                    // fixed-direction dash burst; cooldown is 2s
-const BUILD_STAMP = 'v32-ui-undo-achfix-2026-12-27';
+const BUILD_STAMP = 'v33-daily-rift-trials-2026-12-27';
 const $ = id => document.getElementById(id);
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const finiteOr = (v, fallback) => Number.isFinite(Number(v)) ? Number(v) : fallback;
@@ -145,6 +145,128 @@ function dailyRulesFor(dateStr) {
   if (!b) b = DAILY_RULES.find(r => r.id !== a.id);
   return { rules:[a,b], favored: DAILY_FAVORED[(h1 ^ h2) % DAILY_FAVORED.length],
            label: a.name + ' + ' + b.name, desc: a.desc + ' • ' + b.desc };
+}
+
+// v33 DAILY RIFT TRIAL: Daily is a finite special mode, not a normal run
+// with modifiers. One distinct objective/structure rotates every UTC day
+// (same for everyone), the two rules above are only the day's twist.
+// Win = run ends in victory with a coin + score bonus. Daily scores go
+// ONLY to the daily board; normal runs go ONLY to the global board.
+const DAILY_TRIALS = [
+ {id:'gauntlet', name:'BOSS GAUNTLET', icon:'👑', color:'#ff2d40', goal:3, unit:'bosses',
+  objective:'Defeat 3 bosses back-to-back', desc:'First boss at 0:25, next boss ~30s after each kill. No horde farming — pure duels.'},
+ {id:'sigil', name:'SIGIL HUNT', icon:'◆', color:'#22d3ee', goal:8, unit:'sigils',
+  objective:'Collect 8 void sigils, then kill the guardian boss', desc:'One sigil at a time, far away, guarded by the horde. Follow the edge arrow.'},
+ {id:'harvest', name:'VOID HARVEST', icon:'☠', color:'#a3e635', goal:1000, unit:'kills', deadline:360,
+  objective:'1,000 kills before 6:00', desc:'No bosses. A pure kill race against the clock — build for clear speed.'},
+ {id:'chest', name:'CHEST RAID', icon:'▣', color:'#ffd166', goal:3, unit:'chests',
+  objective:'Open 3 void chests', desc:'Chests spawn again and again today. Each gives 10 card picks — become broken, fast.'},
+ {id:'survival', name:'LAST STAND', icon:'⏱', color:'#fb923c', goal:300, unit:'seconds',
+  objective:'Survive 5:00 — final boss at 4:00', desc:'The horde escalates hard. Live to 5:00 and the rift closes behind you.'},
+ {id:'elite', name:'ELITE HUNT', icon:'🎯', color:'#e84393', goal:6, unit:'elites',
+  objective:'Hunt down 6 elites', desc:'Marked elites arrive every ~25s. Each drops a spell orb — snowball or die.'},
+ {id:'resonance', name:'RESONANCE RITUAL', icon:'✦', color:'#c084fc', goal:5, unit:'waves',
+  objective:'Trigger 5 Resonance Waves', desc:'Kills fill Resonance. Chain waves back-to-back — never stop killing.'},
+];
+function dailyTrialFor(dateStr) {
+  // Unique every day: each 7-day block contains all 7 trials exactly once,
+  // in a seeded order that reshuffles every block — combined with the two
+  // twist rules + favored enemy mix + daily seed, no two days play alike.
+  const day = Math.floor(Date.parse(dateStr + 'T00:00:00Z') / 86400000);
+  const n = DAILY_TRIALS.length, block = Math.floor(day / n), idx = ((day % n) + n) % n;
+  const orderFor = b => {
+    const order = DAILY_TRIALS.map((_, i) => i);
+    let h = hashStr('daily-trial-order-' + b);
+    for (let i = n - 1; i > 0; i--) { h = (Math.imul(h ^ (h >>> 15), 2246822519) >>> 0); const j = h % (i + 1); [order[i], order[j]] = [order[j], order[i]]; }
+    return order;
+  };
+  const order = orderFor(block);
+  if (order[0] === orderFor(block - 1)[n - 1]) [order[0], order[1]] = [order[1], order[0]]; // never same trial two days running
+  return DAILY_TRIALS[order[idx]];
+}
+function dailyTrialProgress() {
+  const tr = run && run.dailyTrial; if (!tr) return 0;
+  switch (tr.id) {
+    case 'gauntlet': return run.bossesBonked;
+    case 'sigil': return tr.sigils + (tr.finalBoss && run.bossesBonked > 0 ? 1 : 0);
+    case 'harvest': return run.kills;
+    case 'chest': return run.chestsOpened || 0;
+    case 'survival': return Math.floor(run.t);
+    case 'elite': return tr.eliteKills;
+    case 'resonance': return tr.waves;
+  }
+  return 0;
+}
+function dailyTrialGoalTotal(tr) { return tr.id === 'sigil' ? tr.goal + 1 : tr.goal; }
+function dailyTrialHudText() {
+  const tr = run.dailyTrial, def = tr.def;
+  if (tr.done) return def.icon + ' ' + def.name + (tr.won ? ' — CLEARED ✓' : ' — FAILED');
+  let prog;
+  if (tr.id === 'survival') prog = fmtTime(run.t) + ' / ' + fmtTime(def.goal);
+  else if (tr.id === 'sigil' && tr.finalBoss) prog = 'KILL THE GUARDIAN BOSS';
+  else prog = Math.min(dailyTrialProgress(), def.goal).toLocaleString() + ' / ' + def.goal.toLocaleString() + ' ' + def.unit;
+  const clock = def.deadline ? ' • ⏳ ' + fmtTime(Math.max(0, def.deadline - run.t)) : '';
+  return def.icon + ' DAILY ' + def.name + ' — ' + prog + clock;
+}
+function spawnDailySigil() {
+  const a = rr(0, TAU), d = rr(750, 1250);
+  const x = clamp(player.x + Math.cos(a) * d, 70, WORLD_W - 70);
+  const y = clamp(player.y + Math.sin(a) * d, 70, WORLD_H - 70);
+  powerups.push({ type:'sigil', x, y, t: rr(0, TAU), life: 9999 });
+  rings.push({ x, y, r: 14, maxR: 340, life: 0.9, color: '#22d3ee' });
+  addParticles(x, y, '#22d3ee', 40, 320, 0.8, 4);
+}
+function completeDailyTrial() {
+  const tr = run.dailyTrial; if (!tr || tr.done) return;
+  tr.done = true; tr.won = true; tr.finishT = run.t;
+  const timeBonus = Math.max(0, Math.round(600 - run.t));
+  const bonus = 1500 + timeBonus;
+  addCoins(bonus, 'daily');
+  const today = todaySeed();
+  const prev = meta.dailyRace && meta.dailyRace.date === today ? meta.dailyRace.best : null;
+  if (!prev || run.t < prev) meta.dailyRace = { date: today, best: Math.round(run.t) };
+  saveMeta();
+  toast('🏆 DAILY ' + tr.def.name + ' CLEARED — ' + fmtTime(run.t), '#ffd166');
+  subtoast('+' + bonus.toLocaleString() + ' coins • daily-board score bonus' + (prev && run.t >= prev ? '' : ' • NEW BEST CLEAR!'));
+  AudioSys.bossDown(); shake = Math.max(shake, 12);
+  rings.push({ x: player.x, y: player.y, r: 16, maxR: 900, life: 1.0, color: '#ffd166' });
+  pendingLevels = 0; chestCardsLeft = 0; currentCards = [];
+  run.endTimer = 1.4;
+}
+function failDailyTrial(reason) {
+  const tr = run.dailyTrial; if (!tr || tr.done) return;
+  tr.done = true; tr.won = false; tr.failReason = reason;
+  toast('✕ DAILY ' + tr.def.name + ' FAILED', '#ff2d40');
+  subtoast(reason);
+  pendingLevels = 0; chestCardsLeft = 0; currentCards = [];
+  run.endTimer = 1.2;
+}
+function updateDailyTrial(dt) {
+  const tr = run && run.dailyTrial;
+  if (!tr || tr.done || player.dead) return;
+  const def = tr.def;
+  if (def.deadline && run.t >= def.deadline && dailyTrialProgress() < def.goal) {
+    failDailyTrial('Time ran out at ' + dailyTrialProgress().toLocaleString() + ' / ' + def.goal.toLocaleString() + ' ' + def.unit);
+    return;
+  }
+  switch (tr.id) {
+    case 'gauntlet': if (run.bossesBonked >= def.goal) completeDailyTrial(); break;
+    case 'sigil':
+      if (tr.finalBoss && run.bossesBonked >= 1) completeDailyTrial();
+      break;
+    case 'harvest': if (run.kills >= def.goal) completeDailyTrial(); break;
+    case 'chest':
+      if ((run.chestsOpened || 0) >= def.goal) {
+        if (chestCardsLeft <= 0 && pendingLevels <= 0) completeDailyTrial();
+      } else if (!powerups.some(p => p.type === 'chest') && !run.arena) {
+        tr.chestCd -= dt;
+        if (tr.chestCd <= 0) { tr.chestCd = 18; spawnVoidChest(); }
+      }
+      break;
+    case 'survival': if (run.t >= def.goal) completeDailyTrial(); break;
+    case 'elite': if (tr.eliteKills >= def.goal) completeDailyTrial(); break;
+    case 'resonance': if (tr.waves >= def.goal) completeDailyTrial(); break;
+  }
 }
 const SHRINE_KINDS = [
   { id:'blood', name:'BLOOD SHRINE', color:'#ff6b81', desc:'+30% damage — lose 25% HP' },
@@ -783,6 +905,7 @@ const POWERUPS = {
   bonk:     { icon: '🔨', name: 'BONK KNOCKBACK!', color: '#ffd166', w: 0.85, cost: 0, desc:'Massive radial BONK: damage + huge knockback + stun' },
   vacuum:   { icon: '🧲', name: 'MAGNET!', color: '#22d3ee', w: 1.5, cost: 0, desc:'Every XP gem on the field flies to you' },
   chest:    { icon: '▣', name: 'VOID CHEST!', color: '#ffd166', w: 0, cost: 0, rare: true, desc:'VERY RARE void spawn — open it for 10 card picks in a row' },
+  sigil:    { icon: '◆', name: 'VOID SIGIL', color: '#22d3ee', w: 0, cost: 0, rare: true, desc:'Daily Sigil Hunt objective — collect them all' },
   bomb:     { icon: '●', name: 'VOID BOMB!', color: '#ff6b81', w: 0.9, cost: 0, desc:'Massive blast around you' },
   heart:    { icon: '♥', name: 'FULL HEART!', color: '#ff6b81', w: 0.95, cost: 0, desc:'Restore 55% HP' },
   overclock:{ icon: '»', name: 'OVERCLOCK!', color: '#2dd4bf', w: 0.9, cost: 0, desc:'+45% speed, +90% fire rate, 12s' },
@@ -1415,7 +1538,7 @@ const GD = {
 function refreshReviveButton() {
   const b = $('btn-revive');
   if (!b || !run) return;
-  const can = !run.revived && !run.reviveUsed && state === 'end' &&
+  const can = !run.revived && !run.reviveUsed && state === 'end' && !(run.dailyTrial && run.dailyTrial.done) &&
     (CG.hasRewardedAd() || Poki.hasRewardedAd() || GD.hasRewardedAd());
   b.classList.toggle('hidden', !can);
   b.disabled = false;
@@ -1495,7 +1618,7 @@ const GlobalBoard = {
   enqueue(entry) {
     if (!entry || !scoreSane(entry.score)) return entry;
     let q = this.queue();
-    const dedupeKey = e => entryKey(e) + '|' + (e.dailySeed || todaySeed());
+    const dedupeKey = e => entryKey(e) + '|' + (e.daily ? 'daily:' : 'global:') + (e.dailySeed || todaySeed());
     const key = dedupeKey(entry); // dedupe by identity + UTC day
     const existing = q.find(e => dedupeKey(e) === key);
     if (existing && existing.score >= entry.score) return existing; // canonical queued best
@@ -1570,12 +1693,13 @@ const GlobalBoard = {
   async submitNow(entry) {
     if (!globalBoardConfigured()) return { ok: false, error: 'Leaderboard not configured' };
     try {
-      const all = await this.upsertBest(entry, 'scores');
-      let daily = { ok: true };
-      try { daily = await this.upsertBest(entry, this.dailyCollection(entry)); }
-      catch (e) { daily = { ok: false, error: String(e && e.message || e) }; }
-      this.cacheTs = 0; this.lastError = daily.ok ? '' : daily.error;
-      return { ok: true, kept: all.kept, best: all.best, dailyOk: daily.ok };
+      // Boards are separate: Daily Trial scores go ONLY to today's daily
+      // board, normal runs ONLY to the global board. Never both.
+      const res = entry.daily
+        ? await this.upsertBest(entry, this.dailyCollection(entry))
+        : await this.upsertBest(entry, 'scores');
+      this.cacheTs = 0; this.lastError = '';
+      return { ok: true, kept: res.kept, best: res.best, dailyOk: true };
     } catch (e) {
       this.lastError = (e && e.message) ? e.message : 'Network error (offline?)';
       return { ok: false, error: this.lastError };
@@ -1944,8 +2068,18 @@ async function startRun(daily) {
   if (ch === 'nyxar') { stats.dmg *= 2.0; stats.knockback = 1.6; stats.lightning += 2; stats.crit += 0.18; stats.speed *= 1.2; stats.magnet = 260; stats.maxHp = Math.round(stats.maxHp * 1.3); }
   if (ch === 'chronarch') { stats.dmg *= 1.6; stats.fireRate *= 1.35; stats.pierce += 3; stats.speed *= 1.22; stats.armor += 4; stats.magnet = 260; stats.maxHp = Math.round(stats.maxHp * 1.35); }
   const dailyInfo = daily ? dailyRulesFor(todaySeed()) : null;
+  const dailyTrialDef = daily ? dailyTrialFor(todaySeed()) : null;
   const dailyMods = { spawnIntervalMul:1, spawnCapMul:1, enemyHpMul:1, enemySpeedMul:1, coinMul:1, eliteMul:1, bossAt:90, bossGapMul:1 };
   if (dailyInfo) for (const r of dailyInfo.rules) r.apply(stats, dailyMods);
+  if (dailyTrialDef) { // trial structure overrides the twist rules
+    switch (dailyTrialDef.id) {
+      case 'gauntlet': dailyMods.bossAt = 25; dailyMods.bossGapMul = 0.35; break;
+      case 'survival': dailyMods.bossAt = 240; dailyMods.spawnIntervalMul *= 0.8; break;
+      case 'elite': dailyMods.bossAt = 99999; dailyMods.eliteMul *= 3; break;
+      case 'harvest': dailyMods.bossAt = 99999; dailyMods.spawnIntervalMul *= 0.75; dailyMods.spawnCapMul *= 1.15; break;
+      default: dailyMods.bossAt = 99999; break; // sigil / chest / resonance: no timed boss
+    }
+  }
   player = {
     x: WORLD_W / 2, y: WORLD_H / 2, vx: 0, vy: 0, r: 15, hp: stats.maxHp,
     angle: -Math.PI / 2, lean: 0, squash: 0, fireCd: 0.3, hurtCd: 0, level: 1, xp: 0, xpNeed: xpNeedFor(1),
@@ -1955,7 +2089,7 @@ async function startRun(daily) {
   dmgNums = []; zaps = []; rings = []; powerups = []; telegraphs = []; bubbles = []; spellPickups = []; poisonClouds = []; lanceFx = [];
   run = {
     t: 0, kills: 0, coins: 0, spawnCd: 0.6,
-    eliteAt: 22, eliteCount: 0, seed: seed, challenge: runChallenge, bossAt: dailyMods.bossAt, dailyInfo, dailyMods, bossCount: 0, bossesBonked: 0, boss: null,
+    eliteAt: dailyTrialDef && dailyTrialDef.id === 'elite' ? 12 : 22, eliteCount: 0, seed: seed, challenge: runChallenge, bossAt: dailyMods.bossAt, dailyInfo, dailyMods, bossCount: 0, bossesBonked: 0, boss: null,
     tier: 1, daily: !!daily, revived: false, finalized: false, endTimer: -1,
     upgradesTaken: {}, endlessTaken: {}, hintShown: true,
     resonance: 0, resonanceIdle: 0, burstT: 0, resCooldown: 0, slowT: 0, mutator:null, mutatorT:0, rainCd:2, goblin:null, shrine:null, evolved:{}, character: meta.character||'vessel', overdrive: !!meta.overdrive,
@@ -1967,10 +2101,10 @@ async function startRun(daily) {
     shrineCd: rr(60, 90), shrineCount: 0,
     eventCd: rr(100, 140), eventCount: 0, meteorEventT: 0, meteorEventCd: 0,
     goldRushT: 0, coinMulT: 0, curseT: 0, huntElite: null,
-    race: daily ? { splits: {}, finish: null } : null,
+    race: null, dailyTrial: dailyTrialDef ? { id: dailyTrialDef.id, def: dailyTrialDef, sigils: 0, eliteKills: 0, waves: 0, finalBoss: false, done: false, won: false, chestCd: 6 } : null,
     overclockT: 0, tauntCd: 14, bossPhase: 0, submitted: false, rewards:{}, bonusCoins:0,
     meteorT:0, meteorCd:0, stormT:0, stormCd:0, ghostT:0, critT:0,
-    spells:{}, heroSlowT:0, heroSlowF:1, latchT:0, spellDropCd: 26, chestCd: rr(180, 360), chestsOpened: 0, haloT:0, haloLvl:0, haloAngle:0, impulseCd:0, dmgWindowT:0, dmgWindow:0, deathCause:null, lastHitSource:null, lastHitAt:-99,
+    spells:{}, heroSlowT:0, heroSlowF:1, latchT:0, spellDropCd: 26, chestCd: dailyTrialDef && dailyTrialDef.id === 'chest' ? 8 : rr(180, 360), chestsOpened: 0, haloT:0, haloLvl:0, haloAngle:0, impulseCd:0, dmgWindowT:0, dmgWindow:0, deathCause:null, lastHitSource:null, lastHitAt:-99,
   };
   pendingLevels = 0; chestCardsLeft = 0; shake = 0; hitFlash = 0; pulseT = 0.35;
   cam.x = player.x; cam.y = player.y;
@@ -1979,13 +2113,14 @@ async function startRun(daily) {
   $('hud').classList.remove('hidden');
   $('hint').classList.remove('hidden');
   $('boss-bar').classList.add('hidden');
-  $('objective').textContent = daily ? '🏁 DAILY — ' + dailyInfo.label + ' — kill Agent Raka fastest'
+  $('objective').textContent = daily ? dailyTrialHudText()
     : run.challenge !== null && run.challenge !== undefined ? '⚔ CHALLENGE SEED ' + run.seed + ' — beat your friend!'
-    : 'BONK THE VOID — v32';
+    : 'BONK THE VOID — v33';
+  if (dailyTrialDef && dailyTrialDef.id === 'sigil') spawnDailySigil();
   state = 'playing';
   CG.gameplayStart();
-  toast(daily ? '🏁 ' + dailyInfo.label : 'BONK THE VOID', daily ? dailyInfo.rules[0].color : '#ffd166');
-  if (daily) subtoast(dailyInfo.desc + ' • UTC ' + todaySeed() + ', resets 00:00 UTC');
+  toast(daily ? dailyTrialDef.icon + ' DAILY ' + dailyTrialDef.name : 'BONK THE VOID', daily ? dailyTrialDef.color : '#ffd166');
+  if (daily) subtoast(dailyTrialDef.objective + ' • Twist: ' + dailyInfo.label);
   updateHud(true);
 }
 
@@ -2352,7 +2487,7 @@ function director(dt) {
   // Timer pauses during a sealed boss duel so it never spawns unreachable.
   if (!run.arena && !player.dead) {
     run.chestCd -= dt;
-    if (run.chestCd <= 0) {
+    if (run.chestCd <= 0 && !(run.dailyTrial && run.dailyTrial.id === 'chest')) {
       run.chestCd = rr(300, 540);
       if (!powerups.some(p => p.type === 'chest')) spawnVoidChest();
     }
@@ -2361,7 +2496,7 @@ function director(dt) {
 function dropPowerup(x, y, forcedType) {
   let type = forcedType;
   if (!type) {
-    const types = Object.keys(POWERUPS).filter(id => id !== 'chest' && powerUnlocked(id)); // chest = dedicated very-rare spawn only
+    const types = Object.keys(POWERUPS).filter(id => id !== 'chest' && id !== 'sigil' && powerUnlocked(id)); // chest = dedicated very-rare spawn only
     const hurt = player.hp < stats.maxHp * 0.45;
     const weight = t => POWERUPS[t].w * (hurt && t === 'heart' ? 3.2 : 1);
     let total = 0; for (const t of types) total += weight(t);
@@ -2905,6 +3040,24 @@ function applyPowerup(p) {
       player.hp = Math.min(stats.maxHp, player.hp + Math.round(stats.maxHp * 0.55));
       subtoast('♥ +' + Math.round(stats.maxHp * 0.55) + ' HP');
       break;
+    case 'sigil': {
+      const tr = run.dailyTrial;
+      if (tr && tr.id === 'sigil' && !tr.done) {
+        tr.sigils++;
+        addCoins(60, 'daily');
+        if (tr.sigils >= tr.def.goal) {
+          tr.finalBoss = true;
+          run.bossAt = run.t + 3;
+          toast('◆ ALL SIGILS — THE GUARDIAN COMES ◆', '#22d3ee');
+          subtoast('Kill the guardian boss to clear the trial');
+          AudioSys.horn();
+        } else {
+          subtoast('◆ Sigil ' + tr.sigils + ' / ' + tr.def.goal + ' — next one marked');
+          spawnDailySigil();
+        }
+      }
+      break;
+    }
     case 'chest': {
       // VOID CHEST: exactly 10 card choices, one after another. Queued
       // directly (bypasses the 3-card XP merge cap, which is for gems).
@@ -3137,6 +3290,7 @@ function addResonance(amount) {
   if (run.resonance >= 100) triggerBurst();
 }
 function triggerBurst() {
+  if (run.dailyTrial && !run.dailyTrial.done) run.dailyTrial.waves++;
   run.burstT = Math.max(run.burstT, 6); run.burstMaxT = Math.max(run.burstMaxT || 6, run.burstT);
   run.resCooldown = 0; pulseT = Math.max(pulseT, 0.45);
   run.slowT = 0.95;                       // brief slow-mo
@@ -3198,7 +3352,7 @@ function capFx() {
   if (poisonClouds.length > 24) poisonClouds.splice(0, poisonClouds.length - 24);
   if (lanceFx.length > 24) lanceFx.splice(0, lanceFx.length - 24);
   capProtected(spellPickups, 12, p => p.guaranteed);
-  capProtected(powerups, 24, p => p.type === 'chest');
+  capProtected(powerups, 24, p => p.type === 'chest' || p.type === 'sigil');
   const pCap = lowFx ? 170 : 320;
   if (particles.length > pCap) particles.splice(0, particles.length - pCap);
 }
@@ -3341,6 +3495,7 @@ function killEnemy(e) {
   }
   if (e.type === 'goblin') { addCoins(250, 'chest'); dropPowerup(e.x,e.y); dropPowerup(e.x,e.y); toast('LOOT GOBLIN DOWN +250', '#2dd4bf'); }
   if (e.type === 'elite') {
+    if (run.dailyTrial) run.dailyTrial.eliteKills++;
     player.hp = Math.min(stats.maxHp, player.hp + 20);
     AudioSys.bonk();
     shake = Math.max(shake, 7);
@@ -3359,7 +3514,7 @@ function killEnemy(e) {
   if (e.type === 'boss') {
     run.bossesBonked++; draftToolsInit(); run.rerolls++; run.banishes++; subtoast('+1 REROLL · +1 BANISH'); meta.bossesTotal=(meta.bossesTotal||0)+1; if ((run.bossDamageTaken || 0) <= 0) { meta.noDamageBoss = true; meta.noDamageBossCount=(meta.noDamageBossCount||0)+1; subtoast('FLAWLESS BOSS '+meta.noDamageBossCount+'/25 — LEGENDARY ARMOR'); } evaluateLegendary(); if(!meta.unlocked.aegis){meta.unlocked.aegis=true; subtoast('AEGIS UNLOCKED');} saveMeta();
     $('boss-bar').classList.add('hidden');
-    $('objective').textContent = 'BONK THE VOID';
+    $('objective').textContent = run.dailyTrial ? dailyTrialHudText() : 'BONK THE VOID';
     toast(e.name + ' DOWN', '#ff6b81');
     say({ x: e.x, y: e.y, r: e.r }, BOSS_LINES.death[Math.floor(rand() * BOSS_LINES.death.length)], 3);
     
@@ -3374,17 +3529,6 @@ function killEnemy(e) {
     toast('BOSS DOWN +' + (180 + run.bossCount * 40) + ' COINS', '#e7c873');
     rings.push({ x: player.x, y: player.y, r: 16, maxR: 900, life: 0.9, color: '#d4af37' });
     run.boss = null; run.eclipseDark = 0;
-    if (run.race && !run.race.finish) {
-      run.race.finish = run.t;
-      const bonus = Math.max(100, Math.round(900 - run.t * 2));
-      addCoins(bonus, 'race');
-      const today = todaySeed();
-      const prev = meta.dailyRace && meta.dailyRace.date === today ? meta.dailyRace.best : null;
-      if (!prev || run.t < prev) meta.dailyRace = { date: today, best: Math.round(run.t) };
-      saveMeta();
-      toast('🏁 RACE FINISH ' + fmtTime(run.t) + ' +' + bonus + ' COINS', '#ffd166');
-      subtoast('Today best: ' + fmtTime(meta.dailyRace.best) + (prev && run.t >= prev ? '' : ' — NEW BEST!'));
-    }
   }
 }
 const DEATH_CAUSES = {
@@ -3575,10 +3719,6 @@ function update(dt) {
         r: 120, t: 0.85, max: 0.85, dmg: effDmg() * 2.2 + 60, playerDmg: 26, color:'#fb923c' });
     }
   }
-  if (run.race && !run.race.finish) { // daily speed race splits
-    if (!run.race.splits.lv10 && player.level >= 10) { run.race.splits.lv10 = run.t; subtoast('🏁 SPLIT LV10 — ' + fmtTime(run.t)); }
-    if (!run.race.splits.sector2 && run.tier >= 2) { run.race.splits.sector2 = run.t; subtoast('🏁 SPLIT SECTOR 2 — ' + fmtTime(run.t)); }
-  }
   if (player) { player.dashCd = Math.max(0, player.dashCd - dt);
     player.dashT = Math.max(0, player.dashT - dt);
     player.abilityCd = Math.max(0, player.abilityCd - dt); }
@@ -3604,6 +3744,7 @@ function update(dt) {
       if (phase >= 3) { toast(b.name + (phase === 4 ? ' — FINAL FURY' : ' ENRAGED'), '#ff2d40'); shake = Math.max(shake, 14);
         rings.push({ x: b.x, y: b.y, r: 20, maxR: 620, life: 0.7, color: '#ff2d40' }); } }
   }
+  updateDailyTrial(dt);
   director(dt);
   buildGrid();
   if (hasMutator('rain') && !player.dead) {
@@ -6098,7 +6239,7 @@ function drawPowerup(p) {
   ctx.strokeRect(-37, -37, 74, 74);
   if (def.rare) { ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 3; ctx.strokeRect(-44, -44, 88, 88);
     ctx.fillStyle = '#ffd166'; ctx.font = 'bold 13px monospace'; ctx.textAlign = 'center';
-    ctx.fillText(p.type === 'chest' ? '▣ VOID CHEST — 10 CARDS ▣' : '★ RARE ★', 0, -52); }
+    ctx.fillText(p.type === 'chest' ? '▣ VOID CHEST — 10 CARDS ▣' : p.type === 'sigil' ? '◆ VOID SIGIL ◆' : '★ RARE ★', 0, -52); }
   if (p.type === 'chest') { const pu = 50 + Math.sin(globalT * 4) * 7;
     ctx.strokeStyle = 'rgba(255,209,102,0.75)'; ctx.lineWidth = 3;
     ctx.strokeRect(-pu, -pu, pu * 2, pu * 2); }
@@ -6645,7 +6786,8 @@ function updateHud(force) {
   const def = tierDef(run.t);
   hudSet('tier-line','textContent', 'Sector ' + run.tier + ' — ' + def.name + ' • Lap ' + (Math.floor((run.tier-1)/10)+1));
   $('tier-line').style.color = def.accent;
-  if (!run.boss) hudSet('objective','textContent', (run.race && !run.race.finish ? '🏁 RACE ' + fmtTime(run.t) + ' • ' : run.race && run.race.finish ? '🏁 FINISHED ' + fmtTime(run.race.finish) + ' • ' : '') +
+  if (run.dailyTrial) hudSet('objective','textContent', dailyTrialHudText() + (run.boss ? ' • ' + run.boss.name : ''));
+  else if (!run.boss) hudSet('objective','textContent',
     (run.mutator ? run.mutator.name + (run.mutator2 ? ' + ' + run.mutator2.name : '') + ' • ' : '') + BOSSES[run.bossCount % BOSSES.length].name + ' ' + fmtTime(Math.max(0, run.bossAt - run.t)));
   hudSet('stats-line','innerHTML', '☠ ' + run.kills + ' &nbsp; 🪙 ' + run.coins +
     (run.bossesBonked ? ' &nbsp; 👑×' + run.bossesBonked : ''));
@@ -6681,9 +6823,9 @@ function refreshMenuMeta() { renderCharacters(); renderProfile(); renderQuests()
     if (db) {
       const today = todaySeed();
       const best = meta.dailyRace && meta.dailyRace.date === today ? meta.dailyRace.best : null;
-      const di = dailyRulesFor(today);
-      db.innerHTML = '🏁 DAILY SPEED RACE — ' + di.label + '<br><small>' + di.desc + '<br>UTC ' + today + ' • resets 00:00 UTC • kill Agent Raka fastest' +
-        (best ? ' • your best ' + fmtTime(best) : '') + '</small>';
+      const di = dailyRulesFor(today), tr = dailyTrialFor(today);
+      db.innerHTML = tr.icon + ' DAILY RIFT — ' + tr.name + '<br><small>' + tr.objective + '<br>Twist: ' + di.label + ' • UTC ' + today + ' • resets 00:00 UTC' +
+        (best ? ' • cleared ' + fmtTime(best) : '') + '</small>';
     } }
   $('menu-meta').innerHTML =
     'Coins: ' + meta.coins.toLocaleString() +
@@ -6704,13 +6846,13 @@ function isMyRow(e, idn) {
 }
 function menuLbRowsHtml(rows, emptyMsg) {
   if (!rows.length) return '<div class="menu-lb-empty">' + emptyMsg + '</div>';
-  const medals = ['01', '02', '03'];
+  const medals = ['🥇', '🥈', '🥉'];
   const idn = identity();
   return rows.slice(0, 8).map((e, i) =>
     '<div class="menu-lb-row' + (i === 0 ? ' top1' : '') +
     (isMyRow(e, idn) ? ' me' : '') + '">' +
-    '<span class="rk">' + (medals[i] || String(i + 1).padStart(2, '0')) + '</span>' +
-    '<span class="nm">' + escapeHtml(e.name) + (e.daily || e.dailySeed ? ' 📅' : '') + '</span>' +
+    '<span class="rk">' + (medals[i] || '#' + (i + 1)) + '</span>' +
+    '<span class="nm">' + escapeHtml(e.name) + '</span>' +
     '<span class="tm">' + fmtTime(e.time) + ' • ' + escapeHtml(displayHeroName(e)) + '</span>' +
     '<span class="sc">' + e.score.toLocaleString() + '</span></div>'
   ).join('');
@@ -6719,7 +6861,7 @@ function renderMenuLeaderboard() {
   if (GlobalBoard.queue().length) GlobalBoard.processQueue().catch(() => {});
   const seq = ++menuLbSeq;
   const title = $('menu-lb-title'), note = $('menu-lb-note'), box = $('menu-lb-rows');
-  title.textContent = 'BONK THE VOID LEADERBOARD';
+  title.textContent = '🌍 GLOBAL LEADERBOARD';
   note.textContent = 'Top players worldwide — loading…';
   box.innerHTML = '<div class="menu-lb-empty">Loading global scores…</div>';
   GlobalBoard.fetchTop(false).then(data => {
@@ -6883,7 +7025,7 @@ for (const id of Object.keys(SPELLS)) {
 // Power-ups mainly float in the void as world pickups. Only ~1 in 3 level-ups
 // even offers one instant card, and never more than one of the three.
 if (rand() < 0.35) {
-  const ids = Object.keys(POWERUPS).filter(id => id !== 'chest' && powerUnlocked(id));
+  const ids = Object.keys(POWERUPS).filter(id => id !== 'chest' && id !== 'sigil' && powerUnlocked(id));
   if (ids.length) {
     let totalW = 0; for (const pid of ids) totalW += POWERUPS[pid].w || 0.01;
     let rollW = rand() * totalW, id = ids[0];
@@ -7230,7 +7372,7 @@ function finalizeRun() {
     if (!run.lbEntryId) recordLeaderboardEntry();
     const entry = meta.leaderboard.find(e => e.id === run.lbEntryId);
     if (entry) {
-      const revivePossible = state === 'end' && !run.revived && !run.reviveUsed &&
+      const revivePossible = state === 'end' && !run.revived && !run.reviveUsed && !(run.dailyTrial && run.dailyTrial.done) &&
         (CG.hasRewardedAd() || Poki.hasRewardedAd() || GD.hasRewardedAd());
       if (revivePossible) {
         run.pendingSubmit = true; run.submitDeferred = true; lastEntryId = entry.id;
@@ -7267,7 +7409,7 @@ function updateSubmitStatus(entry) {
           (!String(e.playerId || '').startsWith('cg_') && nameKey(e.name) === key));
         if (mine) best = Math.max(best, mine.score);
       }
-      const above = await GlobalBoard.countAbove(best, 'scores');
+      const above = await GlobalBoard.countAbove(best, entry.daily ? GlobalBoard.dailyCollection(entry) : 'scores');
       let pctLine = '';
       try {
         const pct = await ownPercentiles();
@@ -7284,8 +7426,8 @@ function updateSubmitStatus(entry) {
           (top.score - best).toLocaleString() + ' points from #1 (' + escapeHtml(top.name) + ') — one more run?</span>';
       } else if (above === 0) taunt = '<br><span style="color:#ffd166">👑 You ARE #1. Defend the bonk throne.</span>';
       el.innerHTML = (res && res.kept
-        ? 'Best score kept (' + best.toLocaleString() + ') — Global Rank <b>#'
-        : 'New best submitted — Global Rank <b>#') + (above + 1) + '</b>' + pctLine + taunt;
+        ? 'Best score kept (' + best.toLocaleString() + ') — ' + (entry.daily ? 'Daily' : 'Global') + ' Rank <b>#'
+        : 'New best submitted — ' + (entry.daily ? 'Daily' : 'Global') + ' Rank <b>#') + (above + 1) + '</b>' + pctLine + taunt;
       renderMenuLeaderboard();
     } catch (e) { el.textContent = 'Score submitted. Global rank unavailable (offline).'; }
   };
@@ -7298,10 +7440,10 @@ function finishRunInner() {
   meta.bestScore = Math.max(meta.bestScore || 0, run.score); saveMeta();
   CG.gameplayStop();
   const hero = heroOf(run.character);
-  $('end-title').textContent = 'Run ended';
+  $('end-title').textContent = run.dailyTrial ? (run.dailyTrial.won ? '🏆 Daily ' + run.dailyTrial.def.name + ' CLEARED' : 'Daily ' + run.dailyTrial.def.name + ' — ' + dailyTrialProgress().toLocaleString() + '/' + dailyTrialGoalTotal(run.dailyTrial.def).toLocaleString()) : 'Run ended';
   $('end-sub').textContent = DEATH_LINES[Math.floor(Math.random() * DEATH_LINES.length)] + ' ' +
     (run.deathCause ? 'Fell to ' + run.deathCause + ' • ' : '') + hero.name + ' — Sector ' + run.tier + ' ' + tierDef(run.t).name +
-    (run.daily ? ' • Daily Seed' : '') + (run.overdrive ? ' • Overdrive' : '');
+    (run.daily ? ' • Daily Rift (daily board only)' : '') + (run.overdrive ? ' • Overdrive' : '');
   // Submit globally right away (queued first), then show exact status + rank.
   finalizeRun();
   updateSubmitStatus(entry);
@@ -7325,7 +7467,7 @@ function finishRunInner() {
     '<span>Hero</span><span class="v">' + hero.name + '</span>' +
     '<span>Coins earned</span><span class="v">🪙 ' + (run.coins + (run.bonusCoins||0)).toLocaleString() + '</span>' +
     Object.entries(run.rewards || {}).filter(([,v]) => v > 0).map(([k,v]) =>
-      '<span class="reward-src">↳ ' + ({kills:'Kills',boss:'Bosses/elites',sector:'Sector bonuses',chest:'Chests & storms',survival:'Survival',quest:'Daily quests',achievement:'Achievements'}[k] || k) +
+      '<span class="reward-src">↳ ' + ({kills:'Kills',boss:'Bosses/elites',sector:'Sector bonuses',chest:'Chests & storms',survival:'Survival',quest:'Daily quests',achievement:'Achievements',daily:'Daily Trial'}[k] || k) +
       '</span><span class="v">🪙 ' + v.toLocaleString() + '</span>').join('') +
     ((run.bonusCoins||0) ? '<span class="reward-src">↳ Achievements</span><span class="v">🪙 ' + run.bonusCoins.toLocaleString() + '</span>' : '') +
     '<span>Best score</span><span class="v">' + (meta.bestScore || 0).toLocaleString() + (isBest ? ' ★ NEW' : '') + '</span>';
@@ -7440,6 +7582,7 @@ function renderShop() {
   if (pgrid) {
     pgrid.innerHTML = '';
     for (const id of Object.keys(POWERUPS)) {
+      if (id === 'sigil') continue; // daily objective, not a shop item
       const def = POWERUPS[id], owned = powerUnlocked(id);
       const item = document.createElement('div');
       item.className = 'shop-item' + (owned ? ' unlocked' : '') + (id === 'bonk' ? ' power-highlight' : '');
@@ -7557,8 +7700,14 @@ function openCostumes() {
 // Score = time×10 + kills×25 + level×150 + bosses×1500.
 // Entries kept only for best-score stat + global submission.
 function computeScore() {
+  let trialBonus = 0;
+  if (run.dailyTrial) {
+    const tr = run.dailyTrial;
+    const frac = Math.min(1, dailyTrialProgress() / dailyTrialGoalTotal(tr.def));
+    trialBonus = Math.round(frac * 10000) + (tr.won ? 25000 + Math.max(0, 600 - Math.floor(run.t)) * 20 : 0);
+  }
   const raw = Math.round((Math.floor(run.t) * 10 + run.kills * 25 + player.level * 150 +
-    run.bossesBonked * 1500) * (run.overdrive ? 1.5 : 1)); // Overdrive +50%
+    run.bossesBonked * 1500 + trialBonus) * (run.overdrive ? 1.5 : 1)); // Overdrive +50%
   return Math.min(SCORE_CAP, Math.max(0, finiteOr(raw, 0))); // capped at 10,000,000
 }
 function recordLeaderboardEntry() {
@@ -7578,7 +7727,7 @@ function recordLeaderboardEntry() {
     level: player.level,
     bosses: run.bossesBonked,
     tier: run.tier,
-    daily: !!run.daily,
+    daily: !!run.daily, trial: run.dailyTrial ? run.dailyTrial.def.name : null, trialWon: !!(run.dailyTrial && run.dailyTrial.won),
     date: new Date().toISOString(),
   };
   meta.leaderboard.push(entry);
@@ -7598,10 +7747,10 @@ function renderLeaderboard() {
   const seq = ++lbSeq;
   const note = $('lb-note');
   if (note) note.textContent = lbTab === 'daily'
-    ? 'Daily board + Daily Speed Race use the UTC day (' + todaySeed() + '), resetting 00:00 UTC. One best entry per player per day.'
+    ? 'DAILY board — separate from global. Only today\'s Daily Rift Trial (' + dailyTrialFor(todaySeed()).name + ', UTC ' + todaySeed() + ') scores count here. Resets 00:00 UTC. One best entry per player.'
     : lbTab === 'hero'
       ? 'By Hero filters each player’s all-time best entry by the hero used for that best run — it is not a separate best score for every hero.'
-      : 'One best entry per player. Score = time×10 + kills×25 + level×150 + bosses×1500; Overdrive +50%; capped at 10,000,000.';
+      : 'GLOBAL board — normal runs only (Daily Trial scores never appear here). One best entry per player. Score = time×10 + kills×25 + level×150 + bosses×1500; Overdrive +50%; capped at 10,000,000.';
   document.querySelectorAll('.lb-tab').forEach(t =>
     t.classList.toggle('active', t.dataset.tab === lbTab));
   const filter = $('lb-hero-filter');
@@ -7621,57 +7770,67 @@ function renderLeaderboard() {
   GlobalBoard.fetchTop(false).then(async data => {
     if (seq !== lbSeq) return;
     if (!data) { offline(); return; }
+    const idn = identity();
+    const ownOutside = async (rows, collection) => {
+      if (rows.some(e => isMyRow(e, idn))) return null;
+      try { // outside top 100: one doc read + one count query, no scan
+        const own = await GlobalBoard.fetchOwn(collection, idn.key);
+        if (own && own.score > 0)
+          return Object.assign({}, own, { rank: (await GlobalBoard.countAbove(own.score, collection)) + 1 });
+      } catch (e) {}
+      return null;
+    };
     if (lbTab === 'daily') {
-      renderLbTable(data.daily, 'No global daily scores yet this UTC day (' + todaySeed() + ').<br>Finish a run and claim #1.');
+      renderLbTable(data.daily, 'No Daily Trial scores yet today (' + todaySeed() + ').<br>Play the Daily Rift and claim #1.',
+        await ownOutside(data.daily, GlobalBoard.dailyCollection(null)));
     } else if (lbTab === 'hero') {
       const hero = filter ? filter.value : 'vessel';
       const rows = data.all.filter(e => legacyHeroId(e) === hero);
       renderLbTable(rows, 'No global ' + heroOf(hero).name + ' scores yet.<br>Finish a run with this hero and claim #1.');
     } else {
-      let ownRow = null;
-      const idn = identity();
-      if (!data.all.some(e => isMyRow(e, idn))) {
-        try { // outside top 100: one doc read + one count query, no scan
-          const own = await GlobalBoard.fetchOwn('scores', idn.key);
-          if (own && own.score > 0)
-            ownRow = Object.assign({}, own, { rank: (await GlobalBoard.countAbove(own.score, 'scores')) + 1 });
-        } catch (e) {}
-      }
-      renderLbTable(data.all, 'No global scores yet — finish a run and claim #1 worldwide.', ownRow);
+      renderLbTable(data.all, 'No global scores yet — finish a run and claim #1 worldwide.',
+        await ownOutside(data.all, 'scores'));
     }
   }).catch(offline);
 }
 function renderLbTable(rows, emptyMsg, ownRow) {
   const wrap = $('lb-table-wrap');
-  if (!rows.length) {
+  const idn = identity();
+  const isMine = e => isMyRow(e, idn) || !!(run && e.id && run.lbEntryId && e.id === run.lbEntryId);
+  if (!rows.length && !ownRow) {
     wrap.innerHTML = '<div class="lb-empty">' + emptyMsg + '</div>';
     return;
   }
-  const idn = identity();
-  const isMine = e => isMyRow(e, idn) || (run && e.id === run.lbEntryId);
-  const medals = ['01', '02', '03'];
+  // Famous-game structure: medal ranks, player, hero, score, time, kills,
+  // level, sector, date — and YOUR rank pinned at the bottom, always visible.
+  const medals = ['🥇', '🥈', '🥉'];
   const shown = rows.slice(0, 50);
   const myIdx = rows.findIndex(isMine);
   const rowHtml = (e, i, pinned) => {
     const d = new Date(e.date);
-    const dateStr = isNaN(d) ? '' : d.toLocaleDateString(undefined,
+    const dateStr = isNaN(d) ? '—' : d.toLocaleDateString(undefined,
       { day: 'numeric', month: 'short', year: 'numeric' });
-    return '<tr class="' + (isMine(e) ? 'me ' : '') + (i === 0 ? 'top1 ' : '') + (pinned ? 'pinned' : '') + '">' +
-      '<td>' + (medals[i] || (i + 1)) + '</td>' +
-      '<td>' + escapeHtml(e.name) + (e.daily ? ' 📅' : '') + '</td>' +
-      '<td>' + e.score.toLocaleString() + '</td>' +
-      '<td>' + fmtTime(e.time) + '</td>' +
-      '<td>' + e.kills + '</td>' +
-      '<td>' + e.level + '</td>' +
+    const rank = pinned && e.rank ? e.rank : i + 1;
+    return '<tr class="' + (isMine(e) || pinned ? 'me ' : '') + (rank <= 3 ? 'top' + rank + ' ' : '') + (pinned ? 'pinned' : '') + '">' +
+      '<td class="lb-rank">' + (medals[rank - 1] || '#' + rank) + '</td>' +
+      '<td class="lb-player">' + escapeHtml(e.name) + (isMine(e) || pinned ? ' <span class="lb-you">YOU</span>' : '') + '</td>' +
       '<td>' + escapeHtml(displayHeroName(e)) + '</td>' +
+      '<td class="lb-score">' + e.score.toLocaleString() + '</td>' +
+      '<td>' + fmtTime(e.time) + '</td>' +
+      '<td>' + (e.kills || 0).toLocaleString() + '</td>' +
+      '<td>' + (e.level || 1) + '</td>' +
+      '<td>' + (e.tier || 1) + '</td>' +
       '<td>' + dateStr + '</td></tr>';
   };
-  let html = '<table><thead><tr><th>#</th><th>PLAYER</th><th>SCORE</th><th>TIME</th>' +
-             '<th>KILLS</th><th>LV</th><th>HERO</th><th>DATE</th></tr></thead><tbody>';
+  let html = '<table><thead><tr><th>RANK</th><th>PLAYER</th><th>HERO</th><th>SCORE</th><th>TIME</th>' +
+             '<th>KILLS</th><th>LEVEL</th><th>SECTOR</th><th>DATE</th></tr></thead><tbody>';
   shown.forEach((e, i) => { html += rowHtml(e, i, false); });
-  if (myIdx >= shown.length) html += rowHtml(rows[myIdx], myIdx, true); // pinned own row
-  else if (myIdx < 0 && ownRow) html += rowHtml(ownRow, ownRow.rank - 1, true);
-  wrap.innerHTML = html + '</tbody></table>';
+  html += '</tbody>';
+  // Pinned your-rank footer: shown even when you are inside the top 50,
+  // so your standing is always one glance away (sticky while scrolling).
+  const mine = myIdx >= 0 ? rows[myIdx] : ownRow;
+  if (mine) html += '<tfoot>' + rowHtml(mine, myIdx >= 0 ? myIdx : (mine.rank || 1) - 1, true) + '</tfoot>';
+  wrap.innerHTML = html + '</table>';
 }
 function openLeaderboard(from) {
   lbReturnTo = from || 'menu';
@@ -7883,5 +8042,5 @@ if (_testMode) window.__VOIDBORN_TEST__ = { startRun, update, get run(){return r
   EVOLUTIONS, ENDLESS, FUSIONS, SYNERGIES, endlessCards, draftCards, cardFamily, rerollCards, banishCard, ACHIEVEMENTS, CHARACTERS, MUTATORS, POWERUPS, UPGRADES, FALLBACK_CARDS, drawCostumeItem, drawHeroPreview, GlobalBoard, render, spawnEnemy,
   get bullets(){return bullets;}, updateEnemyAbilities, fireEnemyAbility, drawEnemyGear, get particles(){return particles;}, tryDash, useAbility,
   applyPowerup, dropPowerup, spawnVoidChest, get powerups(){return powerups;}, get chestCardsLeft(){return chestCardsLeft;}, openLevelUp, gainXp, get telegraphs(){return telegraphs;}, setState(v){state=v;},
-  identity, ensureIdentity, Poki, CG, GD, portalKind, spellCooldown, sanitizeMeta, flushPendingSubmit, revive, setPlatformUsers(p,c){pokiUser=p;cgUser=c; refreshIdentityUI();}, finalizeRun, computeScore, heroSprite, enemyPxSprite,   BOSSES, hurtPlayer, SPELLS, grantSpell, castSpell, dropSpell, get ebullets(){return ebullets;}, get spellPickups(){return spellPickups;},
-  ENEMY_TYPES, ENEMY_MAPS, ENEMY_WINDOW, TIERS, tierDef, pickType, fmtTopPct, percentileLine, ownPercentiles, renderLeaderboard, HERO_MAP, ICON_MAPS, tileSprite, VIEW_SCALE, pixelIconUrl, COSTUMES, COSTUME_SLOTS, RARITIES, LEGENDARY_FEATS, legendaryProgress, evaluateLegendary, buyCostume, equipCostume, equippedCostume, renderCostumes, openCostumes, get meta(){return meta;}, get pendingLevels(){return pendingLevels;}, finishRun, powerUnlocked, evaluateAchievements, renderAchievements, achProgress, ACH_CATEGORIES, clonePos, downloadScoreCard, challengeLink, copyChallenge, ensureQuests, questDef, claimLoginStreak, addCoins, PIXEL_W, PIXEL_H, SHRINE_KINDS, killEnemy, get lowFx(){return lowFx;}, CHARACTERS, BOSSES, BUILD_STAMP };
+  identity, ensureIdentity, dailyTrialFor, dailyRulesFor, DAILY_TRIALS, updateDailyTrial, completeDailyTrial, spawnDailySigil, Poki, CG, GD, portalKind, spellCooldown, sanitizeMeta, flushPendingSubmit, revive, setPlatformUsers(p,c){pokiUser=p;cgUser=c; refreshIdentityUI();}, finalizeRun, computeScore, heroSprite, enemyPxSprite,   BOSSES, hurtPlayer, SPELLS, grantSpell, castSpell, dropSpell, get ebullets(){return ebullets;}, get spellPickups(){return spellPickups;},
+  ENEMY_TYPES, ENEMY_MAPS, ENEMY_WINDOW, TIERS, tierDef, pickType, fmtTopPct, percentileLine, ownPercentiles, renderLeaderboard, renderLbTable, HERO_MAP, ICON_MAPS, tileSprite, VIEW_SCALE, pixelIconUrl, COSTUMES, COSTUME_SLOTS, RARITIES, LEGENDARY_FEATS, legendaryProgress, evaluateLegendary, buyCostume, equipCostume, equippedCostume, renderCostumes, openCostumes, get meta(){return meta;}, get pendingLevels(){return pendingLevels;}, finishRun, powerUnlocked, evaluateAchievements, renderAchievements, achProgress, ACH_CATEGORIES, clonePos, downloadScoreCard, challengeLink, copyChallenge, ensureQuests, questDef, claimLoginStreak, addCoins, PIXEL_W, PIXEL_H, SHRINE_KINDS, killEnemy, get lowFx(){return lowFx;}, CHARACTERS, BOSSES, BUILD_STAMP };
