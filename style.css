@@ -790,3 +790,7 @@ button{font-size:17px}.daily-btn{font-size:20px}.daily-btn small{font-size:15px;
 #profile-percentile b{display:block;font-size:24px;letter-spacing:1px;color:#ffd166;text-shadow:2px 2px 0 #000}
 #profile-percentile small{display:block;font-size:11px;color:#e8e2ff}
 @media(max-width:700px){#profile-percentile b{font-size:19px}#menu-name{min-width:132px}}
+
+/* v42 Top 20 + own rank below */
+#lb-table-wrap tr.lb-your-rank-label td{position:sticky;bottom:34px;background:#2b2110;color:#ffd166;text-align:center;letter-spacing:3px;font-size:11px;padding:4px;border-top:3px solid #ffd166}
+#lb-table-wrap tfoot tr.pinned td{background:#122b2a;color:#7ef0d4;border-top:2px solid #ffd166;box-shadow:0 -4px 14px rgba(255,209,102,.25)}

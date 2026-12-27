@@ -9,7 +9,7 @@ const VIEW_SCALE = 0.47;                   // v15: zoom in just a little from v1
 const TIER_TIME = 120;                     // tier up every 2:00
 const BOSS_EVERY = 120;                    // named boss every 2:00 (first at 1:30)
 const DASH_TIME = 0.35;                    // fixed-direction dash burst; cooldown is 2s
-const BUILD_STAMP = 'v41-player-corner-percentile-2026-12-27';
+const BUILD_STAMP = 'v42-top20-own-rank-2026-12-27';
 const $ = id => document.getElementById(id);
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const finiteOr = (v, fallback) => Number.isFinite(Number(v)) ? Number(v) : fallback;
@@ -2006,7 +2006,7 @@ async function startRun(daily) {
   $('boss-bar').classList.add('hidden');
   $('objective').textContent = daily ? dailyTrialHudText()
     : run.challenge !== null && run.challenge !== undefined ? '⚔ CHALLENGE SEED ' + run.seed + ' — beat your friend!'
-    : 'BONK THE VOID — v41';
+    : 'BONK THE VOID — v42';
     state = 'playing';
   CG.gameplayStart();
   toast(daily ? 'DAILY — MOST KILLS IN 5:00' : 'BONK THE VOID', '#ffd166');
@@ -6738,7 +6738,7 @@ function menuLbRowsHtml(rows, emptyMsg) {
   if (!rows.length) return '<div class="menu-lb-empty">' + emptyMsg + '</div>';
   const medals = ['🥇', '🥈', '🥉'];
   const idn = identity();
-  return rows.slice(0, 8).map((e, i) =>
+  return rows.slice(0, 20).map((e, i) =>
     '<div class="menu-lb-row' + (i === 0 ? ' top1' : '') +
     (isMyRow(e, idn) ? ' me' : '') + '">' +
     '<span class="rk">' + (medals[i] || '#' + (i + 1)) + '</span>' +
@@ -6757,7 +6757,7 @@ function renderMenuLeaderboard() {
   GlobalBoard.fetchTop(false).then(data => {
     if (seq !== menuLbSeq) return;
     if (data && data.all.length) {
-      note.textContent = data.stale ? 'Showing last loaded scores (offline).' : 'Top players worldwide (all-time).';
+      note.textContent = data.stale ? 'Top 20 worldwide — last loaded scores (offline).' : 'Top 20 worldwide (all-time).';
       box.innerHTML = menuLbRowsHtml(data.all, '');
     } else if (data) {
       note.textContent = 'No global scores yet — finish a run to claim #1 worldwide.';
@@ -7640,7 +7640,7 @@ function renderLeaderboard() {
     ? 'DAILY board — most kills in 5:00 today (UTC ' + todaySeed() + '). Twists: ' + dailyRulesFor(todaySeed()).label + '. Resets 00:00 UTC. One best entry per player.'
     : lbTab === 'hero'
       ? 'By Hero filters each player’s all-time best entry by the hero used for that best run — it is not a separate best score for every hero.'
-      : 'GLOBAL board — normal runs only (Daily scores never appear here). One best entry per player. Score = time×10 + kills×25 + level×150 + bosses×1500; Overdrive +50%; capped at 10,000,000.';
+      : 'TOP 20 WORLDWIDE — your own rank is pinned below. Normal runs only (Daily scores never appear here). One best entry per player. Score = time×10 + kills×25 + level×150 + bosses×1500; Overdrive +50%; capped at 10,000,000.';
   document.querySelectorAll('.lb-tab').forEach(t =>
     t.classList.toggle('active', t.dataset.tab === lbTab));
   const filter = $('lb-hero-filter');
@@ -7694,7 +7694,7 @@ function renderLbTable(rows, emptyMsg, ownRow) {
   // Famous-game structure: medal ranks, player, hero, score, time, kills,
   // level, sector, date — and YOUR rank pinned at the bottom, always visible.
   const medals = ['🥇', '🥈', '🥉'];
-  const shown = rows.slice(0, 50);
+  const shown = rows.slice(0, 20); // Megabonk-style: Top 20 only
   const myIdx = rows.findIndex(isMine);
   const rowHtml = (e, i, pinned) => {
     const d = new Date(e.date);
@@ -7719,7 +7719,8 @@ function renderLbTable(rows, emptyMsg, ownRow) {
   // Pinned your-rank footer ONLY when your row is not already visible in
   // the table above — otherwise the same player appears twice.
   const mine = myIdx >= shown.length ? rows[myIdx] : (myIdx < 0 ? ownRow : null);
-  if (mine) html += '<tfoot>' + rowHtml(mine, myIdx >= 0 ? myIdx : (mine.rank || 1) - 1, true) + '</tfoot>';
+  if (mine) html += '<tfoot><tr class="lb-your-rank-label"><td colspan="10">▼ YOUR RANK ▼</td></tr>' +
+    rowHtml(mine, myIdx >= 0 ? myIdx : (mine.rank || 1) - 1, true) + '</tfoot>';
   wrap.innerHTML = html + '</table>';
 }
 function openLeaderboard(from) {
