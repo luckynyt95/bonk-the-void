@@ -982,3 +982,9 @@ h3{font-weight:800!important;letter-spacing:1.2px}
 #boss-name{font-size:34px;letter-spacing:1px}
 .toast-px-icon{width:30px;height:30px;vertical-align:-5px;image-rendering:pixelated;filter:drop-shadow(2px 2px 0 #000)}
 @media(max-width:700px){.panel h2{font-size:27px}.levelup-title{font-size:34px}#boss-name{font-size:26px}.toast-px-icon{width:22px;height:22px}}
+
+/* v51 shiny pixel skull/coin HUD icons */
+.hud-px-icon{width:27px;height:25px;vertical-align:-7px;image-rendering:pixelated;filter:drop-shadow(2px 2px 0 #000) drop-shadow(0 0 5px rgba(255,209,102,.65));animation:hud-shine 1.6s steps(2,end) infinite}
+@keyframes hud-shine{50%{filter:drop-shadow(2px 2px 0 #000) drop-shadow(0 0 9px rgba(255,243,196,.95)) brightness(1.18)}}
+@media(max-width:700px){.hud-px-icon{width:22px;height:21px}}
+@media(prefers-reduced-motion:reduce){.hud-px-icon{animation:none}}
