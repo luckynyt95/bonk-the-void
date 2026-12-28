@@ -11,8 +11,8 @@ const BOSS_EVERY = 120;                    // named boss every 2:00 (first at 1:
 const DASH_TIME = 0.35;                    // fixed-direction dash burst; cooldown is 2s
 const REGEN_LIMIT = 8;                     // HP per second, every source combined
 const REGEN_STEP = 0.45;                   // per Regeneration card: a slow climb to the limit
-const LIFESTEAL_LIMIT = 0.03;              // heal at most 3% of damage dealt, every source combined
-const SIPHON_STEP = 0.0007;                // +0.07% per Blood Siphon card: ~43 picks to the limit
+const LIFESTEAL_LIMIT = 0.06;              // heal at most 6% of damage dealt, every source combined
+const SIPHON_STEP = 0.0007;                // +0.07% per Blood Siphon card: ~86 picks to the limit
 const BUILD_STAMP = '1.1';
 const VERSION_NAME = '1.1';
 const $ = id => document.getElementById(id);
