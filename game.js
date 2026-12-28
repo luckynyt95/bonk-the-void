@@ -7124,14 +7124,16 @@ function renderQuests() {
       return '<span class="' + (it.claimed ? 'done' : '') + '">' + (it.claimed ? '✓ ' : '') + d.name +
         ' ' + Math.min(it.progress, d.goal) + '/' + d.goal + ' (+' + d.reward + '🪙)</span>'; }).join(' &nbsp;•&nbsp; ');
 }
+function renderDailyButton() {
+  const db = $('btn-daily'); if (!db) return;
+  const today = todaySeed();
+  const best = meta.dailyRace && meta.dailyRace.date === today ? meta.dailyRace.best : null;
+  const di = dailyRulesFor(today);
+  const html = 'DAILY — MOST KILLS IN 5:00<br><small>' + di.label + '<br>UTC ' + today + ' • resets 00:00 UTC' + (best ? ' • your best ' + best.toLocaleString() + ' kills' : '') + '</small>';
+  if (db.innerHTML !== html) db.innerHTML = html; // silent: swap only on change (incl. UTC rollover)
+}
 function refreshMenuMeta() { renderCharacters(); renderProfile(); renderQuests();
-  { const db = $('btn-daily');
-    if (db) {
-      const today = todaySeed();
-      const best = meta.dailyRace && meta.dailyRace.date === today ? meta.dailyRace.best : null;
-      const di = dailyRulesFor(today), tr = dailyTrialFor(today);
-      db.innerHTML = 'DAILY — MOST KILLS IN 5:00<br><small>' + di.label + '<br>UTC ' + today + ' • resets 00:00 UTC' + (best ? ' • your best ' + best.toLocaleString() + ' kills' : '') + '</small>';
-    } }
+  renderDailyButton();
   $('menu-meta').innerHTML = '<span class="home-coins">' + HUD_COIN_ICON + '<b>' + meta.coins.toLocaleString() + '</b></span>';
   renderMenuLeaderboard();
 }
@@ -7157,23 +7159,28 @@ function menuLbRowsHtml(rows, emptyMsg) {
     '<span class="tm"><span>' + fmtTime(e.time) + ' · ' + escapeHtml(displayHeroName(e)) + ' · Lv ' + (e.level||1) + '</span><span>Sector ' + (e.tier||1) + ' · ' + (e.kills||0).toLocaleString() + ' kills · ' + (e.bosses||0) + ' bosses</span></span></div>'
   ).join('');
 }
-function renderMenuLeaderboard() {
+function renderMenuLeaderboard(silent) {
   if (GlobalBoard.queue().length) GlobalBoard.processQueue().catch(() => {});
   const seq = ++menuLbSeq;
   const title = $('menu-lb-title'), note = $('menu-lb-note'), box = $('menu-lb-rows');
   title.textContent = '🌍 GLOBAL LEADERBOARD';
-  note.textContent = 'Top players worldwide — loading…';
-  box.innerHTML = '<div class="menu-lb-empty">Loading global scores…</div>';
-  GlobalBoard.fetchTop(false).then(data => {
+  if (!silent) {
+    note.textContent = 'Top players worldwide — loading…';
+    box.innerHTML = '<div class="menu-lb-empty">Loading global scores…</div>';
+  }
+  GlobalBoard.fetchTop(!!silent).then(data => {
     if (seq !== menuLbSeq) return;
     if (data && data.all.length) {
       note.textContent = data.stale ? 'Last loaded scores (offline).' : 'Global rankings.';
-      box.innerHTML = menuLbRowsHtml(data.all, '');
+      const html = menuLbRowsHtml(data.all, '');
+      if (box.innerHTML !== html) { const st = box.scrollTop; box.innerHTML = html; box.scrollTop = st; }
     } else if (data) {
-      note.textContent = 'No global scores yet — finish a run to claim #1 worldwide.';
-      box.innerHTML = '<div class="menu-lb-empty">The global board is empty.<br>Your score could be first.</div>';
-    } else { lbError(); }
-  }).catch(lbError);
+      if (!silent) {
+        note.textContent = 'No global scores yet — finish a run to claim #1 worldwide.';
+        box.innerHTML = '<div class="menu-lb-empty">The global board is empty.<br>Your score could be first.</div>';
+      }
+    } else if (!silent) { lbError(); }
+  }).catch(() => { if (!silent) lbError(); });
   function lbError() {
     if (seq !== menuLbSeq) return;
     note.textContent = 'Could not load global ranking.';
@@ -7190,15 +7197,17 @@ function renderMenuLeaderboard() {
       '<span><small>COINS</small><b>' + (meta.coins || 0).toLocaleString() + '</b></span>'
     : 'No runs yet';
   const pctEl = $('profile-percentile');
-  if (pctEl) pctEl.innerHTML = '<span>GLOBAL PERCENTILE</span><b>LOADING…</b>';
+  if (pctEl && !silent) pctEl.innerHTML = '<span>GLOBAL PERCENTILE</span><b>LOADING…</b>';
   ownPercentiles().then(pct => {
     if (seq !== menuLbSeq || !pctEl) return;
     const g = pct && pct.global;
-    pctEl.innerHTML = g
+    if (!g && silent) return; // keep last known percentile on a silent miss
+    const html = g
       ? '<span>GLOBAL PERCENTILE</span><b>' + fmtTopPct(g) + '</b><small>#' + g.rank.toLocaleString() + ' of ' + g.total.toLocaleString() + '</small>'
       : '<span>GLOBAL PERCENTILE</span><b>UNRANKED</b><small>finish a run</small>';
+    if (pctEl.innerHTML !== html) pctEl.innerHTML = html;
   }).catch(() => {
-    if (seq === menuLbSeq && pctEl)
+    if (!silent && seq === menuLbSeq && pctEl)
       pctEl.innerHTML = '<span>GLOBAL PERCENTILE</span><b>UNRANKED</b><small>finish a run</small>';
   });
 }
@@ -8081,7 +8090,7 @@ function escapeHtml(str) {
     ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
 let lbTab = 'all', lbReturnTo = 'menu', lbSeq = 0;
-function renderLeaderboard() {
+function renderLeaderboard(silent) {
   const seq = ++lbSeq;
   const note = $('lb-note');
   if (note) note.textContent = lbTab === 'daily'
@@ -8094,18 +8103,21 @@ function renderLeaderboard() {
   const filter = $('lb-hero-filter');
   if (filter) filter.classList.toggle('hidden', lbTab !== 'hero');
   const wrap = $('lb-table-wrap');
-  wrap.innerHTML = '<div class="lb-empty">Loading global scores…</div>';
+  if (!silent) wrap.innerHTML = '<div class="lb-empty">Loading global scores…</div>';
   const pctEl = $('lb-percentile');
-  if (pctEl) { pctEl.textContent = 'Loading your top-%…';
+  if (pctEl) { if (!silent) pctEl.textContent = 'Loading your top-%…';
     ownPercentiles().then(pct => {
       if (seq !== lbSeq) return;
       const line = percentileLine(pct);
-      pctEl.innerHTML = line || 'Finish a run to earn your global + daily top-%';
-    }).catch(() => { pctEl.textContent = ''; }); }
+      if (!line && silent) return;
+      const html = line || 'Finish a run to earn your global + daily top-%';
+      if (pctEl.innerHTML !== html) pctEl.innerHTML = html;
+    }).catch(() => { if (!silent) pctEl.textContent = ''; }); }
   const offline = () => {
-    wrap.innerHTML = '<div class="lb-empty">Connection required for global ranking.<br>' + escapeHtml(GlobalBoard.lastError || 'Network error') + '<br><button id="btn-lb-retry2" class="small-btn" style="margin-top:8px">RETRY</button></div>'; const rb2 = $('btn-lb-retry2'); if (rb2) rb2.addEventListener('click', renderLeaderboard);
+    if (silent) return; // keep last known board on a silent miss
+    wrap.innerHTML = '<div class="lb-empty">Connection required for global ranking.<br>' + escapeHtml(GlobalBoard.lastError || 'Network error') + '<br><button id="btn-lb-retry2" class="small-btn" style="margin-top:8px">RETRY</button></div>'; const rb2 = $('btn-lb-retry2'); if (rb2) rb2.addEventListener('click', () => renderLeaderboard());
   };
-  GlobalBoard.fetchTop(false).then(async data => {
+  GlobalBoard.fetchTop(!!silent).then(async data => {
     if (seq !== lbSeq) return;
     if (!data) { offline(); return; }
     const idn = identity();
@@ -8169,7 +8181,8 @@ function renderLbTable(rows, emptyMsg, ownRow) {
   const mine = myIdx >= shown.length ? rows[myIdx] : (myIdx < 0 ? ownRow : null);
   if (mine) html += '<tfoot><tr class="lb-your-rank-label"><td colspan="10">▼ YOUR RANK ▼</td></tr>' +
     rowHtml(mine, myIdx >= 0 ? myIdx : (mine.rank || 1) - 1, true) + '</tfoot>';
-  wrap.innerHTML = html + '</table>';
+  html += '</table>';
+  if (wrap.innerHTML !== html) { const st = wrap.scrollTop; wrap.innerHTML = html; wrap.scrollTop = st; }
 }
 function openLeaderboard(from) {
   lbReturnTo = from || 'menu';
@@ -8228,9 +8241,10 @@ function renderFeedbackList(rows) {
           .filter(Boolean).join(' · ')) + '</div></div>';
     }).join('');
 }
-async function fetchFeedback() {
+let feedbackSig = '';
+async function fetchFeedback(silent) {
   const local = localFeedback();
-  renderFeedbackList(local);
+  if (!silent) renderFeedbackList(local);
   if (!globalBoardConfigured()) return local;
   try {
     const res = await fetchWithTimeout(GlobalBoard.base() + ':runQuery?key=' +
@@ -8254,7 +8268,13 @@ async function fetchFeedback() {
     const merged = [...local.filter(r => r.pending && !serverIds.has(r.playerId)), ...rows]
       .sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
     saveLocalFeedback(merged);
-    renderFeedbackList(merged);
+    const sig = merged.map(r => r.playerId + '|' + r.rating + '|' + r.date + '|' + r.text).join('~');
+    if (!silent || sig !== feedbackSig) {
+      const wrap = $('feedback-list'), st = wrap ? wrap.scrollTop : 0;
+      renderFeedbackList(merged);
+      if (wrap) wrap.scrollTop = st;
+    }
+    feedbackSig = sig;
     return merged;
   } catch (e) { return local; }
 }
@@ -8517,6 +8537,36 @@ function frame(ts) {
     }
   }
 }
+
+// ---------------- Silent refresh ----------------
+// Leaderboard (global + daily), percentile, daily button and reviews
+// refresh quietly in the background: no loading text, no flicker, DOM
+// swaps only when content changed, scroll kept. Paused while playing
+// or while the tab is hidden.
+let silentRefreshBusy = false, silentRefreshAt = 0;
+function overlayVisible(id) { const el = $(id); return !!el && !el.classList.contains('hidden'); }
+function silentRefresh(force) {
+  const now = Date.now();
+  if (silentRefreshBusy || document.hidden) return;
+  if (!force && now - silentRefreshAt < 25000) return;
+  if (state === 'playing' || state === 'levelup' || state === 'dying') return;
+  const menu = overlayVisible('menu'), board = overlayVisible('leaderboard'),
+    reviews = overlayVisible('feedback');
+  if (!menu && !board && !reviews) return;
+  silentRefreshBusy = true; silentRefreshAt = now;
+  const jobs = [];
+  try {
+    if (menu) { renderDailyButton(); renderQuests(); renderMenuLeaderboard(true); }
+    if (board) renderLeaderboard(true);
+    if (reviews) jobs.push(fetchFeedback(true).catch(() => {}));
+  } catch (e) {}
+  Promise.all(jobs).finally(() => { silentRefreshBusy = false; });
+  setTimeout(() => { silentRefreshBusy = false; }, 9000); // never wedge
+}
+setInterval(() => silentRefresh(false), 30000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) silentRefresh(true); });
+window.addEventListener('focus', () => silentRefresh(true));
+window.addEventListener('online', () => silentRefresh(true));
 
 // ---------------- Boot ----------------
 ensureIdentity();
