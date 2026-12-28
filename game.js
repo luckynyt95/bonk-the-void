@@ -295,10 +295,10 @@ const ACHIEVEMENTS = [
     t=>'Score '+t.toLocaleString()+' in one run',300,m=>m.bestScore||0,[2000000,4000000,6000000,8000000,9500000],null,[1000000,2500000,5000000,7500000,9000000]),
   achDef('evo1','Mastery','Evolution','Evolve weapons 75 times total',800,m=>m.evolutionsTotal||0,75),
   // Collection (15)
-  ...achTiers('Collection','heroes_',['Three Heroes','Five Heroes','Seven Heroes','Nine Heroes','Eleven Heroes','Full Roster (15)'],
-    t=>'Unlock '+t+' heroes',500,m=>Object.keys(m.unlocked||{}).filter(k=>m.unlocked[k]).length,[3,5,7,9,11,15]),
-  ...achTiers('Collection','powers_',['Two Power Unlocks','Six Power Unlocks','Twelve Power Unlocks','Seventeen Power Unlocks','Complete Power Pool (19)'],
-    t=>'Unlock '+t+' shop power-ups',600,m=>Object.keys(m.powerUnlocks||{}).filter(k=>m.powerUnlocks[k]).length,[2,6,12,17,19]),
+  ...achTiers('Collection','heroes_',['Five Heroes','Seven Heroes','Nine Heroes','Eleven Heroes','Thirteen Heroes','Full Roster (15)'],
+    t=>'Unlock '+t+' heroes',500,m=>Object.keys(m.unlocked||{}).filter(k=>m.unlocked[k]).length,[5,7,9,11,13,15]),
+  ...achTiers('Collection','powers_',['Six Power Unlocks','Nine Power Unlocks','Twelve Power Unlocks','Fifteen Power Unlocks','Complete Power Pool (19)'],
+    t=>'Unlock '+t+' shop power-ups',600,m=>Object.keys(m.powerUnlocks||{}).filter(k=>m.powerUnlocks[k]).length,[6,9,12,15,19]),
   ...achTiers('Collection','costumes_',['50 Costumes','100 Costumes','150 Costumes','165 Costumes'],
     t=>'Own '+t+' costumes',700,m=>Object.keys(m.costumesOwned||{}).filter(k=>m.costumesOwned[k]).length,[50,100,150,165],null,[25,75,125,160]),
   // Wealth (10)
@@ -348,7 +348,7 @@ const achDoneCount = () => ACHIEVEMENTS.filter(a => meta.achievements[a.id] && a
 // ---------------- Persistent meta (coins, shop, records) ----------------
 const SAVE_KEY = 'voidborn_meta_v1';
 let meta = { coins: 0, shop: {}, bestTime: 0, bestKills: 0, wins: 0, runs: 0,
-             muted: false, volume: 0.85, playerName: 'YOU', leaderboard: [], character:'vessel', unlocked:{vessel:true}, achievements:{}, achRewarded:{}, bossesTotal:0, evolutionsTotal:0, bestOverdrive:0, overdrive:false, playerId:'', playerCode:'', totalKills:0, bestTier:0, powerUnlocks:{}, costumesOwned:{}, costumeEquipped:{}, bestBossesRun:0, bestLevel:0, synergyUnlocks:{}, noDamageBoss:false, quests:null, lastLogin:'', streakDays:0, streakBonus:0 };
+             muted: false, volume: 0.85, playerName: 'YOU', leaderboard: [], character:'vessel', unlocked:{vessel:true,lancer:true,aegis:true}, achievements:{}, achRewarded:{}, bossesTotal:0, evolutionsTotal:0, bestOverdrive:0, overdrive:false, playerId:'', playerCode:'', totalKills:0, bestTier:0, powerUnlocks:{doubledmg:true,invincible:true,lightning:true}, costumesOwned:{}, costumeEquipped:{}, bestBossesRun:0, bestLevel:0, synergyUnlocks:{}, noDamageBoss:false, quests:null, lastLogin:'', streakDays:0, streakBonus:0 };
 function sanitizeMeta() {
   if (!meta || typeof meta !== 'object' || Array.isArray(meta)) meta = {};
   const num = (k, def, min, max) => { meta[k] = safeNum(meta[k], def, min, max); };
@@ -365,7 +365,8 @@ function sanitizeMeta() {
   if (!Array.isArray(meta.leaderboard)) meta.leaderboard = [];
   meta.leaderboard = meta.leaderboard.filter(e => e && Number.isFinite(Number(e.score))).slice(0, 100);
   for (const k of Object.keys(meta.shop)) meta.shop[k] = Math.floor(safeNum(meta.shop[k], 0, 0, 99));
-  meta.unlocked.vessel = true;
+  meta.unlocked.vessel = true; meta.unlocked.lancer = true; meta.unlocked.aegis = true; // 3 starter heroes
+  for (const id of ['doubledmg','invincible','lightning']) meta.powerUnlocks[id] = true; // 8 starter power-ups in drop pool
   if (!CHARACTERS.some(c => c.id === meta.character) || !meta.unlocked[meta.character]) meta.character = 'vessel';
   meta.muted = !!meta.muted; meta.overdrive = !!meta.overdrive;
   delete meta.costumeEquipped.face; delete meta.costumeEquipped.weapon;
