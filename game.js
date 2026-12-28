@@ -1819,6 +1819,11 @@ async function ownPercentiles() {
   const idn = identity();
   const out = { global: null, daily: null };
   try {
+    // A run that just ended may still be submitting: wait for that write
+    // (bounded) so the percentile never reads the pre-run best.
+    if (typeof lastSubmitResult !== 'undefined' && lastSubmitResult)
+      await Promise.race([lastSubmitResult.catch(() => null),
+        new Promise(r => setTimeout(r, 5000))]);
     const [gOwn, dOwn] = await Promise.all([
       GlobalBoard.fetchOwn('scores', idn.key).catch(() => null),
       GlobalBoard.fetchOwn(GlobalBoard.dailyCollection(null), idn.key).catch(() => null),
@@ -1830,11 +1835,19 @@ async function ownPercentiles() {
       const mine = cache.all.find(e => isMyRow(e, idn));
       if (mine) gScore = Math.max(gScore, mine.score);
     }
+    // Still-queued scores (submit pending/offline) count immediately, so
+    // the percentile reflects the run that just ended, not the old best.
+    let dScore = (dOwn && isDailyKillsEntry(dOwn)) ? dOwn.score : 0;
+    for (const e of GlobalBoard.queue()) {
+      if (entryKey(e) !== idn.key) continue;
+      if (e.daily) { if ((e.dailySeed || todaySeed()) === todaySeed()) dScore = Math.max(dScore, e.score || 0); }
+      else gScore = Math.max(gScore, e.score || 0);
+    }
     const jobs = [];
     if (gScore > 0) jobs.push(GlobalBoard.percentileFor(gScore, 'scores')
       .then(r => { out.global = r; }).catch(() => {}));
-    if (dOwn && isDailyKillsEntry(dOwn)) jobs.push(
-      GlobalBoard.percentileFor(dOwn.score, GlobalBoard.dailyCollection(null))
+    if (dScore > 0) jobs.push(
+      GlobalBoard.percentileFor(dScore, GlobalBoard.dailyCollection(null))
         .then(r => { out.daily = r; }).catch(() => {}));
     await Promise.all(jobs);
   } catch (e) {}
@@ -7727,7 +7740,20 @@ function updateSubmitStatus(entry) {
   const done = async res => {
     if (seq !== submitStatusSeq) return;
     if (!res || !res.ok) {
-      el.textContent = 'Score saved — will submit automatically when back online.';
+      // Still show the fresh standing right away if the count queries work.
+      try {
+        const p = await GlobalBoard.percentileFor(entry.score,
+          entry.daily ? GlobalBoard.dailyCollection(entry) : 'scores');
+        if (seq === submitStatusSeq && p)
+          el.innerHTML = (entry.daily ? 'Daily' : 'Global') + ' Rank <b>#' + p.rank +
+            '</b> · <b>' + fmtTopPct(p) + '</b> — submitting…';
+        else if (seq === submitStatusSeq)
+          el.textContent = 'Score saved — will submit automatically when back online.';
+      } catch (e) {
+        if (seq === submitStatusSeq)
+          el.textContent = 'Score saved — will submit automatically when back online.';
+      }
+      renderMenuLeaderboard();
       return;
     }
     try {
@@ -7740,23 +7766,15 @@ function updateSubmitStatus(entry) {
           (!String(e.playerId || '').startsWith('cg_') && nameKey(e.name) === key));
         if (mine) best = Math.max(best, mine.score);
       }
-      const above = await GlobalBoard.countAbove(best, entry.daily ? GlobalBoard.dailyCollection(entry) : 'scores');
-      let pctLine = '';
-      try {
-        const pct = await ownPercentiles();
-        // End screen shows this run's standing even if a legacy doc differs.
-        if (!pct.global || pct.global.rank !== above + 1)
-          pct.global = await GlobalBoard.percentileFor(best, 'scores').catch(() => pct.global);
-        pctLine = percentileLine(pct);
-        if (pctLine) pctLine = '<br><span style="color:#ffd166">' + pctLine + '</span>';
-      } catch (e) {}
-      let taunt = '';
-      if (data && data.all.length && above > 0) {
-        const top = data.all[0];
-        if (top && top.score > best) taunt = '<br><span style="color:#ffd166">' + pxIcon('head:streak', '#fb923c') + 'Only ' +
-          (top.score - best).toLocaleString() + ' points from #1 (' + escapeHtml(top.name) + ') — one more run?</span>';
-      } else if (above === 0) taunt = '<br><span style="color:#ffd166">' + pxIcon('voidcrown', '#ffd166') + 'You ARE #1. Defend the bonk throne.</span>';
-      el.innerHTML = (entry.daily?'Daily':'Global') + ' Rank <b>#'+(above+1)+'</b>' + (above===0?' — You ARE #1!':'');
+      // Rank + percentile for THIS run's board, computed fresh after the
+      // submit landed — shown immediately on the end screen.
+      const pct = await GlobalBoard.percentileFor(best,
+        entry.daily ? GlobalBoard.dailyCollection(entry) : 'scores');
+      const above = pct ? pct.rank - 1 : await GlobalBoard.countAbove(best,
+        entry.daily ? GlobalBoard.dailyCollection(entry) : 'scores');
+      el.innerHTML = (entry.daily ? 'Daily' : 'Global') + ' Rank <b>#' + (above + 1) + '</b>' +
+        (pct ? ' · <b>' + fmtTopPct(pct) + '</b>' : '') +
+        (above === 0 ? ' — You ARE #1!' : '');
       renderMenuLeaderboard();
     } catch (e) { el.textContent = 'Score submitted. Global rank unavailable (offline).'; }
   };
