@@ -1549,8 +1549,9 @@ function fetchWithTimeout(url, options, ms) {
   if (ctrl) opts.signal = ctrl.signal;
   return fetch(url, opts).finally(() => { if (timer) clearTimeout(timer); });
 }
+let pctCache = null, pctCacheTs = 0; // own-percentile cache (quota-safe refresh)
 const GlobalBoard = {
-  cache: null, cacheTs: 0, processing: false, lastError: '', fetchPromise: null, queuePromise: null,
+  cache: null, cacheTs: 0, menuCache: null, menuCacheTs: 0, processing: false, lastError: '', fetchPromise: null, queuePromise: null,
   base() {
     return 'https://firestore.googleapis.com/v1/projects/' +
       encodeURIComponent(FIREBASE_CONFIG.projectId) +
@@ -1648,7 +1649,7 @@ const GlobalBoard = {
       const res = entry.daily
         ? await this.upsertBest(entry, this.dailyCollection(entry))
         : await this.upsertBest(entry, 'scores');
-      this.cacheTs = 0; this.lastError = '';
+      this.cacheTs = 0; this.menuCacheTs = 0; pctCacheTs = 0; this.lastError = '';
       return { ok: true, kept: res.kept, best: res.best, dailyOk: true };
     } catch (e) {
       this.lastError = (e && e.message) ? e.message : 'Network error (offline?)';
@@ -1764,24 +1765,41 @@ const GlobalBoard = {
     const denom = Math.max(total, rank);
     return { rank, total: denom, topPct: rank / denom * 100 };
   },
-  async query(dailyOnly) {
+  async query(dailyOnly, limitN) {
     // Daily board lives in its own collection (daily_YYYY-MM-DD), one doc
     // per player; hero board filters these best entries client-side.
     const collection = dailyOnly ? this.dailyCollection(null) : 'scores';
     let rows = [];
     try {
       rows = await this.runQuery({ from: [{ collectionId: collection }],
-        orderBy: [{ field: { fieldPath: 'score' }, direction: 'DESCENDING' }], limit: 100 });
+        orderBy: [{ field: { fieldPath: 'score' }, direction: 'DESCENDING' }], limit: limitN || 100 });
     } catch (e) {
       if (!dailyOnly) throw e;
       rows = []; // today's daily collection may not exist yet
     }
     return this.dedupe(dailyOnly ? rows.filter(isDailyKillsEntry) : rows);
   },
-  async fetchTop(force) {
+  async fetchTop(force, light) {
     if (!globalBoardConfigured()) return null;
     const now = Date.now();
-    if (!force && this.cache && now - this.cacheTs < 60000) { this.cache.daily = (this.cache.daily || []).filter(isDailyKillsEntry); return this.cache; }
+    // Quota-safe: cached boards are reused for 3 minutes. The menu only
+    // needs the global top 25 (it shows 20), so a light fetch skips the
+    // daily board entirely instead of reading top 100 + top 100.
+    if (!force && this.cache && now - this.cacheTs < 180000) { this.cache.daily = (this.cache.daily || []).filter(isDailyKillsEntry); return this.cache; }
+    if (light) {
+      if (!force && this.menuCache && now - this.menuCacheTs < 180000) return this.menuCache;
+      try {
+        const all = await this.query(false, 25);
+        this.menuCache = { all, daily: (this.cache && this.cache.daily) || [], stale: false };
+        this.menuCacheTs = Date.now();
+        return this.menuCache;
+      } catch (e) {
+        this.lastError = (e && e.message) ? e.message : 'Network error';
+        if (this.menuCache) { this.menuCache.stale = true; return this.menuCache; }
+        if (this.cache) { this.cache.stale = true; return this.cache; }
+        return null;
+      }
+    }
     if (this.fetchPromise) return this.fetchPromise;
     const work = (async () => {
       try {
@@ -1815,7 +1833,8 @@ function fmtTopPct(p) {
 }
 // Own global + daily standing (rank, total, top-%). Best-effort: any
 // failure returns nulls so the boards still render offline.
-async function ownPercentiles() {
+async function ownPercentiles(force, globalOnly) {
+  if (!force && pctCache && Date.now() - pctCacheTs < 180000) return pctCache;
   const idn = identity();
   const out = { global: null, daily: null };
   try {
@@ -1826,7 +1845,8 @@ async function ownPercentiles() {
         new Promise(r => setTimeout(r, 5000))]);
     const [gOwn, dOwn] = await Promise.all([
       GlobalBoard.fetchOwn('scores', idn.key).catch(() => null),
-      GlobalBoard.fetchOwn(GlobalBoard.dailyCollection(null), idn.key).catch(() => null),
+      globalOnly ? Promise.resolve(null)
+        : GlobalBoard.fetchOwn(GlobalBoard.dailyCollection(null), idn.key).catch(() => null),
     ]);
     // Legacy same-name doc may hold the higher global best.
     let gScore = gOwn ? gOwn.score : 0;
@@ -1850,6 +1870,12 @@ async function ownPercentiles() {
       GlobalBoard.percentileFor(dScore, GlobalBoard.dailyCollection(null))
         .then(r => { out.daily = r; }).catch(() => {}));
     await Promise.all(jobs);
+    if (out.global || out.daily) {
+      pctCache = { global: out.global || (pctCache && pctCache.global) || null,
+                   daily: globalOnly ? ((pctCache && pctCache.daily) || null) : out.daily };
+      pctCacheTs = Date.now();
+      return pctCache;
+    }
   } catch (e) {}
   return out;
 }
@@ -7168,7 +7194,7 @@ function renderMenuLeaderboard(silent) {
     note.textContent = 'Top players worldwide — loading…';
     box.innerHTML = '<div class="menu-lb-empty">Loading global scores…</div>';
   }
-  GlobalBoard.fetchTop(!!silent).then(data => {
+  GlobalBoard.fetchTop(!!silent, true).then(data => {
     if (seq !== menuLbSeq) return;
     if (data && data.all.length) {
       note.textContent = data.stale ? 'Last loaded scores (offline).' : 'Global rankings.';
@@ -7188,7 +7214,7 @@ function renderMenuLeaderboard(silent) {
       '<br><span style="color:#ff6b81">' + escapeHtml(GlobalBoard.lastError || 'Network error') + '</span>' +
       '<br><button id="btn-lb-retry" class="small-btn" style="margin-top:8px">RETRY</button></div>';
     const rb = $('btn-lb-retry');
-    if (rb) rb.addEventListener('click', () => { GlobalBoard.cacheTs = 0; renderMenuLeaderboard(); });
+    if (rb) rb.addEventListener('click', () => { GlobalBoard.cacheTs = 0; GlobalBoard.menuCacheTs = 0; pctCacheTs = 0; renderMenuLeaderboard(); });
   }
   $('menu-lb-best').innerHTML = meta.bestTime
     ? '<span><small>BEST SCORE</small><b>' + (meta.bestScore || 0).toLocaleString() + '</b></span>' +
@@ -7198,7 +7224,7 @@ function renderMenuLeaderboard(silent) {
     : 'No runs yet';
   const pctEl = $('profile-percentile');
   if (pctEl && !silent) pctEl.innerHTML = '<span>GLOBAL PERCENTILE</span><b>LOADING…</b>';
-  ownPercentiles().then(pct => {
+  ownPercentiles(!!silent, true).then(pct => {
     if (seq !== menuLbSeq || !pctEl) return;
     const g = pct && pct.global;
     if (!g && silent) return; // keep last known percentile on a silent miss
@@ -8090,7 +8116,7 @@ function escapeHtml(str) {
     ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
 let lbTab = 'all', lbReturnTo = 'menu', lbSeq = 0;
-function renderLeaderboard(silent) {
+function renderLeaderboard(silent, forceOpen) {
   const seq = ++lbSeq;
   const note = $('lb-note');
   if (note) note.textContent = lbTab === 'daily'
@@ -8106,7 +8132,7 @@ function renderLeaderboard(silent) {
   if (!silent) wrap.innerHTML = '<div class="lb-empty">Loading global scores…</div>';
   const pctEl = $('lb-percentile');
   if (pctEl) { if (!silent) pctEl.textContent = 'Loading your top-%…';
-    ownPercentiles().then(pct => {
+    ownPercentiles(!!silent || !!forceOpen).then(pct => {
       if (seq !== lbSeq) return;
       const line = percentileLine(pct);
       if (!line && silent) return;
@@ -8117,7 +8143,7 @@ function renderLeaderboard(silent) {
     if (silent) return; // keep last known board on a silent miss
     wrap.innerHTML = '<div class="lb-empty">Connection required for global ranking.<br>' + escapeHtml(GlobalBoard.lastError || 'Network error') + '<br><button id="btn-lb-retry2" class="small-btn" style="margin-top:8px">RETRY</button></div>'; const rb2 = $('btn-lb-retry2'); if (rb2) rb2.addEventListener('click', () => renderLeaderboard());
   };
-  GlobalBoard.fetchTop(!!silent).then(async data => {
+  GlobalBoard.fetchTop(!!silent || !!forceOpen).then(async data => {
     if (seq !== lbSeq) return;
     if (!data) { offline(); return; }
     const idn = identity();
@@ -8186,7 +8212,7 @@ function renderLbTable(rows, emptyMsg, ownRow) {
 }
 function openLeaderboard(from) {
   lbReturnTo = from || 'menu';
-  renderLeaderboard();
+  renderLeaderboard(false, true); // instant fresh board on open
   showOnly('leaderboard');
 }
 
@@ -8540,15 +8566,17 @@ function frame(ts) {
 
 // ---------------- Silent refresh ----------------
 // Leaderboard (global + daily), percentile, daily button and reviews
-// refresh quietly in the background: no loading text, no flicker, DOM
-// swaps only when content changed, scroll kept. Paused while playing
+// refresh quietly in the background every 3 minutes (quota-safe for the
+// free Firestore tier): no loading text, no flicker, DOM swaps only when
+// content changed, scroll kept. Instant refresh still happens after your
+// own run ends and when the leaderboard is opened. Paused while playing
 // or while the tab is hidden.
-let silentRefreshBusy = false, silentRefreshAt = 0;
+let silentRefreshBusy = false, silentRefreshAt = Date.now(); // boot already loaded fresh data
 function overlayVisible(id) { const el = $(id); return !!el && !el.classList.contains('hidden'); }
 function silentRefresh(force) {
   const now = Date.now();
   if (silentRefreshBusy || document.hidden) return;
-  if (!force && now - silentRefreshAt < 25000) return;
+  if (!force && now - silentRefreshAt < 170000) return; // quota-safe: background at most every ~3 min
   if (state === 'playing' || state === 'levelup' || state === 'dying') return;
   const menu = overlayVisible('menu'), board = overlayVisible('leaderboard'),
     reviews = overlayVisible('feedback');
@@ -8563,9 +8591,9 @@ function silentRefresh(force) {
   Promise.all(jobs).finally(() => { silentRefreshBusy = false; });
   setTimeout(() => { silentRefreshBusy = false; }, 9000); // never wedge
 }
-setInterval(() => silentRefresh(false), 30000);
-document.addEventListener('visibilitychange', () => { if (!document.hidden) silentRefresh(true); });
-window.addEventListener('focus', () => silentRefresh(true));
+setInterval(() => silentRefresh(false), 180000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) silentRefresh(false); });
+window.addEventListener('focus', () => silentRefresh(false));
 window.addEventListener('online', () => silentRefresh(true));
 
 // ---------------- Boot ----------------
