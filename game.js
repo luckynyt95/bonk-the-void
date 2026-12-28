@@ -7577,7 +7577,7 @@ function renderSynergies() {
     '<div class="spell-body"><b>' + title + '</b><span>' + desc + '</span>' +
     (foot ? '<em>' + foot + '</em>' : '') + '</div></div>';
   grid.innerHTML =
-    '<h3 class="syn-head">SYNERGIES — ' + SYNERGIES.filter(synergyUnlocked).length + '/' + SYNERGIES.length + ' unlocked · take both cards, unlock the pair</h3>' +
+    '<h3 class="syn-head">SYNERGIES — bonus cards for taking both cards in a pair</h3>' +
     SYNERGIES.map(syn => {
       const open = synergyUnlocked(syn);
       return card(syn.icon, open ? '#ffd166' : '#6b7280',
@@ -7586,7 +7586,7 @@ function renderSynergies() {
              : 'LOCKED — Reach Level ' + syn.unlockLevel + '  (' + Math.min(bestLevelReached(), syn.unlockLevel) + '/' + syn.unlockLevel + ')',
         !open);
     }).join('') +
-    '<h3 class="syn-head">FUSIONS — ' + FUSIONS.filter(cardUnlocked).length + '/' + FUSIONS.length + ' unlocked · one pick, two axes</h3>' +
+    '<h3 class="syn-head">FUSIONS — one card that upgrades two things at once</h3>' +
     FUSIONS.map(d => {
       const open = cardUnlocked(d);
       return card(d.icon, open ? '#fb923c' : '#6b7280',
@@ -7594,7 +7594,7 @@ function renderSynergies() {
         open ? '' : 'LOCKED — Reach Level ' + d.unlockLevel + '  (' + Math.min(bestLevelReached(), d.unlockLevel) + '/' + d.unlockLevel + ')',
         !open);
     }).join('') +
-    '<h3 class="syn-head">ASCENSION — ' + ENDLESS.filter(cardUnlocked).length + '/' + ENDLESS.length + ' unlocked · endless paths, rank up forever</h3>' +
+    '<h3 class="syn-head">ASCENSION — upgrade cards you can keep taking again and again</h3>' +
     ENDLESS.map(d => {
       const open = cardUnlocked(d);
       return card(d.icon, open ? '#c084fc' : '#6b7280',
