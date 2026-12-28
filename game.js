@@ -2045,7 +2045,7 @@ async function startRun(daily) {
     eventCd: rr(100, 140), eventCount: 0, meteorEventT: 0, meteorEventCd: 0,
     goldRushT: 0, coinMulT: 0, curseT: 0, huntElite: null,
     race: null, dailyTrial: dailyTrialDef ? { id: dailyTrialDef.id, def: dailyTrialDef, sigils: 0, eliteKills: 0, waves: 0, finalBoss: false, done: false, won: false, chestCd: 6 } : null,
-    overclockT: 0, tauntCd: 5, strategyCd: 9, strategyT: 0, strategy: null, bossPhase: 0, submitted: false, rewards:{}, bonusCoins:0,
+    overclockT: 0, tauntCd: 5, strategyCd: 9, spawnEventAt: rr(28, 72), spawnPulse: null, strategyT: 0, strategy: null, bossPhase: 0, submitted: false, rewards:{}, bonusCoins:0,
     meteorT:0, meteorCd:0, stormT:0, stormCd:0, ghostT:0, critT:0,
     spells:{}, heroSlowT:0, heroSlowF:1, latchT:0, spellDropCd: 26, chestCd: rr(180, 360), chestsOpened: 0, haloT:0, haloLvl:0, haloAngle:0, impulseCd:0, dmgWindowT:0, dmgWindow:0, deathCause:null, lastHitSource:null, lastHitAt:-99,
   };
@@ -2316,6 +2316,78 @@ function pickType() {
   return pool[pool.length - 1][0];
 }
 
+
+// Random small-enemy spawn events: one in each of Sectors 1-9 (random time,
+// random event, random fast type), then sometimes in later sectors.
+function smallFastType() {
+  const pool = ['mini', 'speeder', 'dasher'];
+  if (run.tier >= 2) pool.push('stinger', 'stinger');
+  if (run.tier >= 5) pool.push('voidmantis');
+  if (run.tier >= 6) pool.push('raider');
+  if (run.tier >= 8) pool.push('chronowisp');
+  if (run.tier >= 9) pool.push('reaver');
+  if (run.tier >= 10) pool.push('starserpent');
+  return pool[Math.floor(rand() * pool.length)];
+}
+function spawnEventEnemy(type, x, y, speedMul) {
+  return spawnEnemy(type, clamp(x, 30, WORLD_W - 30), clamp(y, 30, WORLD_H - 30),
+    { hpMul: 0.75, speedMul });
+}
+function fireSpawnEvent() {
+  const kind = ['circle', 'burst', 'fastpack'][Math.floor(rand() * 3)];
+  const type = smallFastType();
+  const n = Math.min(32, 12 + run.tier * 2);
+  if (kind === 'circle') {
+    const a0 = rr(0, TAU), radius = rr(560, 680);
+    for (let i = 0; i < n; i++) {
+      const a = a0 + i / n * TAU;
+      spawnEventEnemy(i % 4 === 3 ? smallFastType() : type,
+        player.x + Math.cos(a) * radius, player.y + Math.sin(a) * radius, 1.28);
+    }
+    toast('CIRCLE AMBUSH', '#ff6b81');
+    subtoast('They spawned all around you — break the ring!');
+    rings.push({ x: player.x, y: player.y, r: 30, maxR: radius, life: 0.8, color: '#ff6b81' });
+  } else if (kind === 'burst') {
+    run.spawnPulse = { left: 3, cd: 0, type };
+    toast('SUDDEN SWARM', '#ffd166');
+    subtoast('Fast ones incoming — three waves, seconds apart!');
+  } else {
+    const a0 = rr(0, TAU);
+    for (let i = 0; i < n; i++) {
+      const row = Math.floor(i / 6), col = i % 6;
+      const a = a0 + (col - 2.5) * 0.11, radius = 820 + row * 95;
+      spawnEventEnemy(i % 5 === 4 ? smallFastType() : type,
+        player.x + Math.cos(a) * radius, player.y + Math.sin(a) * radius, 1.45);
+    }
+    toast('FAST PACK', '#2dd4bf');
+    subtoast('A very fast pack is charging in!');
+  }
+  AudioSys.horn(); shake = Math.max(shake, 5);
+}
+function updateSpawnEvents(dt, bossActive) {
+  if (run.spawnPulse && !run.arena && !player.dead) {
+    run.spawnPulse.cd -= dt;
+    if (run.spawnPulse.cd <= 0) {
+      const a0 = rr(0, TAU), n = Math.min(18, 8 + run.tier);
+      for (let i = 0; i < n; i++) {
+        const a = a0 + rr(-0.55, 0.55), radius = rr(700, 840);
+        spawnEventEnemy(i % 4 === 3 ? smallFastType() : run.spawnPulse.type,
+          player.x + Math.cos(a) * radius, player.y + Math.sin(a) * radius, 1.4);
+      }
+      run.spawnPulse.left--; run.spawnPulse.cd = 0.8;
+      if (run.spawnPulse.left <= 0) run.spawnPulse = null;
+    }
+  }
+  if (run.t < (run.spawnEventAt ?? 1e9) || player.dead) return;
+  if (run.arena || bossActive) { run.spawnEventAt = run.t + 4; return; }
+  fireSpawnEvent();
+  // Next sector gets its own random event through Sector 9; after that,
+  // most sectors still roll one, so the surprise never fully disappears.
+  let nextSector = run.tier + 1;
+  if (nextSector > 9 && rand() >= 0.65) nextSector++;
+  run.spawnEventAt = (nextSector - 1) * TIER_TIME + rr(24, 88);
+}
+
 function director(dt) {
   // Tier ups
   const newTier = sectorOf(run.t);
@@ -2343,6 +2415,7 @@ function director(dt) {
   }
   run.spawnCd -= dt;
   const bossActive = run.boss && !run.boss.dead;
+  updateSpawnEvents(dt, bossActive);
   const interval = Math.max(0.14, (1.15 - run.t * 0.0016 - run.tier * 0.035) * ((run.dailyMods && run.dailyMods.spawnIntervalMul) || 1));
   // Crowd size grows with sector/lap: dense horde is the soul, anti-overlap
   // separation keeps silhouettes readable. 135 early -> ~205 deep/late.
