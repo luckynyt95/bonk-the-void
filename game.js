@@ -530,12 +530,12 @@ function refreshIdentityUI() {
   if (el) el.textContent = 'Leaderboard: ' + identity().name;
 }
 const SHOP = [
-  { id: 'vit',   icon: 'up:vit', color: '#ff6b81', name: 'Void Heart',   desc: '+15 max HP every run',        max: 5, base: 250 },
-  { id: 'pow',   icon: 'up:pow', color: '#fb923c', name: 'Dark Power',   desc: '+8% damage every run',        max: 5, base: 300 },
-  { id: 'swift', icon: 'up:swift', color: '#7dd3fc', name: 'Phase Boots',  desc: '+4% move speed every run',    max: 5, base: 200 },
-  { id: 'greed', icon: 'up:greed', color: '#ffd166', name: 'Greed Sigil',  desc: '+15% coin gains per rank (stacks with other bonuses)',        max: 5, base: 350 },
-  { id: 'mag',   icon: 'up:mag', color: '#22d3ee', name: 'Void Magnet',  desc: '+16 XP pickup radius per rank (base radius max 214; cards cap at 260)',        max: 4, base: 200 },
-  { id: 'arm',   icon: 'up:arm', color: '#a78bfa', name: 'Aegis Plating',desc: '+1 armor (less damage taken)',max: 4, base: 400 },
+  { id: 'vit',   icon: 'perm:vit', color: '#ff6b81', name: 'Void Heart',   desc: '+15 max HP every run',        max: 5, base: 250 },
+  { id: 'pow',   icon: 'perm:pow', color: '#fb923c', name: 'Dark Power',   desc: '+8% damage every run',        max: 5, base: 300 },
+  { id: 'swift', icon: 'perm:swift', color: '#7dd3fc', name: 'Phase Boots',  desc: '+4% move speed every run',    max: 5, base: 200 },
+  { id: 'greed', icon: 'perm:greed', color: '#ffd166', name: 'Greed Sigil',  desc: '+15% coin gains per rank (stacks with other bonuses)',        max: 5, base: 350 },
+  { id: 'mag',   icon: 'perm:mag', color: '#22d3ee', name: 'Void Magnet',  desc: '+16 XP pickup radius per rank (base radius max 214; cards cap at 260)',        max: 4, base: 200 },
+  { id: 'arm',   icon: 'perm:arm', color: '#a78bfa', name: 'Aegis Plating',desc: '+1 armor (less damage taken)',max: 4, base: 400 },
 ];
 const shopLvl = id => meta.shop[id] || 0;
 const shopCost = def => Math.round(def.base * Math.pow(1.75, shopLvl(def.id)));
@@ -7499,9 +7499,7 @@ function updateSubmitStatus(entry) {
         if (top && top.score > best) taunt = '<br><span style="color:#ffd166">' + pxIcon('head:streak', '#fb923c') + 'Only ' +
           (top.score - best).toLocaleString() + ' points from #1 (' + escapeHtml(top.name) + ') — one more run?</span>';
       } else if (above === 0) taunt = '<br><span style="color:#ffd166">' + pxIcon('voidcrown', '#ffd166') + 'You ARE #1. Defend the bonk throne.</span>';
-      el.innerHTML = (res && res.kept
-        ? 'Best score kept (' + best.toLocaleString() + ') — ' + (entry.daily ? 'Daily' : 'Global') + ' Rank <b>#'
-        : 'New best submitted — ' + (entry.daily ? 'Daily' : 'Global') + ' Rank <b>#') + (above + 1) + '</b>' + pctLine + taunt;
+      el.innerHTML = (entry.daily?'Daily':'Global') + ' Rank <b>#'+(above+1)+'</b>' + (above===0?' — You ARE #1!':'');
       renderMenuLeaderboard();
     } catch (e) { el.textContent = 'Score submitted. Global rank unavailable (offline).'; }
   };
@@ -7515,9 +7513,7 @@ function finishRunInner() {
   CG.gameplayStop();
   const hero = heroOf(run.character);
   $('end-title').textContent = run.daily ? 'Daily — ' + run.kills.toLocaleString() + ' kills' : 'Run ended';
-  $('end-sub').textContent = DEATH_LINES[Math.floor(Math.random() * DEATH_LINES.length)] + ' ' +
-    (run.deathCause ? 'Fell to ' + run.deathCause + ' • ' : '') + hero.name + ' — Sector ' + run.tier + ' ' + tierDef(run.t).name +
-    (run.daily ? ' • Daily (daily board only)' : '') + (run.overdrive ? ' • Overdrive' : '');
+  $('end-sub').textContent = DEATH_LINES[Math.floor(Math.random()*DEATH_LINES.length)] + ' ' + hero.name + ' · Sector ' + run.tier + (run.overdrive?' · Overdrive':'');
   // Submit globally right away (queued first), then show exact status + rank.
   finalizeRun();
   updateSubmitStatus(entry);
@@ -7532,19 +7528,10 @@ function finishRunInner() {
   requestAnimationFrame(tickCount);
   { const ei = $('end-identity'); if (ei) ei.textContent = 'Leaderboard: ' + identity().name; }
   const isBest = run.score >= (meta.bestScore || 0) && run.t > 20;
+  const tile=(label,value)=>'<div class="end-tile"><b>'+value+'</b><span>'+label+'</span></div>';
   $('end-stats').innerHTML =
-    '<span>Time survived</span><span class="v">' + fmtTime(run.t) + ' <em>(' + (Math.floor(run.t) * 10).toLocaleString() + ')</em></span>' +
-    '<span>Kills</span><span class="v">' + run.kills.toLocaleString() + ' <em>(' + (run.kills * 25).toLocaleString() + ')</em></span>' +
-    '<span>Level reached</span><span class="v">' + player.level + ' <em>(' + (player.level * 150).toLocaleString() + ')</em></span>' +
-    '<span>Bosses defeated</span><span class="v">' + pxIcon('voidcrown', '#ffd166') + run.bossesBonked + ' <em>(' + (run.bossesBonked * 1500).toLocaleString() + ')</em></span>' +
-    '<span>Sector reached</span><span class="v">' + run.tier + ' — ' + tierDef(run.t).name + '</span>' +
-    '<span>Hero</span><span class="v">' + hero.name + '</span>' +
-    '<span>Coins earned</span><span class="v">' + HUD_COIN_ICON + ' ' + (run.coins + (run.bonusCoins||0)).toLocaleString() + '</span>' +
-    Object.entries(run.rewards || {}).filter(([,v]) => v > 0).map(([k,v]) =>
-      '<span class="reward-src">↳ ' + ({kills:'Kills',boss:'Bosses/elites',sector:'Sector bonuses',chest:'Chests & storms',survival:'Survival',quest:'Daily quests',achievement:'Achievements',daily:'Daily'}[k] || k) +
-      '</span><span class="v">' + HUD_COIN_ICON + ' ' + v.toLocaleString() + '</span>').join('') +
-    ((run.bonusCoins||0) ? '<span class="reward-src">↳ Achievements</span><span class="v">' + HUD_COIN_ICON + ' ' + run.bonusCoins.toLocaleString() + '</span>' : '') +
-    '<span>Best score</span><span class="v">' + (meta.bestScore || 0).toLocaleString() + (isBest ? ' ★ NEW' : '') + '</span>';
+    tile('TIME',fmtTime(run.t))+tile('KILLS',run.kills.toLocaleString())+tile('LEVEL',player.level)+tile('BOSSES',run.bossesBonked)+
+    '<div class="end-coins">'+HUD_COIN_ICON+' +'+(run.coins+(run.bonusCoins||0)).toLocaleString()+' coins &nbsp;·&nbsp; Best '+(meta.bestScore||0).toLocaleString()+(isBest?' ★ NEW':'')+'</div>';
   refreshReviveButton();
   CG.maybeMidgame(run.milestonePending ? 'level-milestone' : 'death');
   run.milestonePending = false;

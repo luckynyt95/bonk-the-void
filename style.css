@@ -1217,3 +1217,13 @@ h3{font-weight:800!important;letter-spacing:1.2px}
 .feedback-home-btn{position:sticky;bottom:0;z-index:6;flex:none}
 #feedback-list .feedback-empty:first-child{color:#ffd166;font-weight:bold}
 @media(max-height:500px){.feedback-panel{padding:10px 14px}#feedback-text{min-height:48px}.feedback-star{font-size:28px}#feedback-list{max-height:24dvh}}
+
+/* simple end + shop icons */
+#end-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;max-width:520px;margin:0 auto 14px;background:none;border:0;padding:0}
+.end-tile{background:#1d1740;border:3px solid #45455c;box-shadow:3px 3px 0 #000;padding:10px 4px;text-align:center}
+.end-tile b{display:block;font-size:22px;color:#fff}.end-tile span{font-size:10px;letter-spacing:2px;color:#8b85b3;font-weight:bold}
+.end-coins{grid-column:1/-1;text-align:center;color:#ffd166;font-weight:bold}
+#end .end-small{font-size:12px;padding:8px 10px;opacity:.85}
+.si-icon{min-height:72px;background:radial-gradient(circle at 50% 45%,#2b2160,#0d0a1e 72%)}
+.shop-px{width:64px;height:64px;image-rendering:pixelated}
+@media(max-width:560px){#end-stats{grid-template-columns:repeat(2,1fr)}}

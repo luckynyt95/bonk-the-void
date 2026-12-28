@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#0d0a1a">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg">
-<link rel="stylesheet" href="style.css?v=1.1-feedback">
+<link rel="stylesheet" href="style.css?v=1.1-simple">
 <!-- No portal SDK loads on the open web. Portal packages carry a
      bonk-portal meta marker plus only their own SDK; game.js also loads
      the matching SDK dynamically on portal hostnames. Signed-in players
@@ -176,18 +176,17 @@
         <div id="end-score-label">SCORE</div>
         <div id="end-score">0</div>
         <div id="end-rank">Submitting score…</div>
-        <div id="name-entry"><span id="end-identity">Leaderboard: Guest#XXXX</span></div>
         <div id="end-stats"></div>
         <div class="menu-buttons">
           <button id="btn-revive" class="big-btn revive hidden" aria-label="Watch ad to revive at 50 percent HP" data-px-icon="head:ad" data-px-color="#ffd166">WATCH AD — REVIVE AT 50% HP</button>
           <button id="btn-again" class="big-btn primary">▶ PLAY AGAIN</button>
           <button id="btn-share-game" class="big-btn share-game-btn">★ SHARE THE GAME ★</button>
           <button id="btn-feedback-end" class="big-btn feedback-end-btn">★ FEEDBACK &amp; REVIEWS</button>
-          <button id="btn-share-card" class="big-btn" data-px-icon="head:scorecard" data-px-color="#7ef0d4">DOWNLOAD SCORE CARD</button>
-          <button id="btn-challenge" class="big-btn" data-px-icon="head:challenge" data-px-color="#ff6b81">CHALLENGE A FRIEND (same seed)</button>
-          <button id="btn-end-leaderboard" class="big-btn" data-px-icon="head:trophy" data-px-color="#ffd166">LEADERBOARD</button>
-          <button id="btn-end-shop" class="big-btn">UPGRADE SHOP</button>
-          <button id="btn-end-menu" class="big-btn ghost">MENU</button>
+          <button id="btn-share-card" class="big-btn end-small" data-px-icon="head:scorecard" data-px-color="#7ef0d4">DOWNLOAD SCORE CARD</button>
+          <button id="btn-challenge" class="big-btn end-small" data-px-icon="head:challenge" data-px-color="#ff6b81">CHALLENGE A FRIEND (same seed)</button>
+          <button id="btn-end-leaderboard" class="big-btn end-small" data-px-icon="head:trophy" data-px-color="#ffd166">LEADERBOARD</button>
+          <button id="btn-end-shop" class="big-btn end-small">UPGRADE SHOP</button>
+          <button id="btn-end-menu" class="big-btn end-small ghost">MENU</button>
         </div>
       </div>
     </div>
@@ -255,6 +254,6 @@
     </div>
   </div>
 </div>
-<script src="game.js?v=1.1-feedback"></script>
+<script src="game.js?v=1.1-simple"></script>
 </body>
 </html>
