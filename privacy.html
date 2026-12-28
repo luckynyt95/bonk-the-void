@@ -19,6 +19,8 @@ h1{color:#ffd166;letter-spacing:2px} a{color:#7ef0d4}
 <h2>Global leaderboard</h2>
 <p>When a run finishes, the game submits one best-entry score record to a Firebase (Google Cloud Firestore) leaderboard. The record contains: display name (your Poki/CrazyGames username if you are signed in on that portal, otherwise a generated <b>Guest#XXXX</b> code), score, survival time, kills, level, bosses defeated, sector, hero used, and the date. No email address, password, precise location, or contact details are collected by the game.</p>
 <p>Scores that cannot be sent (for example offline, or where a portal blocks the leaderboard endpoint) are queued on your device and retried later.</p>
+<h2>Feedback and reviews</h2>
+<p>If you post feedback or a review, your display name, star rating, review text, hero, score and date are stored in Firebase Firestore and shown publicly in the game under Feedback &amp; Reviews. Do not include personal information in a review. One review per player ID is kept; posting again replaces it.</p>
 <h2>Portal accounts and ads</h2>
 <p>On Poki, CrazyGames, or GameDistribution, those portals may provide your signed-in username to the game for the leaderboard and may show ads. Their own privacy policies govern their accounts and advertising. The game mutes its audio during ad breaks and only grants a rewarded revive when the portal confirms the ad was watched.</p>
 <h2>What we do not do</h2>

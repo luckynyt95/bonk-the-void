@@ -184,6 +184,8 @@ the single-file `BONK-THE-VOID-play.html` playtest build, or serve the folder:
 - **Top-% standing:** menu, leaderboard and end screen show your
   **global and daily TOP X%** with rank and total players (Firestore count
   aggregations, no collection scans).
+- **Feedback & Reviews:** end screen and home-screen button; 1–5 stars + up to 280 characters, one public review per player ID in Firestore `feedback` (posting again replaces it). Until the `feedback` rules below are published in Firebase Console, reviews save on-device and sync later.
+- **Share:** highlighted SHARE THE GAME button after every run uses the native share sheet (any platform), falling back to copying the link.
 - **Tabs:** Global All-time / Daily / By Hero, with
   rank / player / score / time / kills / level / hero / date columns,
   your row highlighted and pinned if it falls outside the shown top rows.
@@ -250,6 +252,19 @@ service cloud.firestore {
       allow read: if true;
       allow create, update: if validScore(request.resource.data)
         && request.resource.data.playerId == playerId;
+      allow delete: if false;
+    }
+    match /feedback/{playerId} {
+      allow read: if true;
+      allow create, update: if request.resource.data.playerId == playerId
+        && request.resource.data.name is string
+        && request.resource.data.name.size() <= 16
+        && request.resource.data.rating is number
+        && request.resource.data.rating >= 1
+        && request.resource.data.rating <= 5
+        && request.resource.data.text is string
+        && request.resource.data.text.size() >= 1
+        && request.resource.data.text.size() <= 280;
       allow delete: if false;
     }
     match /{daily}/{playerId} {

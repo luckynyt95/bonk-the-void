@@ -2029,7 +2029,7 @@ async function startRun(daily) {
   updateHud(true);
 }
 
-const OVERLAYS = ['menu', 'howto', 'shop', 'costumes', 'levelup', 'pause', 'end', 'leaderboard', 'achievements', 'spells'];
+const OVERLAYS = ['menu', 'howto', 'shop', 'costumes', 'levelup', 'pause', 'end', 'leaderboard', 'achievements', 'spells', 'feedback'];
 function showOnly(id) { OVERLAYS.forEach(o => $(o).classList.toggle('hidden', o !== id)); }
 function headingIconKey(text) {
   const t = String(text || '').toUpperCase().replace(/\s+/g, ' ').trim();
@@ -7905,6 +7905,160 @@ function openLeaderboard(from) {
   renderLeaderboard();
   showOnly('leaderboard');
 }
+
+// ---------------- Feedback & reviews ----------------
+// One public review per player identity in Firestore `feedback`
+// (doc ID = identity key, posting again replaces it). If the backend
+// is unreachable or rules are not published yet, the review is kept
+// on-device and shown immediately, then retried on next open.
+const FEEDBACK_KEY = 'voidborn_feedback_v1';
+let feedbackReturnTo = 'menu';
+let feedbackRating = 5;
+function cleanFeedbackText(t) {
+  let out = String(t || '').replace(/https?:\/\/\S+|www\.\S+/gi, '')
+    .replace(/\s+/g, ' ').trim().slice(0, 280);
+  const bad = ['fuck','shit','bitch','bastard','asshole','dick','pussy','nigger','faggot','madarchod','bhenchod','chutiya','gandu'];
+  for (const w of bad) out = out.replace(new RegExp('\\b' + w + '\\w*', 'gi'), m => m[0] + '*'.repeat(Math.max(2, m.length - 1)));
+  return out;
+}
+function localFeedback() {
+  try { const a = JSON.parse(localStorage.getItem(FEEDBACK_KEY) || '[]');
+    return Array.isArray(a) ? a : []; } catch (e) { return []; }
+}
+function saveLocalFeedback(list) {
+  try { localStorage.setItem(FEEDBACK_KEY, JSON.stringify(list.slice(0, 60))); } catch (e) {}
+}
+function renderFeedbackStars() {
+  document.querySelectorAll('.feedback-star').forEach(b =>
+    b.classList.toggle('on', Number(b.dataset.rating) <= feedbackRating));
+}
+function feedbackStarsHtml(r) {
+  const n = Math.max(1, Math.min(5, Math.round(r || 5)));
+  return '★'.repeat(n) + '☆'.repeat(5 - n);
+}
+function renderFeedbackList(rows) {
+  const wrap = $('feedback-list'); if (!wrap) return;
+  const clean = (rows || []).filter(r => r && cleanFeedbackText(r.text));
+  if (!clean.length) {
+    wrap.innerHTML = '<p class="feedback-empty">No reviews yet — be the first to bonk a review in.</p>';
+    return;
+  }
+  const avg = clean.reduce((a, r) => a + (Number(r.rating) || 5), 0) / clean.length;
+  wrap.innerHTML = '<p class="feedback-empty">' + feedbackStarsHtml(avg) + ' ' +
+    avg.toFixed(1) + ' average · ' + clean.length + ' review' + (clean.length === 1 ? '' : 's') + '</p>' +
+    clean.map(r => {
+      const when = r.date ? new Date(r.date) : null;
+      const dateStr = when && !isNaN(when) ? when.toLocaleDateString() : '';
+      return '<div class="feedback-review"><div class="fr-head"><span class="fr-name">' +
+        escapeHtml(displayName(r.name || 'Guest')) + '</span><span class="fr-stars">' +
+        feedbackStarsHtml(r.rating) + '</span></div><p class="fr-text">' +
+        escapeHtml(cleanFeedbackText(r.text)) + '</p><div class="fr-meta">' +
+        escapeHtml([r.heroName || '', r.score ? Number(r.score).toLocaleString() + ' pts' : '', dateStr]
+          .filter(Boolean).join(' · ')) + '</div></div>';
+    }).join('');
+}
+async function fetchFeedback() {
+  const local = localFeedback();
+  renderFeedbackList(local);
+  if (!globalBoardConfigured()) return local;
+  try {
+    const res = await fetchWithTimeout(GlobalBoard.base() + ':runQuery?key=' +
+      encodeURIComponent(FIREBASE_CONFIG.apiKey), {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ structuredQuery: { from: [{ collectionId: 'feedback' }],
+        orderBy: [{ field: { fieldPath: 'date' }, direction: 'DESCENDING' }], limit: 50 } }),
+    });
+    if (!res || !res.ok) throw new Error('HTTP ' + (res ? res.status : '?'));
+    const rows = [];
+    for (const item of await res.json()) {
+      const f = item && item.document && item.document.fields;
+      if (!f) continue;
+      const str = k => (f[k] && f[k].stringValue) || '';
+      const num = k => f[k] ? Number(f[k].integerValue ?? f[k].doubleValue ?? 0) : 0;
+      rows.push({ name: str('name'), playerId: str('playerId'), rating: num('rating'),
+        text: str('text'), heroName: str('heroName'), score: num('score'), date: str('date') });
+    }
+    // Merge: server rows win, unsynced local review stays visible on top.
+    const serverIds = new Set(rows.map(r => r.playerId));
+    const merged = [...local.filter(r => r.pending && !serverIds.has(r.playerId)), ...rows]
+      .sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+    saveLocalFeedback(merged);
+    renderFeedbackList(merged);
+    return merged;
+  } catch (e) { return local; }
+}
+async function submitFeedback(silent) {
+  const textEl = $('feedback-text'), status = $('feedback-status'), btn = $('btn-feedback-submit');
+  const text = cleanFeedbackText(textEl ? textEl.value : '');
+  if (!text) { if (status) status.textContent = 'Write a few words first.'; return; }
+  const idn = identity();
+  const entry = { name: displayName(idn.name).slice(0, 16), playerId: idn.key,
+    rating: feedbackRating, text,
+    heroName: run ? heroOf(run.character).name : heroOf(meta.character).name,
+    score: run ? computeScore() : (meta.bestScore || 0),
+    date: new Date().toISOString(), pending: true };
+  const list = [entry, ...localFeedback().filter(r => r.playerId !== idn.key)];
+  saveLocalFeedback(list); renderFeedbackList(list);
+  if (btn) btn.disabled = true;
+  if (status) status.textContent = 'Posting…';
+  let synced = false;
+  try {
+    const fields = {
+      name: { stringValue: entry.name }, playerId: { stringValue: entry.playerId },
+      rating: { integerValue: String(entry.rating) }, text: { stringValue: entry.text },
+      heroName: { stringValue: entry.heroName },
+      score: { integerValue: String(Math.max(0, Math.floor(entry.score || 0))) },
+      date: { stringValue: entry.date },
+    };
+    const mask = Object.keys(fields).map(k => 'updateMask.fieldPaths=' + encodeURIComponent(k)).join('&');
+    const res = await fetchWithTimeout(GlobalBoard.base() + '/feedback/' +
+      encodeURIComponent(idn.key) + '?key=' + encodeURIComponent(FIREBASE_CONFIG.apiKey) + '&' + mask, {
+      method: 'PATCH', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ fields }),
+    });
+    synced = !!(res && res.ok);
+  } catch (e) {}
+  if (synced) {
+    entry.pending = false;
+    saveLocalFeedback([entry, ...localFeedback().filter(r => r.playerId !== idn.key)]);
+    if (status) status.textContent = 'Thanks! Your review is live.';
+    fetchFeedback();
+  } else if (status) status.textContent = 'Saved on this device — it will sync when reviews are online.';
+  if (btn) btn.disabled = false;
+  if (!silent) toast('THANKS FOR THE FEEDBACK', '#ffd166');
+}
+function openFeedback(from) {
+  feedbackReturnTo = from || 'menu';
+  renderFeedbackStars();
+  const status = $('feedback-status'); if (status) status.textContent = '';
+  const mine = localFeedback().find(r => r.playerId === identity().key);
+  const textEl = $('feedback-text');
+  if (mine && textEl && !textEl.value) { textEl.value = mine.text || ''; feedbackRating = mine.rating || 5; renderFeedbackStars(); }
+  showOnly('feedback');
+  fetchFeedback();
+  // Retry an unsynced review silently.
+  if (mine && mine.pending && mine.text) {
+    const keep = textEl ? textEl.value : '';
+    if (textEl) textEl.value = mine.text;
+    feedbackRating = mine.rating || 5; renderFeedbackStars();
+    submitFeedback(true).then(() => { if (textEl && keep && keep !== mine.text) textEl.value = keep; });
+  }
+}
+async function shareGame() {
+  const url = location.origin + location.pathname;
+  const score = run ? computeScore() : 0;
+  const text = 'BONK THE VOID — every hit launches monsters across the void.' +
+    (score ? ' I scored ' + score.toLocaleString() + '. Beat my run!' : ' Survive, evolve, and climb the global leaderboard!');
+  try {
+    if (navigator.share) { await navigator.share({ title: 'BONK THE VOID', text, url }); return; }
+    throw new Error('no native share');
+  } catch (e) {
+    if (e && e.name === 'AbortError') return; // player closed the share sheet
+    try { await navigator.clipboard.writeText(text + ' ' + url); toast('SHARE LINK COPIED', '#2dd4bf'); }
+    catch (e2) { prompt('Copy and share BONK THE VOID:', text + ' ' + url); }
+  }
+}
+
 // ---------------- Viral hooks: share card + challenge link ----------------
 function challengeLink() {
   const seed = run && run.seed !== undefined ? run.seed : Math.floor(Math.random() * 4294967295);
@@ -7986,6 +8140,16 @@ on('btn-resume', resumeGame);
 on('btn-restart-pause', () => { const d = run && run.daily; finalizeRun(); startRun(d); });
 on('btn-quit-pause', quitToMenu);
 on('btn-share-card', downloadScoreCard);
+on('btn-share-game', shareGame);
+on('btn-feedback-home', () => openFeedback('menu'));
+on('btn-feedback-end', () => { flushPendingSubmit(); openFeedback('end'); });
+on('btn-feedback-submit', submitFeedback);
+on('btn-feedback-back', () => {
+  if (feedbackReturnTo === 'end' && state === 'end') showOnly('end');
+  else { refreshMenuMeta(); showOnly('menu'); }
+});
+document.querySelectorAll('.feedback-star').forEach(b =>
+  b.addEventListener('click', () => { AudioSys.init(); feedbackRating = Number(b.dataset.rating) || 5; renderFeedbackStars(); }));
 on('btn-reroll', rerollCards);
 on('btn-banish', () => { if (!run) return; draftToolsInit(); if (run.banishes > 0) { banishMode = !banishMode; updateDraftTools(); } });
 on('btn-challenge', copyChallenge);

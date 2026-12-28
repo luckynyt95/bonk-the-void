@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#0d0a1a">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg">
-<link rel="stylesheet" href="style.css?v=1.1-hell">
+<link rel="stylesheet" href="style.css?v=1.1-feedback">
 <!-- No portal SDK loads on the open web. Portal packages carry a
      bonk-portal meta marker plus only their own SDK; game.js also loads
      the matching SDK dynamically on portal hostnames. Signed-in players
@@ -93,6 +93,7 @@
           <span>&#128266;</span>
           <input id="volume" type="range" min="0" max="100" value="85" aria-label="Volume">
         </div>
+        <button id="btn-feedback-home" class="big-btn feedback-home-btn">★ FEEDBACK &amp; REVIEWS</button>
         <p class="controls-line"><a href="privacy.html" target="_blank" rel="noopener" style="color:#7ef0d4">PRIVACY</a> &nbsp;•&nbsp; WASD MOVE &nbsp;•&nbsp; SPACE DASH &nbsp;•&nbsp; E HERO POWER &nbsp;•&nbsp; P PAUSE &nbsp;•&nbsp; M MUTE</p>
       </div>
     </div>
@@ -180,12 +181,37 @@
         <div class="menu-buttons">
           <button id="btn-revive" class="big-btn revive hidden" aria-label="Watch ad to revive at 50 percent HP" data-px-icon="head:ad" data-px-color="#ffd166">WATCH AD — REVIVE AT 50% HP</button>
           <button id="btn-again" class="big-btn primary">▶ PLAY AGAIN</button>
+          <button id="btn-share-game" class="big-btn share-game-btn">★ SHARE THE GAME ★</button>
+          <button id="btn-feedback-end" class="big-btn feedback-end-btn">★ FEEDBACK &amp; REVIEWS</button>
           <button id="btn-share-card" class="big-btn" data-px-icon="head:scorecard" data-px-color="#7ef0d4">DOWNLOAD SCORE CARD</button>
           <button id="btn-challenge" class="big-btn" data-px-icon="head:challenge" data-px-color="#ff6b81">CHALLENGE A FRIEND (same seed)</button>
           <button id="btn-end-leaderboard" class="big-btn" data-px-icon="head:trophy" data-px-color="#ffd166">LEADERBOARD</button>
           <button id="btn-end-shop" class="big-btn">UPGRADE SHOP</button>
           <button id="btn-end-menu" class="big-btn ghost">MENU</button>
         </div>
+      </div>
+    </div>
+
+    <!-- Feedback & reviews -->
+    <div id="feedback" class="overlay hidden">
+      <div class="panel feedback-panel">
+        <h2>FEEDBACK &amp; REVIEWS</h2>
+        <p class="feedback-note">Tell us what you loved, what broke, and what should come next. Reviews are public under your player ID.</p>
+        <div id="feedback-stars" role="radiogroup" aria-label="Your rating">
+          <button type="button" class="feedback-star" data-rating="1" aria-label="1 star">★</button>
+          <button type="button" class="feedback-star" data-rating="2" aria-label="2 stars">★</button>
+          <button type="button" class="feedback-star" data-rating="3" aria-label="3 stars">★</button>
+          <button type="button" class="feedback-star" data-rating="4" aria-label="4 stars">★</button>
+          <button type="button" class="feedback-star" data-rating="5" aria-label="5 stars">★</button>
+        </div>
+        <textarea id="feedback-text" maxlength="280" rows="3" placeholder="Your feedback or review… (max 280 characters)" aria-label="Your feedback or review"></textarea>
+        <div class="feedback-actions">
+          <button id="btn-feedback-submit" class="big-btn primary">POST REVIEW</button>
+          <button id="btn-feedback-back" class="big-btn ghost">BACK</button>
+        </div>
+        <p id="feedback-status" aria-live="polite"></p>
+        <h3 class="feedback-list-head">PLAYER REVIEWS</h3>
+        <div id="feedback-list"><p class="feedback-empty">Loading reviews…</p></div>
       </div>
     </div>
 
@@ -229,6 +255,6 @@
     </div>
   </div>
 </div>
-<script src="game.js?v=1.1-hell"></script>
+<script src="game.js?v=1.1-feedback"></script>
 </body>
 </html>

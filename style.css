@@ -1185,3 +1185,35 @@ h3{font-weight:800!important;letter-spacing:1.2px}
   #menu-lb h3{font-size:12px;letter-spacing:1px}
   .logo-img{width:min(260px,36cqw)}
 }
+
+/* Feedback, reviews & share (Version 1.1) */
+.feedback-home-btn{width:100%;margin-top:7px;padding:8px 10px;font-size:13px;border-color:#ffd166;color:#ffd166;background:linear-gradient(90deg,#2a1f5c,#4a1530,#2a1f5c)}
+.feedback-home-btn:hover{background:linear-gradient(90deg,#3a2a78,#6d1d42,#3a2a78)}
+.share-game-btn{border-color:#ffd166!important;color:#14101f!important;background:linear-gradient(90deg,#ffd166,#7ef0d4,#ffd166);background-size:200% 100%;font-size:17px!important;box-shadow:0 0 18px rgba(255,209,102,.55),4px 4px 0 #000;animation:shareGlow 1.6s ease-in-out infinite}
+.share-game-btn:hover{background-position:100% 0}
+@keyframes shareGlow{0%,100%{box-shadow:0 0 10px rgba(255,209,102,.4),4px 4px 0 #000}50%{box-shadow:0 0 24px rgba(126,240,212,.8),4px 4px 0 #000}}
+.feedback-end-btn{border-color:#ffd166;color:#ffd166}
+.feedback-panel{max-width:680px;width:min(94vw,680px);text-align:center}
+.feedback-note{color:#b9b3d9;font-size:13px;margin:0 0 8px}
+#feedback-stars{display:flex;justify-content:center;gap:6px;margin:6px 0 10px}
+.feedback-star{background:none;border:none;cursor:pointer;font-size:38px;line-height:1;color:#45455c;padding:2px 4px;text-shadow:2px 2px 0 #000;transition:transform .12s,color .12s}
+.feedback-star:hover{transform:scale(1.18)}
+.feedback-star.on{color:#ffd166}
+#feedback-text{width:100%;box-sizing:border-box;background:#0d0a1a;color:#f3efff;border:3px solid #6d28d9;padding:10px;font:inherit;font-size:15px;resize:vertical;min-height:74px}
+#feedback-text:focus{outline:2px solid #7ef0d4}
+.feedback-actions{display:flex;gap:8px;justify-content:center;margin-top:10px;flex-wrap:wrap}
+.feedback-actions .big-btn{width:auto;flex:1 1 180px}
+#feedback-status{min-height:20px;color:#7ef0d4;font-weight:bold;font-size:13px;margin:8px 0 0}
+.feedback-list-head{color:#ffd166;letter-spacing:2px;margin:12px 0 8px}
+#feedback-list{max-height:32dvh;overflow-y:auto;text-align:left;display:flex;flex-direction:column;gap:8px;padding-right:2px}
+.feedback-review{background:#17122b;border:2px solid #3b2d6b;border-left:5px solid #ffd166;padding:9px 11px}
+.feedback-review .fr-head{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.feedback-review .fr-name{font-weight:900;color:#7ef0d4}
+.feedback-review .fr-stars{color:#ffd166;letter-spacing:2px}
+.feedback-review .fr-text{color:#f3efff;margin:5px 0 0;overflow-wrap:anywhere;white-space:pre-wrap}
+.feedback-review .fr-meta{color:#8b85b3;font-size:11.5px;margin-top:5px}
+.feedback-empty{color:#8b85b3;text-align:center}
+@media(max-width:700px){.feedback-star{font-size:34px}#feedback-list{max-height:28dvh}.share-game-btn{font-size:15px!important}}
+.feedback-home-btn{position:sticky;bottom:0;z-index:6;flex:none}
+#feedback-list .feedback-empty:first-child{color:#ffd166;font-weight:bold}
+@media(max-height:500px){.feedback-panel{padding:10px 14px}#feedback-text{min-height:48px}.feedback-star{font-size:28px}#feedback-list{max-height:24dvh}}
