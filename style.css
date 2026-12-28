@@ -1158,3 +1158,30 @@ h3{font-weight:800!important;letter-spacing:1.2px}
   #btn-ability.cooling{background:#17122b;color:#8b85b3;border-color:#45455c}
   #btn-ability:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #000}
 }
+
+/* Phone landscape menu: same side-by-side layout as desktop, scaled down —
+   leaderboard left, menu right, PLAY visible without scrolling. */
+@media (orientation:landscape) and (max-height:520px){
+  .menu-overlay{flex-direction:row;align-items:stretch;overflow:hidden}
+  #menu-lb{order:0;width:min(250px,30cqw);min-width:0;max-height:100%;flex:none}
+  .menu-panel{order:1;overflow-y:auto;min-height:0}
+  .logo-img{width:min(320px,42cqw)}
+  #hud-center{line-height:1.25}
+  #timer{line-height:1.05}
+}
+@media (pointer:coarse){ #hint{display:none!important} }
+@media (orientation:landscape) and (max-height:520px){
+  .play-row{flex-wrap:nowrap}
+  .play-row .big-btn{min-width:0;flex:1 1 0}
+  .play-row #btn-play{flex:1.2 1 0}
+  .play-row .daily-btn{font-size:11px!important}
+  .play-row .daily-btn small{font-size:9px!important}
+}
+@media (orientation:landscape) and (max-height:520px){
+  .menu-panel{flex:1 1 0;min-width:0;width:auto}
+}
+#timer{margin-bottom:5px}
+@media (orientation:landscape) and (max-height:520px){
+  #menu-lb h3{font-size:12px;letter-spacing:1px}
+  .logo-img{width:min(260px,36cqw)}
+}
