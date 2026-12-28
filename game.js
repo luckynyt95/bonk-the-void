@@ -7531,11 +7531,20 @@ function finishRunInner() {
   };
   requestAnimationFrame(tickCount);
   { const ei = $('end-identity'); if (ei) ei.textContent = 'Leaderboard: ' + identity().name; }
-  const isBest = run.score >= (meta.bestScore || 0) && run.t > 20;
+  const isBest = !run.daily && run.score >= (meta.bestScore || 0) && run.t > 20;
   const tile=(label,value)=>'<div class="end-tile"><b>'+value+'</b><span>'+label+'</span></div>';
+  const quip = run.bossesBonked >= 3 ? 'Bosses are filing a complaint against you.'
+    : run.kills >= 5000 ? 'The void needs a bigger waiting room.'
+    : run.kills >= 1000 ? 'That was not a run. That was pest control.'
+    : run.t >= 300 ? 'Five minutes in the void and still talking big.'
+    : run.kills >= 300 ? 'Respectable bonking. The monsters noticed.'
+    : run.t < 60 ? 'Speedrun to the lobby. Impressive, honestly.'
+    : 'The void wins this round. Rematch?';
   $('end-stats').innerHTML =
     tile('TIME',fmtTime(run.t))+tile('KILLS',run.kills.toLocaleString())+tile('LEVEL',player.level)+tile('BOSSES',run.bossesBonked)+
-    '<div class="end-coins">'+HUD_COIN_ICON+' +'+(run.coins+(run.bonusCoins||0)).toLocaleString()+' coins &nbsp;·&nbsp; Best '+(meta.bestScore||0).toLocaleString()+(isBest?' ★ NEW':'')+'</div>';
+    '<div class="end-coins">'+HUD_COIN_ICON+' +'+(run.coins+(run.bonusCoins||0)).toLocaleString()+' coins'+
+    (run.daily ? '' : ' &nbsp;·&nbsp; Best '+(meta.bestScore||0).toLocaleString()+(isBest?' ★ NEW':''))+'</div>'+
+    '<div class="end-quip">'+quip+'</div>';
   refreshReviveButton();
   CG.maybeMidgame(run.milestonePending ? 'level-milestone' : 'death');
   run.milestonePending = false;
