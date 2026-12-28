@@ -1911,12 +1911,19 @@ function fitStage() {
     st.style.setProperty('--stage-scale', s);
     st.style.setProperty('--inv-scale', s > 0 ? 1 / s : 1);
   }
+  const sc = document.getElementById('stage-scaler');
+  if (sc) { sc.style.width = (1280 * s) + 'px'; sc.style.height = (720 * s) + 'px'; }
 }
 fitStage();
 window.addEventListener('resize', fitStage);
 window.addEventListener('orientationchange', () => setTimeout(fitStage, 60));
 if (window.visualViewport) window.visualViewport.addEventListener('resize', fitStage);
 document.addEventListener('fullscreenchange', () => setTimeout(fitStage, 60));
+/* No zoom anywhere: pinch, double-tap and gesture zoom are dead.
+   Multi-touch itself still works (joystick + E button together). */
+document.addEventListener('gesturestart', e => e.preventDefault(), { passive: false });
+document.addEventListener('dblclick', e => e.preventDefault(), { passive: false });
+document.addEventListener('touchmove', e => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
 /* Phone browser: first tap goes true fullscreen (hides browser bars,
    fills notch area) and locks landscape. Skipped inside the Android
    app, which is already fullscreen native. */

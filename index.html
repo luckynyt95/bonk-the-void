@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>BONK THE VOID — Version 1.1</title>
 <meta name="description" content="BONK THE VOID Version 1.1 — arena roguelike. Survive, evolve your weapons, defeat bosses, climb the global leaderboard.">
 <meta name="theme-color" content="#0d0a1a">
@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg">
-<link rel="stylesheet" href="style.css?v=1.1-earlyboss">
+<link rel="stylesheet" href="style.css?v=1.1-appfix">
 <!-- No portal SDK loads on the open web. Portal packages carry a
      bonk-portal meta marker plus only their own SDK; game.js also loads
      the matching SDK dynamically on portal hostnames. Signed-in players
@@ -20,7 +20,7 @@
 <body>
 <div id="wrap">
   <div id="rotate-hint">ROTATE PHONE FOR FULL SIZE</div>
-  <div id="stage">
+  <div id="stage-scaler"><div id="stage">
     <canvas id="game" width="960" height="540" aria-label="BONK THE VOID game canvas"></canvas>
 
     <!-- HUD -->
@@ -265,7 +265,7 @@
       </div>
     </div>
   </div>
-</div>
-<script src="game.js?v=1.1-earlyboss"></script>
+</div></div>
+<script src="game.js?v=1.1-appfix"></script>
 </body>
 </html>
