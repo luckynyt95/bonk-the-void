@@ -878,6 +878,9 @@ const AudioSys = {
       this.musicGain.connect(this.master); this.sfxGain.connect(this.master);
       this.master.connect(this.ctx.destination);
       this.applyVolume();
+      if (this.ctx.state === 'suspended') this.ctx.resume();
+      // iOS/Safari unlock: play a silent buffer inside the user gesture
+      try { const b=this.ctx.createBuffer(1,1,this.ctx.sampleRate),src=this.ctx.createBufferSource(); src.buffer=b; src.connect(this.ctx.destination); src.start(0); } catch(e) {}
     } catch (e) { this.ctx = null; }
   },
   applyVolume() { if (this.master) this.master.gain.value = (this.muted || this.portalMuted || this.adMuted) ? 0 : this.volume * 0.85; },
@@ -1909,7 +1912,8 @@ const endTouch = e => {
 };
 canvas.addEventListener('touchend', endTouch, { passive: false });
 canvas.addEventListener('touchcancel', endTouch, { passive: false });
-['pointerdown','keydown','touchstart'].forEach(ev=>document.addEventListener(ev,()=>AudioSys.init(),{passive:true}));
+['pointerdown','mousedown','click','keydown','touchstart','touchend'].forEach(ev=>document.addEventListener(ev,()=>{AudioSys.init(); if(AudioSys.ctx&&AudioSys.ctx.state==='suspended')AudioSys.ctx.resume();},{passive:true,capture:true}));
+document.addEventListener('click',e=>{ if(e.target.closest('button,a')){AudioSys.init(); AudioSys.tone(660,0.08,'square',0.035,990);} },{capture:true});
 document.addEventListener('visibilitychange', () => { clearInput(); if (document.hidden && state === 'playing') pauseGame(); });
 
 // ---------------- Game state ----------------
@@ -8222,7 +8226,7 @@ function frame(ts) {
     frameAcc = 0;
     try { sanitizeCombat(); } catch (e) {}
   }
-  try { AudioSys.updateMusic(dt, state === 'playing' ? 'playing' : state === 'menu' ? 'menu' : null); }
+  try { AudioSys.updateMusic(dt, state === 'playing' || state === 'levelup' ? 'playing' : 'menu'); }
   catch (err) { recordGameError('audio', err); }
   try { render(); renderErrStreak = 0; }
   catch (err) {
