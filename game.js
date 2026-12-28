@@ -2386,6 +2386,9 @@ function director(dt) {
     const lap = Math.floor((run.bossCount - 1) / BOSSES.length);
     // Sector 11+: HELL bosses — much stronger, faster, nastier attacks.
     const hell = run.tier >= 11 ? 1 + (run.tier - 10) * 0.45 : 1;
+    // Boss HP + damage grow 1.4x every sector from Sector 4 on
+    // (Sectors 1-3 unchanged): S4 x1.4, S5 x1.96, S6 x2.74, ...
+    const bossScale = run.tier <= 3 ? 1 : Math.pow(1.4, run.tier - 3);
     // Lap variants: repeats are never plain repeats again.
     const VARIANTS = [
       { id:'corrupted', label:'CORRUPTED', color:'#a3e635', hp:1.35, dmg:1.25, speed:1.12, note:'its bullets hunt you' },
@@ -2422,17 +2425,17 @@ function director(dt) {
       // Flattened + hard-capped HP growth (was compounding boss# x lap x
       // level x DPS x time x tier, so HP ballooned every boss). Now each
       // factor is small and capped; total growth stays readable.
-      hpMul: def.hpMul * 3.2 * hell * (variant ? variant.hp : 1) // v25 boss HP; sector 11+ hell scaling
+      hpMul: def.hpMul * 3.2 * hell * bossScale * (variant ? variant.hp : 1) // v25 boss HP; sector 11+ hell scaling; 1.4x/sector from S4
         * (1 + Math.min(1.4, (run.bossCount - 1) * 0.09))          // +6%/boss, cap +65%
         * (1 + Math.min(0.30, lap * 0.15))                          // lap bonus, cap +30%
         * (1 + Math.min(0.6, player.level * 0.006))                // hero level, cap +20%
         * Math.min(2.6, 1 + Math.max(0, stats.dmg * stats.fireRate * stats.projectiles * (stats.might||1) - 80) / 1600) * (1 + Math.min(1.2, run.t / 1800)), // build DPS + time, late bosses scale
-      dmgMul: def.dmgMul * 2 * 1.08 * (1 + (run.bossCount - 1) * 0.18) * (1 + lap * 0.25) * (1 + player.level * 0.007) * (hell > 1 ? 1 + (run.tier - 10) * 0.22 : 1) * (variant ? variant.dmg : 1),
-      dmgCap: Math.min(hell > 1 ? 460 : 280, 116 + (run.bossCount - 1) * 18 + (hell > 1 ? (run.tier - 10) * 26 : 0)), // contact ceiling; hell raises it
+      dmgMul: def.dmgMul * 2 * 1.08 * bossScale * (1 + (run.bossCount - 1) * 0.18) * (1 + lap * 0.25) * (1 + player.level * 0.007) * (hell > 1 ? 1 + (run.tier - 10) * 0.22 : 1) * (variant ? variant.dmg : 1),
+      dmgCap: Math.round(Math.min(hell > 1 ? 460 : 280, 116 + (run.bossCount - 1) * 18 + (hell > 1 ? (run.tier - 10) * 26 : 0)) * Math.min(bossScale, 3)), // contact ceiling; hell + sector scale raise it (fair-hit caps still apply)
     });
     subtoast(def.title + ' — ' + ({beam:'dodge the sweeping beam',charger:'bait the royal charge',spiral:'thread the spiral',slam:'leave every red circle',mirror:'destroy the mirrors',summoner:'close the portals by killing adds',gravity:'fight the pull, avoid thorn lines',eclipse:'stay in the light',blink:'it teleports — watch the afterimage',zigzag:'it never moves straight',orbit:'it strafes in circles',phase:'it phases through your fire',frost:'thread the frost fans',voidmaw:'escape the pull, leave the slam',stormking:'keep moving through lightning rain',chrono:'dodge the time-cross beams'}[def.kind] || 'survive'));
     run.boss.bossNum = run.bossCount; run.bossPhase = 1; run.bossDamageTaken = 0; bossSay('spawn');
-    run.boss.hell = hell; run.boss.variant = variant ? variant.id : null; run.boss.lap = lap;
+    run.boss.hell = hell; run.boss.variant = variant ? variant.id : null; run.boss.lap = lap; run.boss.sectorScale = bossScale;
     if (variant && variant.id === 'armored') { run.boss.shield = run.boss.maxHp * 0.35; run.boss.maxShield = run.boss.shield; }
     if (variant && variant.id === 'twin') {
       const tw = spawnEnemy('elite', clamp(bossPos.x - Math.cos(ba) * 320, 60, WORLD_W - 60),
@@ -2853,6 +2856,7 @@ function fireEnemyAbility(e) {
       const a = Math.atan2(player.y - e.y, player.x - e.x);
       telegraphs.push({ kind:'chargepath', x:e.x, y:e.y, angle:a, len:620, w:e.r * 1.6, t:0.45, max:0.45, color:e.color });
       e.chargeT = 0.45; e.chargeX = Math.cos(a); e.chargeY = Math.sin(a);
+      e.feintChain = 1; // annoying: one more blink-feint charge right after
       break; }
     case 'tank': // BOULDER THROW: one big slow rock at the hero
       throwProjectile(e, 255, e.dmg * 0.95, '#f4842c', 17, 0, 'shoe'); // tank hurls a shoe
@@ -2932,6 +2936,7 @@ function fireEnemyAbility(e) {
       const a = Math.atan2(player.y + player.vy * lead - e.y, player.x + player.vx * lead - e.x);
       telegraphs.push({ kind:'chargepath', x:e.x, y:e.y, angle:a, len:700, w:40, t:0.36, max:0.36, color:e.color });
       e.chargeT = 0.36; e.chargeX = Math.cos(a); e.chargeY = Math.sin(a);
+      e.feintChain = 1; // annoying: second needle dive from a new angle
       break; }
     case 'weaver': // SHOE WEAVE: strafing shoe throws, leads the hero
       for (const off of [-0.24, 0, 0.24]) throwProjectile(e, 430, 18 * (1 + run.t / 420), '#38bdf8', 12, off, 'shoe');
@@ -4337,15 +4342,22 @@ function update(dt) {
         if (e.burrowCd<=0 || d<90) { e.under=false; e.burrowCd=rr(2.6,3.8);
           for (const off of [-0.25,0,0.25]) throwProjectile(e, 330, 20*(1+run.t/430), '#ef4444', 13, off, 'shoe');
           addParticles(e.x,e.y,'#f59e0b',40,380,0.6,4.5); shake=Math.max(shake,6); } } }
-    if (e.type === 'healer') { // stays mid-range, heals wounded allies, flees hero
-      if (d < 420) { wantX = -wantX; wantY = -wantY; }
-      else if (d > 700) { /* approach horde */ }
-      else { const px = -wantY, py = wantX; wantX = px * 0.6; wantY = py * 0.6; }
+    if (e.type === 'healer') { // annoying: hides behind the horde, flees hero, keeps allies alive
+      if (d < 520) { const px = -wantY, py = wantX, side = e.flankSide || 1;
+        wantX = -wantX * 1.35 + px * side * 0.55; wantY = -wantY * 1.35 + py * side * 0.55; } // flee fast + strafe
+      else if (d > 760) { /* approach horde */ }
+      else { // tuck behind the nearest ally cluster, away from the hero
+        let ax = 0, ay = 0, an = 0;
+        for (const o of enemies) if (!o.dead && o !== e && o.type !== 'boss' && dist2(o.x, o.y, e.x, e.y) < 620 * 620) { ax += o.x; ay += o.y; an++; if (an >= 8) break; }
+        if (an) { const hx = ax / an - dx / d * 190 - e.x, hy = ay / an - dy / d * 190 - e.y, hl = Math.hypot(hx, hy) || 1;
+          wantX = hx / hl; wantY = hy / hl; }
+        else { const px = -wantY, py = wantX; wantX = px * 0.6; wantY = py * 0.6; }
+      }
       e.healCd = (e.healCd ?? 1.2) - enemyDt;
       if (e.healCd <= 0) { e.healCd = 2.2;
         let healed = 0;
-        for (const o of enemies) if (!o.dead && o !== e && o.hp < o.maxHp && dist2(o.x, o.y, e.x, e.y) < 460 * 460) {
-          o.hp = Math.min(o.maxHp, o.hp + o.maxHp * 0.06 + 18); healed++;
+        for (const o of enemies) if (!o.dead && o !== e && o.hp < o.maxHp && dist2(o.x, o.y, e.x, e.y) < 520 * 520) {
+          o.hp = Math.min(o.maxHp, o.hp + o.maxHp * 0.09 + 24); healed++;
           addParticles(o.x, o.y - 20, '#4ade80', 4, 90, 0.5, 3.5);
           if (healed >= 6) break;
         }
@@ -4358,7 +4370,7 @@ function update(dt) {
       const frac = e.hp / e.maxHp;
       const enraged = frac < 0.35, phase2 = frac < 0.65;
       const kind = e.kind || 'beam';
-      const bdmg = Math.min(e.hell > 1 ? 110 : 64, Math.round(e.dmg * (e.hell > 1 ? 0.52 : 0.42)));
+      const bdmg = Math.min(Math.round((e.hell > 1 ? 110 : 64) * Math.min(e.sectorScale || 1, 3)), Math.round(e.dmg * (e.hell > 1 ? 0.52 : 0.42)));
       const bInt = Math.min(e.hell > 1 ? 1.55 : 1.15, (0.62 + 0.08 * (e.bossNum || 1)) * (e.hell > 1 ? 1.3 : 1) * (e.variant === 'enraged' ? 1.18 : 1)); // hell/enraged: denser, faster patterns
       if (e.shootCd <= 0 && !player.dead) {
         if (kind === 'spiral' || kind === 'eclipse') {
@@ -4481,87 +4493,100 @@ function update(dt) {
         const kind = e.kind || 'beam', roll = rand();
         const lineAtk = (ang, len, w, warn) => { e.chargeT = warn; e.chargeX = Math.cos(ang); e.chargeY = Math.sin(ang);
           telegraphs.push({ kind: 'chargepath', x: e.x, y: e.y, angle: ang, len, w, t: warn, max: warn, color: '#fb7185' }); };
-        const slamAt = (x, y, r, warn) => telegraphs.push({ kind: 'slam', x, y, r: r * (e.hell > 1 ? 1.25 : 1), t: warn * (e.hell > 1 ? 0.82 : 1), max: warn, dmg: Math.min(e.hell > 1 ? 170 : 96, Math.round(e.dmg * (e.hell > 1 ? 0.8 : 0.68))), color: '#e11d48' });
-        if (kind === 'beam') {
-          if (roll < 0.55) { e.laserWarnT = 0.9; e.laserA = Math.atan2(dy, dx); AudioSys.bossWarn(); subtoast('BEAM — move out of the line!'); }
+        const slamAt = (x, y, r, warn) => telegraphs.push({ kind: 'slam', x, y, r: r * (e.hell > 1 ? 1.25 : 1), t: warn * (e.hell > 1 ? 0.82 : 1), max: warn, dmg: Math.min(Math.round((e.hell > 1 ? 170 : 96) * Math.min(e.sectorScale || 1, 3)), Math.round(e.dmg * (e.hell > 1 ? 0.8 : 0.68))), color: '#e11d48' });
+        // Smarter bosses aim where the hero is heading, not where he stands.
+        const leadT = clamp(d / 760, 0.18, 0.5);
+        const px_ = clamp(player.x + player.vx * leadT, 60, WORLD_W - 60);
+        const py_ = clamp(player.y + player.vy * leadT, 60, WORLD_H - 60);
+        const aimA = Math.atan2(py_ - e.y, px_ - e.x);
+        // Distance-smart choice: far hero gets chased down, hugging hero
+        // gets punished — bosses stop wasting attacks at the wrong range.
+        if (d > 740 && roll < 0.45 && kind !== 'spiral' && kind !== 'slam') lineAtk(aimA, 900, e.r * 1.8, 0.55);
+        else if (d < 250 && roll < 0.4 && kind !== 'charger') { slamAt(e.x, e.y, 250, 0.8); slamAt(px_, py_, 170, 0.95); }
+        else if (kind === 'beam') { // Raka: beam + delayed second cross
+          if (roll < 0.55) { e.laserWarnT = 0.9; e.laserA = aimA; AudioSys.bossWarn(); subtoast('BEAM — move out of the line!');
+            for (const off of [Math.PI / 4, -Math.PI / 4]) telegraphs.push({ kind: 'beamzone', x: e.x, y: e.y, angle: aimA + off, len: 820, w: 60, t: 1.35, max: 1.35, dmg: Math.min(92, Math.round(e.dmg * 0.62)), color: '#8b5cf6' }); }
           else if (roll < 0.8) { // cross of damaging rectangles
-            const a0 = Math.atan2(dy, dx);
+            const a0 = aimA;
             for (const off of [0, Math.PI / 2]) telegraphs.push({ kind: 'beamzone', x: e.x, y: e.y, angle: a0 + off, len: 820, w: 74, t: 0.85, max: 0.85, dmg: Math.min(92, Math.round(e.dmg * 0.62)), color: '#e11d48', both: true });
             AudioSys.horn();
-          } else slamAt(player.x, player.y, 175, 0.9);
-        } else if (kind === 'charger') {
-          if (roll < 0.65) lineAtk(Math.atan2(dy, dx), 780, e.r * 1.9, 0.55);
-          else { slamAt(e.x, e.y, 240, 0.8); slamAt(player.x, player.y, 165, 1.0); }
+          } else slamAt(px_, py_, 175, 0.9);
+        } else if (kind === 'charger') { // Saka: fake-out paths flank the real charge
+          if (roll < 0.65) { for (const off of [-0.42, 0.42]) telegraphs.push({ kind: 'chargepath', x: e.x, y: e.y, angle: aimA + off, len: 700, w: e.r * 1.2, t: 0.55, max: 0.55, color: 'rgba(212,175,55,0.45)' });
+            lineAtk(aimA, 780, e.r * 1.9, 0.55); }
+          else { slamAt(e.x, e.y, 240, 0.8); slamAt(px_, py_, 165, 1.0); }
         } else if (kind === 'spiral') {
           if (roll < 0.5) { const n = enraged ? 36 : 26, a0 = rr(0, TAU);
             for (let i = 0; i < n; i++) { const a = a0 + i / n * TAU;
               pushEBullet({ x: e.x, y: e.y, vx: Math.cos(a) * 205, vy: Math.sin(a) * 205, life: 4.4, dmg: Math.min(64, Math.round(e.dmg * 0.42)), spiral: i }); }
-          } else if (roll < 0.8) slamAt(player.x, player.y, 185, 0.9);
-          else lineAtk(Math.atan2(dy, dx), 720, 86, 0.6);
-        } else if (kind === 'slam') {
+          } else if (roll < 0.8) { slamAt(px_, py_, 185, 0.9); // Taka: ring of slams, gaps between
+            for (let i = 0; i < 4; i++) { const a = i / 4 * TAU + 0.4; slamAt(clamp(px_ + Math.cos(a) * 300, 60, WORLD_W - 60), clamp(py_ + Math.sin(a) * 300, 60, WORLD_H - 60), 135, 1.05); } }
+          else lineAtk(aimA, 720, 86, 0.6);
+        } else if (kind === 'slam') { // Zaka: predicted scatter + closing ring with gaps
           const n = enraged ? 5 : 3;
-          for (let i = 0; i < n; i++) slamAt(clamp(player.x + rr(-260, 260), 60, WORLD_W - 60), clamp(player.y + rr(-200, 200), 60, WORLD_H - 60), rr(145, 205), 0.95);
-          if (roll < 0.4) lineAtk(Math.atan2(dy, dx), 760, e.r * 2.1, 0.65);
+          for (let i = 0; i < n; i++) slamAt(clamp(px_ + rr(-260, 260), 60, WORLD_W - 60), clamp(py_ + rr(-200, 200), 60, WORLD_H - 60), rr(145, 205), 0.95);
+          for (let i = 0; i < 6; i++) { if (i % 2) continue; const a = i / 6 * TAU + e.phaseT; slamAt(clamp(px_ + Math.cos(a) * 380, 60, WORLD_W - 60), clamp(py_ + Math.sin(a) * 380, 60, WORLD_H - 60), 150, 1.15); }
+          if (roll < 0.4) lineAtk(aimA, 760, e.r * 2.1, 0.65);
         } else if (kind === 'mirror') {
-          if (roll < 0.45) { e.laserWarnT = 0.9; e.laserA = Math.atan2(dy, dx); AudioSys.bossWarn(); }
+          if (roll < 0.45) { e.laserWarnT = 0.9; e.laserA = aimA; AudioSys.bossWarn(); }
           else if (roll < 0.75) { for (const off of [-0.5, 0, 0.5])
-            telegraphs.push({ kind: 'beamzone', x: e.x, y: e.y, angle: Math.atan2(dy, dx) + off, len: 760, w: 64, t: 0.8, max: 0.8, dmg: Math.min(88, Math.round(e.dmg * 0.60)), color: '#e11d48' }); }
-          else slamAt(player.x, player.y, 180, 0.9);
+            telegraphs.push({ kind: 'beamzone', x: e.x, y: e.y, angle: aimA + off, len: 760, w: 64, t: 0.8, max: 0.8, dmg: Math.min(88, Math.round(e.dmg * 0.60)), color: '#e11d48' }); }
+          else slamAt(px_, py_, 180, 0.9);
         } else if (kind === 'summoner') {
           if (roll < 0.55) telegraphs.push({ kind: 'summon', x: e.x, y: e.y, r: 130, t: 0.8, max: 0.8, boss: true, color: '#8b5cf6' });
-          else if (roll < 0.8) { slamAt(player.x, player.y, 190, 0.9); slamAt(player.x + rr(-300,300), player.y + rr(-220,220), 150, 1.1); }
-          else lineAtk(Math.atan2(dy, dx), 740, 92, 0.6);
+          else if (roll < 0.8) { slamAt(px_, py_, 190, 0.9); slamAt(player.x + rr(-300,300), player.y + rr(-220,220), 150, 1.1); }
+          else lineAtk(aimA, 740, 92, 0.6);
         } else if (kind === 'gravity') {
           if (roll < 0.5) { for (const off of [-0.65, 0, 0.65])
-            telegraphs.push({ kind: 'beamzone', x: e.x, y: e.y, angle: Math.atan2(dy, dx) + off, len: 800, w: 58, t: 0.85, max: 0.85, dmg: Math.min(88, Math.round(e.dmg * 0.60)), color: '#059669' }); }
+            telegraphs.push({ kind: 'beamzone', x: e.x, y: e.y, angle: aimA + off, len: 800, w: 58, t: 0.85, max: 0.85, dmg: Math.min(88, Math.round(e.dmg * 0.60)), color: '#059669' }); }
           else if (roll < 0.8) telegraphs.push({ kind: 'summon', x: e.x, y: e.y, r: 110, t: 0.8, max: 0.8, boss: true, color: '#059669' });
-          else slamAt(player.x, player.y, 200, 0.95);
+          else slamAt(px_, py_, 200, 0.95);
         } else if (kind === 'blink') {
           if (roll < 0.45) { // honest telegraph: shown path is the real charge path
-            const real = Math.atan2(dy, dx);
+            const real = aimA;
             telegraphs.push({ kind: 'chargepath', x: e.x, y: e.y, angle: real, len: 760, w: 70, t: 0.75, max: 0.75, color: '#22d3ee' });
             e.chargeT = 0.75; e.chargeX = Math.cos(real); e.chargeY = Math.sin(real);
-          } else if (roll < 0.75) { slamAt(player.x, player.y, 175, 0.8); slamAt(player.x + rr(-340,340), player.y + rr(-240,240), 145, 1.0); }
-          else { e.laserWarnT = 0.8; e.laserA = Math.atan2(dy, dx); AudioSys.bossWarn(); }
+          } else if (roll < 0.75) { slamAt(px_, py_, 175, 0.8); slamAt(player.x + rr(-340,340), player.y + rr(-240,240), 145, 1.0); }
+          else { e.laserWarnT = 0.8; e.laserA = aimA; AudioSys.bossWarn(); }
         } else if (kind === 'zigzag') {
           if (roll < 0.55) { for (let i = 0; i < 4; i++) slamAt(clamp(player.x + (i - 1.5) * 230, 60, WORLD_W - 60), clamp(player.y + ((i % 2) ? 190 : -190), 60, WORLD_H - 60), 140, 0.75 + i * 0.14); }
-          else if (roll < 0.82) lineAtk(Math.atan2(dy, dx) + rr(-0.5, 0.5), 860, 82, 0.5);
+          else if (roll < 0.82) lineAtk(aimA + rr(-0.5, 0.5), 860, 82, 0.5);
           else telegraphs.push({ kind: 'summon', x: e.x, y: e.y, r: 110, t: 0.8, max: 0.8, boss: true, color: '#84cc16' });
         } else if (kind === 'orbit') {
           if (roll < 0.5) { for (const off of [-0.9, -0.45, 0, 0.45, 0.9])
-            telegraphs.push({ kind: 'beamzone', x: e.x, y: e.y, angle: Math.atan2(dy, dx) + off, len: 900, w: 54, t: 0.85, max: 0.85, dmg: Math.min(88, Math.round(e.dmg * 0.60)), color: '#f472b6' }); }
+            telegraphs.push({ kind: 'beamzone', x: e.x, y: e.y, angle: aimA + off, len: 900, w: 54, t: 0.85, max: 0.85, dmg: Math.min(88, Math.round(e.dmg * 0.60)), color: '#f472b6' }); }
           else if (roll < 0.8) { const n = enraged ? 36 : 26, a0 = rr(0, TAU);
             for (let i = 0; i < n; i++) { const a = a0 + i / n * TAU;
               pushEBullet({ x: e.x, y: e.y, vx: Math.cos(a) * 225, vy: Math.sin(a) * 225, life: 4.2, dmg: Math.min(64, Math.round(e.dmg * 0.42)), spiral: i }); } }
-          else slamAt(player.x, player.y, 205, 0.9);
+          else slamAt(px_, py_, 205, 0.9);
         } else if (kind === 'phase') {
-          if (roll < 0.4) { e.phaseShiftT = 1.4; slamAt(player.x, player.y, 210, 0.9); slamAt(e.x, e.y, 240, 1.05); }
+          if (roll < 0.4) { e.phaseShiftT = 1.4; slamAt(px_, py_, 210, 0.9); slamAt(e.x, e.y, 240, 1.05); }
           else if (roll < 0.72) { for (const off of [0, Math.PI / 2, Math.PI / 4, -Math.PI / 4])
-            telegraphs.push({ kind: 'beamzone', x: e.x, y: e.y, angle: Math.atan2(dy, dx) + off, len: 880, w: 58, t: 0.85, max: 0.85, dmg: Math.min(92, Math.round(e.dmg * 0.62)), color: '#e0e7ff', both: true }); }
-          else lineAtk(Math.atan2(dy, dx), 880, 96, 0.55);
+            telegraphs.push({ kind: 'beamzone', x: e.x, y: e.y, angle: aimA + off, len: 880, w: 58, t: 0.85, max: 0.85, dmg: Math.min(92, Math.round(e.dmg * 0.62)), color: '#e0e7ff', both: true }); }
+          else lineAtk(aimA, 880, 96, 0.55);
         } else if (kind === 'frost') {
           if (roll < 0.45) { for (const off of [-0.6,-0.3,0,0.3,0.6])
-            telegraphs.push({ kind:'beamzone', x:e.x, y:e.y, angle:Math.atan2(dy,dx)+off, len:860, w:56, t:0.85, max:0.85, dmg:Math.min(90,Math.round(e.dmg*0.6)), color:'#a5f3fc' }); }
-          else if (roll < 0.75) { slamAt(player.x,player.y,190,0.9); slamAt(player.x+rr(-320,320),player.y+rr(-240,240),155,1.05); }
-          else lineAtk(Math.atan2(dy,dx), 840, 92, 0.55);
+            telegraphs.push({ kind:'beamzone', x:e.x, y:e.y, angle:aimA+off, len:860, w:56, t:0.85, max:0.85, dmg:Math.min(90,Math.round(e.dmg*0.6)), color:'#a5f3fc' }); }
+          else if (roll < 0.75) { slamAt(px_,py_,190,0.9); slamAt(player.x+rr(-320,320),player.y+rr(-240,240),155,1.05); }
+          else lineAtk(aimA, 840, 92, 0.55);
         } else if (kind === 'voidmaw') {
           if (d < 900) shovePlayer(dx / d * 520, dy / d * 520);
-          if (roll < 0.5) slamAt(player.x,player.y,215,0.95);
+          if (roll < 0.5) slamAt(px_,py_,215,0.95);
           else if (roll < 0.8) telegraphs.push({ kind:'summon', x:e.x, y:e.y, r:125, t:0.8, max:0.8, boss:true, color:'#f43f5e' });
-          else lineAtk(Math.atan2(dy,dx), 800, 120, 0.6);
+          else lineAtk(aimA, 800, 120, 0.6);
         } else if (kind === 'stormking') {
           if (roll < 0.5) { for (let i=0;i<5;i++) slamAt(clamp(player.x+rr(-420,420),60,WORLD_W-60), clamp(player.y+rr(-320,320),60,WORLD_H-60), 135, 0.7+i*0.13); }
-          else if (roll < 0.8) lineAtk(Math.atan2(dy,dx), 900, 84, 0.5);
+          else if (roll < 0.8) lineAtk(aimA, 900, 84, 0.5);
           else { e.laserWarnT = 0.85; e.laserA = Math.atan2(dy,dx); AudioSys.bossWarn(); }
         } else if (kind === 'chrono') {
           if (roll < 0.4) { e.phaseShiftT = 1.3; for (const off of [0,Math.PI/3,2*Math.PI/3])
-            telegraphs.push({ kind:'beamzone', x:e.x, y:e.y, angle:Math.atan2(dy,dx)+off, len:900, w:54, t:0.85, max:0.85, dmg:Math.min(92,Math.round(e.dmg*0.62)), color:'#c084fc', both:true }); }
-          else if (roll < 0.72) { slamAt(player.x,player.y,200,0.85); slamAt(e.x,e.y,250,1.0); }
-          else lineAtk(Math.atan2(dy,dx), 920, 96, 0.5);
+            telegraphs.push({ kind:'beamzone', x:e.x, y:e.y, angle:aimA+off, len:900, w:54, t:0.85, max:0.85, dmg:Math.min(92,Math.round(e.dmg*0.62)), color:'#c084fc', both:true }); }
+          else if (roll < 0.72) { slamAt(px_,py_,200,0.85); slamAt(e.x,e.y,250,1.0); }
+          else lineAtk(aimA, 920, 96, 0.5);
         } else { // eclipse: everything, enrage worse
-          if (roll < 0.35) { e.laserWarnT = 0.85; e.laserA = Math.atan2(dy, dx); AudioSys.bossWarn(); subtoast('ECLIPSE BEAM — move!'); }
-          else if (roll < 0.6) { slamAt(player.x, player.y, 200, 0.9); slamAt(e.x, e.y, 260, 1.0); }
-          else if (roll < 0.82) lineAtk(Math.atan2(dy, dx), 820, 110, 0.55);
+          if (roll < 0.35) { e.laserWarnT = 0.85; e.laserA = aimA; AudioSys.bossWarn(); subtoast('ECLIPSE BEAM — move!'); }
+          else if (roll < 0.6) { slamAt(px_, py_, 200, 0.9); slamAt(e.x, e.y, 260, 1.0); }
+          else if (roll < 0.82) lineAtk(aimA, 820, 110, 0.55);
           else telegraphs.push({ kind: 'summon', x: e.x, y: e.y, r: 120, t: 0.8, max: 0.8, boss: true, color: '#7c3aed' });
         }
       }
@@ -4648,6 +4673,24 @@ function update(dt) {
       else if (bk === 'charger') { const px2 = -wantY, py2 = wantX, sw = Math.sin(bt * 2.2) * 0.2;
         wantX += px2 * sw; wantY += py2 * sw; }
     }
+    if (e.type === 'boss' && !stunned && e.chargeT <= 0 && e.dashT <= 0 && !player.dead) {
+      // Smarter bosses sidestep incoming hero fire (cooldown-gated, visible).
+      e.bossDodgeCd = Math.max(0, (e.bossDodgeCd || 0) - enemyDt);
+      if (e.bossDodgeCd <= 0 && d < 900) for (const b of bullets) {
+        if (b.life <= 0) continue;
+        const bx = e.x - b.x, by = e.y - b.y, bd2 = bx * bx + by * by;
+        if (bd2 > 300 * 300 || bd2 < 1) continue;
+        const bs = Math.hypot(b.vx, b.vy) || 1;
+        if ((b.vx * bx + b.vy * by) / (bs * Math.sqrt(bd2)) > 0.88) {
+          const ds = (b.vx * by - b.vy * bx) > 0 ? -1 : 1;
+          e.vx += -b.vy / bs * ds * 640; e.vy += b.vx / bs * ds * 640;
+          e.bossDodgeCd = rr(2.2, 3.4);
+          rings.push({ x: e.x, y: e.y, r: 10, maxR: e.r * 2.2, life: 0.4, color: e.color });
+          addParticles(e.x, e.y, e.color, 14, 240, 0.35, 4);
+          break;
+        }
+      }
+    }
     if (e.type === 'boss' && !stunned && e.chargeT <= 0 && !player.dead) {
       // Fight cycle, repeating: STALK at distance -> APPROACH -> ATTACK window
       // (hero dodges + hits back) -> RETREAT -> repeat. Telegraphed charge/slam
@@ -4696,6 +4739,20 @@ function update(dt) {
       const radial = d > 330 ? 0.85 : d < 210 ? -0.55 : 0.08;
       wantX = wantX * radial + px2 * side; wantY = wantY * radial + py2 * side;
       const wl2 = Math.hypot(wantX, wantY) || 1; wantX /= wl2; wantY /= wl2;
+    }
+    // Dasher/stinger feint chain: after the first dive, blink sideways and
+    // dive again from a new angle (telegraphed, so still dodgeable).
+    if (e.feintChain > 0 && e.chargeT <= 0 && e.dashT <= 0 && !stunned && !player.dead && d < 820) {
+      e.feintChain--;
+      addParticles(e.x, e.y, e.color, 22, 280, 0.4, 4);
+      const side = e.id % 2 ? -1 : 1, ux2 = dx / d, uy2 = dy / d;
+      e.x = clamp(e.x - uy2 * side * 240, 40, WORLD_W - 40);
+      e.y = clamp(e.y + ux2 * side * 240, 40, WORLD_H - 40);
+      e.vx = e.vy = 0;
+      const lead = clamp(Math.hypot(player.x - e.x, player.y - e.y) / 900, 0, 0.4);
+      const a = Math.atan2(player.y + player.vy * lead - e.y, player.x + player.vx * lead - e.x);
+      telegraphs.push({ kind: 'chargepath', x: e.x, y: e.y, angle: a, len: 660, w: e.r * 1.6, t: 0.42, max: 0.42, color: e.color });
+      e.chargeT = 0.42; e.chargeX = Math.cos(a); e.chargeY = Math.sin(a);
     }
     const steer = stunned ? 0.25 : 3.4;
     const abF = (e.abWarn > 0 ? 0.30 : e.abBoostT > 0 ? 1.55 : 1) * (run.curseT > 0 && e.type !== 'boss' ? 1.14 : 1); // telegraph crouch, then surge
