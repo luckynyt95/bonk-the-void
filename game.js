@@ -1896,6 +1896,23 @@ function resize() {
   
 }
 window.addEventListener('resize', resize);
+/* Exact scaled stage: fixed 1280x720 everywhere, scaled to fit.
+   Phone shows the identical laptop layout, just smaller. */
+function fitStage() {
+  const vv = window.visualViewport;
+  const w = vv ? vv.width : window.innerWidth;
+  const h = vv ? vv.height : window.innerHeight;
+  const s = Math.min(w / 1280, h / 720);
+  const st = document.getElementById('stage');
+  if (st) {
+    st.style.setProperty('--stage-scale', s);
+    st.style.setProperty('--inv-scale', s > 0 ? 1 / s : 1);
+  }
+}
+fitStage();
+window.addEventListener('resize', fitStage);
+window.addEventListener('orientationchange', () => setTimeout(fitStage, 60));
+if (window.visualViewport) window.visualViewport.addEventListener('resize', fitStage);
 
 const keys = {}; const keyAt = {}; let keySeq = 0;
 let mouse = { x: W / 2, y: H / 2, aimUntil: 0, down: false };
@@ -8448,9 +8465,25 @@ on('btn-ach-back', () => { refreshMenuMeta(); showOnly('menu'); });
 on('btn-overdrive', () => { meta.overdrive=!meta.overdrive; saveMeta(); renderCharacters(); });
 on('btn-how-back', () => { refreshMenuMeta(); showOnly('menu'); });
 on('btn-shop-back', () => { refreshMenuMeta(); showOnly('menu'); });
-on('btn-pause', togglePause);
-on('btn-ability', () => useAbility());
-on('btn-mute', () => AudioSys.setMuted(!AudioSys.muted));
+onTap('btn-pause', togglePause);
+/* E / pause / mute fire on finger-down (pointerdown), not click:
+   with one thumb holding the joystick, a second thumb tap must work
+   instantly — click waits for finger-up and can be swallowed. */
+function onTap(id, fn) {
+  const el = $(id); let last = 0;
+  const fire = e => {
+    const now = performance.now();
+    if (now - last < 350) return; // pointerdown+touchstart+click dedupe
+    last = now;
+    if (e) { e.preventDefault(); e.stopPropagation(); }
+    AudioSys.init(); fn();
+  };
+  el.addEventListener('pointerdown', fire, { passive: false });
+  el.addEventListener('touchstart', fire, { passive: false });
+  el.addEventListener('click', fire);
+}
+onTap('btn-ability', () => useAbility());
+onTap('btn-mute', () => AudioSys.setMuted(!AudioSys.muted));
 on('btn-resume', resumeGame);
 on('btn-restart-pause', () => { const d = run && run.daily; finalizeRun(); startRun(d); });
 on('btn-quit-pause', quitToMenu);
