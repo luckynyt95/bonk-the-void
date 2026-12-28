@@ -758,7 +758,7 @@ const ENDLESS = [
  {id:'area',icon:'up:nova',name:'VOID EXPANSION',desc:'+12% area: orbit, nova, blasts grow',delta:()=>'AREA ×'+stats.area.toFixed(2)+' → ×'+(stats.area*1.12).toFixed(2),apply:st=>{st.area*=1.12;}},
  {id:'spellpow',icon:'spell:missiles',name:'ARCANE OVERDRIVE',desc:'+20% spell damage',delta:()=>'SPELL ×'+stats.spellPow.toFixed(2)+' → ×'+(stats.spellPow*1.20).toFixed(2),apply:st=>{st.spellPow*=1.20;}},
  {id:'cdr',icon:'spell:spiralnova',name:'CHRONO WEAVE',desc:'Spells recharge 8% faster',delta:()=>'COOLDOWN ×'+stats.cdr.toFixed(2)+' → ×'+(stats.cdr*0.92).toFixed(2),apply:st=>{st.cdr*=0.92;}},
- {id:'lifesteal',icon:'up:regen',name:'BLOOD SIPHON',desc:'Heal from damage dealt',delta:()=>'SIPHON '+(stats.lifesteal*100).toFixed(2)+'% → '+((stats.lifesteal+0.0015)*100).toFixed(2)+'%',apply:st=>{st.lifesteal+=0.0015;}},
+ {id:'lifesteal',icon:'up:regen',name:'BLOOD SIPHON',desc:'Heal from damage dealt (max 10%)',delta:()=>'SIPHON '+(Math.min(0.10,stats.lifesteal)*100).toFixed(2)+'% → '+(Math.min(0.10,stats.lifesteal+0.0015)*100).toFixed(2)+'%',apply:st=>{st.lifesteal=Math.min(0.10,st.lifesteal+0.0015);}},
  {id:'execute',icon:'up:pierce',name:'VOID EXECUTION',desc:'Enemies under threshold take 2.2x',delta:()=>'EXECUTE '+(stats.execute*100).toFixed(0)+'% → '+((stats.execute+0.03)*100).toFixed(0)+'% HP',apply:st=>{st.execute=Math.min(0.45,st.execute+0.03);}},
  {id:'bossshred',icon:'up:armor',name:'THRONE SHREDDER',desc:'+15% damage to bosses and elites',delta:()=>'BOSS DMG ×'+stats.bossDmg.toFixed(2)+' → ×'+(stats.bossDmg*1.15).toFixed(2),apply:st=>{st.bossDmg*=1.15;}},
  {id:'resonance',icon:'up:xp',name:'RESONANCE HEART II',desc:'+25% Resonance from kills',delta:()=>'RESONANCE ×'+stats.resonanceMul.toFixed(2)+' → ×'+(stats.resonanceMul*1.25).toFixed(2),apply:st=>{st.resonanceMul*=1.25;}},
@@ -777,7 +777,7 @@ const FUSIONS = [
  {id:'f_mightarea',icon:'up:nova',name:'FUSION: TITAN NOVA',desc:'+10% might, +8% area',delta:()=>'MIGHT ×'+stats.might.toFixed(2)+' · AREA ×'+stats.area.toFixed(2),apply:st=>{st.might*=1.10;st.area*=1.08;}},
  {id:'f_hastecdr',icon:'up:rate',name:'FUSION: TEMPO ENGINE',desc:'+7% fire rate, spells 5% faster',delta:()=>'FIRE UP · CDR ×'+stats.cdr.toFixed(2),apply:st=>{st.fireRate=Math.min(20,st.fireRate*1.07);st.cdr*=0.95;}},
  {id:'f_crit',icon:'up:crit',name:'FUSION: DEATH MARK',desc:'+4% crit chance, crits +0.35x',delta:()=>'CRIT '+Math.round(stats.crit*100)+'% · ×'+stats.critDmg.toFixed(1),apply:st=>{st.crit=Math.min(0.85,st.crit+0.04);st.critDmg+=0.35;}},
- {id:'f_bloodarmor',icon:'up:armor',name:'FUSION: BLOOD PLATE',desc:'+3 armor, +siphon',delta:()=>'ARMOR '+stats.armor+' → '+(stats.armor+3),apply:st=>{st.armor+=3;st.lifesteal+=0.0008;}},
+ {id:'f_bloodarmor',icon:'up:armor',name:'FUSION: BLOOD PLATE',desc:'+3 armor, +siphon',delta:()=>'ARMOR '+stats.armor+' → '+(stats.armor+3),apply:st=>{st.armor+=3;st.lifesteal=Math.min(0.10,st.lifesteal+0.0008);}},
  {id:'f_dashspeed',icon:'up:speed',name:'FUSION: PHANTOM STRIDE',desc:'Dash 8% faster, +6% speed',delta:()=>'SPEED '+Math.round(stats.speed)+' → '+Math.round(Math.min(940,stats.speed*1.06)),apply:st=>{st.dashMul*=0.92;st.speed=Math.min(940,st.speed*1.06);}},
  {id:'f_spellarea',icon:'spell:missiles',name:'FUSION: ARCANE BLOOM',desc:'+12% spell damage, +7% area',delta:()=>'SPELL ×'+stats.spellPow.toFixed(2)+' · AREA ×'+stats.area.toFixed(2),apply:st=>{st.spellPow*=1.12;st.area*=1.07;}},
  {id:'f_throne',icon:'up:pierce',name:'FUSION: KINGSLAYER',desc:'+10% boss damage, execute +2%',delta:()=>'BOSS ×'+stats.bossDmg.toFixed(2)+' · EXEC '+Math.round(stats.execute*100)+'%',apply:st=>{st.bossDmg*=1.10;st.execute=Math.min(0.5,st.execute+0.02);}},
@@ -789,7 +789,7 @@ const FUSIONS = [
 ];
 const SYNERGIES = [
  {id:'critboom',icon:'up:crit',name:'SYNERGY: CRIT DETONATION',need:['critdmg','might'],desc:'Crits explode into nearby enemies',delta:()=>'CRIT BOOM LV '+stats.critBoom+' → '+(stats.critBoom+1),apply:st=>{st.critBoom+=1;}},
- {id:'bloodmoon',icon:'up:regen',name:'SYNERGY: BLOOD MOON',need:['lifesteal','execute'],desc:'Double siphon, execute threshold +5%',delta:()=>'SIPHON ×2 · EXECUTE +5%',apply:st=>{st.lifesteal*=2; st.execute=Math.min(0.5,st.execute+0.05);}},
+ {id:'bloodmoon',icon:'up:regen',name:'SYNERGY: BLOOD MOON',need:['lifesteal','execute'],desc:'Execute threshold +5%',delta:()=>'EXECUTE +5%',apply:st=>{st.execute=Math.min(0.5,st.execute+0.05);}},
  {id:'stormweave',icon:'up:bolt',name:'SYNERGY: STORM WEAVE',need:['cdr','spellpow'],desc:'Spells +15% damage, 6% faster again',delta:()=>'SPELL ×1.15 · CDR ×0.94',apply:st=>{st.spellPow*=1.15; st.cdr*=0.94;}},
  {id:'voidheart',icon:'up:nova',name:'SYNERGY: VOID HEART',need:['area','resonance'],desc:'+10% area, +20% Resonance, +10% might',delta:()=>'AREA/RES/MIGHT UP',apply:st=>{st.area*=1.10; st.resonanceMul*=1.20; st.might*=1.10;}},
 ];
@@ -3424,7 +3424,7 @@ function damageEnemy(e, dmg, kx, ky, opts) {
   if (e.type === 'boss' && !(opts && opts.bypassBossCap)) final = Math.min(final, e.maxHp * 0.016 + 25); // anti-melt: bosses are duels
   if (e.shield > 0) { const absorbed = Math.min(e.shield, final); e.shield -= absorbed; final -= absorbed; if (e.shield<=0) rings.push({x:e.x,y:e.y,r:e.r,maxR:e.r*2.2,life:0.35,color:'#2dd4bf'}); }
   e.hp -= final; e.flash = 0.09;
-  if (stats.lifesteal && player && !player.dead) player.hp = Math.min(stats.maxHp, player.hp + Math.min(2.5, final * stats.lifesteal));
+  if (stats.lifesteal && player && !player.dead) player.hp = Math.min(stats.maxHp, player.hp + Math.min(2.5, final * Math.min(0.10, stats.lifesteal)));
   if (crit && stats.critBoom && !opts.boom) { for (const o of enemies) if (o !== e && !o.dead && dist2(o.x,o.y,e.x,e.y) < 150*150) damageEnemy(o, final * 0.35 * stats.critBoom, 0, 0, {boom:true,noCrit:true}); } if (!opts.dot) e.stunT = Math.max(e.stunT || 0, 0.28);
   // Knockback lives in its own velocity: enemy steering lerps vx/vy back to
   // chase speed every frame and used to erase bullet knockback (~18px, invisible).
