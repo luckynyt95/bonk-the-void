@@ -3,6 +3,14 @@
 **Play online:** https://luckynyt95.github.io/bonk-the-void/
 **Repository:** https://github.com/luckynyt95/bonk-the-void
 
+> **Copyright © 2026 Lucky Verma. All rights reserved.**
+> BONK THE VOID is proprietary software and creative work. No copying,
+> modification, redistribution, re-uploading, hosting, sale, derivative
+> work, asset reuse, portal/store submission, or AI/ML training use is
+> permitted without prior written permission. Playing through the
+> official link and sharing that link are permitted. See
+> [LICENSE](LICENSE) for the full terms.
+
 arena-survivor roguelike for web game portals. Weapons
 auto-fire; you position, collect XP gems, evolve your build, and survive
 escalating sectors of the void.
