@@ -549,6 +549,8 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 #spell-grid .spell-body b,#synergy-grid .spell-body b{font-size:13.5px;letter-spacing:.5px;color:#f3efff}
 #spell-grid .spell-body span,#synergy-grid .spell-body span{font-size:12px;color:#b9b3d9;line-height:1.45}
 #spell-grid .spell-body em,#synergy-grid .spell-body em{font-style:normal;font-size:11px;font-weight:bold;color:var(--sc,#a78bfa)}
+#synergy-grid .syn-locked{opacity:.55;filter:grayscale(.85)}
+#synergy-grid .syn-locked .spell-icon{animation:none}
 
 /* Menu click fix: overlays above HUD/canvas, spells panel on top,
    menu panel scrolls instead of clipping its buttons off-stage. */

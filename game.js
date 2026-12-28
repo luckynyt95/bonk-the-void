@@ -348,7 +348,7 @@ const achDoneCount = () => ACHIEVEMENTS.filter(a => meta.achievements[a.id] && a
 // ---------------- Persistent meta (coins, shop, records) ----------------
 const SAVE_KEY = 'voidborn_meta_v1';
 let meta = { coins: 0, shop: {}, bestTime: 0, bestKills: 0, wins: 0, runs: 0,
-             muted: false, volume: 0.85, playerName: 'YOU', leaderboard: [], character:'vessel', unlocked:{vessel:true}, achievements:{}, achRewarded:{}, bossesTotal:0, evolutionsTotal:0, bestOverdrive:0, overdrive:false, playerId:'', playerCode:'', totalKills:0, bestTier:0, powerUnlocks:{}, costumesOwned:{}, costumeEquipped:{}, bestBossesRun:0, bestLevel:0, noDamageBoss:false, quests:null, lastLogin:'', streakDays:0, streakBonus:0 };
+             muted: false, volume: 0.85, playerName: 'YOU', leaderboard: [], character:'vessel', unlocked:{vessel:true}, achievements:{}, achRewarded:{}, bossesTotal:0, evolutionsTotal:0, bestOverdrive:0, overdrive:false, playerId:'', playerCode:'', totalKills:0, bestTier:0, powerUnlocks:{}, costumesOwned:{}, costumeEquipped:{}, bestBossesRun:0, bestLevel:0, synergyUnlocks:{}, noDamageBoss:false, quests:null, lastLogin:'', streakDays:0, streakBonus:0 };
 function sanitizeMeta() {
   if (!meta || typeof meta !== 'object' || Array.isArray(meta)) meta = {};
   const num = (k, def, min, max) => { meta[k] = safeNum(meta[k], def, min, max); };
@@ -690,6 +690,7 @@ const QUEST_POOL = [
 function questDateKey(d) { d = d || new Date(); return d.toISOString().slice(0, 10); } // UTC day
 function ensureQuests() {
   const today = questDateKey();
+  if (!meta.synergyUnlocks || typeof meta.synergyUnlocks !== 'object' || Array.isArray(meta.synergyUnlocks)) meta.synergyUnlocks = {};
   if (!meta.quests || meta.quests.date !== today) {
     const seed = hashStr('quests-' + today);
     const order = QUEST_POOL.map((q, i) => ({ q, k: hashStr(today + ':' + q.id + ':' + seed) }))
@@ -785,15 +786,27 @@ const FUSIONS = [
 ];
 const SYNERGIES = [
  {id:'critboom',icon:'synergy:critboom',name:'SYNERGY: CRIT DETONATION',need:['critdmg','might'],desc:'Crits explode into nearby enemies',delta:()=>'CRIT BOOM LV '+stats.critBoom+' → '+(stats.critBoom+1),apply:st=>{st.critBoom+=1;}},
- {id:'bloodmoon',icon:'synergy:bloodmoon',name:'SYNERGY: BLOOD MOON',need:['lifesteal','execute'],desc:'Execute threshold +5%',delta:()=>'EXECUTE +5%',apply:st=>{st.execute=Math.min(0.5,st.execute+0.05);}},
+ {id:'bloodmoon',unlock:{label:'Defeat 5 bosses total',goal:5,cur:()=>Math.max(meta.bossesTotal||0,meta.totalBosses||0)},icon:'synergy:bloodmoon',name:'SYNERGY: BLOOD MOON',need:['lifesteal','execute'],desc:'Execute threshold +5%',delta:()=>'EXECUTE +5%',apply:st=>{st.execute=Math.min(0.5,st.execute+0.05);}},
  {id:'stormweave',icon:'synergy:stormweave',name:'SYNERGY: STORM WEAVE',need:['cdr','spellpow'],desc:'Spells +15% damage, 6% faster again',delta:()=>'SPELL ×1.15 · CDR ×0.94',apply:st=>{st.spellPow*=1.15; st.cdr*=0.94;}},
- {id:'voidheart',icon:'synergy:voidheart',name:'SYNERGY: VOID HEART',need:['area','resonance'],desc:'+10% area, +20% Resonance, +10% might',delta:()=>'AREA/RES/MIGHT UP',apply:st=>{st.area*=1.10; st.resonanceMul*=1.20; st.might*=1.10;}},
+ {id:'voidheart',unlock:{label:'Reach Sector 6',goal:6,cur:()=>Math.max(meta.bestTier||0,(typeof run!=='undefined'&&run)?run.tier||0:0)},icon:'synergy:voidheart',name:'SYNERGY: VOID HEART',need:['area','resonance'],desc:'+10% area, +20% Resonance, +10% might',delta:()=>'AREA/RES/MIGHT UP',apply:st=>{st.area*=1.10; st.resonanceMul*=1.20; st.might*=1.10;}},
 ];
+function synergyUnlocked(syn) { return !syn.unlock || syn.unlock.cur() >= syn.unlock.goal; }
+function evaluateSynergyUnlocks(announce) {
+  meta.synergyUnlocks = meta.synergyUnlocks || {};
+  let changed = false;
+  for (const syn of SYNERGIES) {
+    if (syn.unlock && !meta.synergyUnlocks[syn.id] && synergyUnlocked(syn)) {
+      meta.synergyUnlocks[syn.id] = true; changed = true;
+      if (announce) subtoast('SYNERGY UNLOCKED — ' + syn.name.replace('SYNERGY: ', ''));
+    }
+  }
+  if (changed) saveMeta();
+}
 function endlessCards() {
   const taken = run.endlessTaken || (run.endlessTaken = {});
   const cards = ENDLESS.concat(FUSIONS).filter(d => d.id !== 'lifesteal' || stats.lifesteal < LIFESTEAL_LIMIT).map(d => ({ id:'end:'+d.id, endless:d.id, fusion:d.id.startsWith('f_'), iconKey:d.icon, rare:!!d.rare, name:d.name+' '+(taken[d.id] ? 'LV '+(taken[d.id]+1) : ''),
     desc:d.desc+' · rank '+(taken[d.id]||0)+' → '+((taken[d.id]||0)+1), delta:d.delta, apply:d.apply }));
-  for (const syn of SYNERGIES) if (syn.need.every(id => (taken[id]||0) >= 1))
+  for (const syn of SYNERGIES) if (synergyUnlocked(syn) && syn.need.every(id => (taken[id]||0) >= 1))
     cards.push({ id:'syn:'+syn.id, endless:syn.id, synergy:true, iconKey:syn.icon, rare:true, name:syn.name,
       desc:syn.desc+' · synergy rank '+(taken[syn.id]||0)+' → '+((taken[syn.id]||0)+1), delta:syn.delta, apply:syn.apply });
   return cards;
@@ -2283,7 +2296,7 @@ function director(dt) {
   // Tier ups
   const newTier = sectorOf(run.t);
   if (newTier > run.tier) {
-    run.tier = newTier;
+    run.tier = newTier; evaluateSynergyUnlocks(true);
     const def = tierDef(run.t);
     toast('Sector ' + newTier + ' — ' + def.name, def.accent);
     addCoins(75 + newTier * 35, 'sector'); subtoast(def.theme + '  •  +' + (75 + newTier * 35) + ' coins');
@@ -3513,7 +3526,7 @@ function killEnemy(e) {
     }
   }
   if (e.type === 'boss') {
-    run.bossesBonked++; draftToolsInit(); run.rerolls++; run.banishes++; subtoast('+1 REROLL · +1 BANISH'); meta.bossesTotal=(meta.bossesTotal||0)+1; if ((run.bossDamageTaken || 0) <= 0) { meta.noDamageBoss = true; meta.noDamageBossCount=(meta.noDamageBossCount||0)+1; subtoast('FLAWLESS BOSS '+meta.noDamageBossCount+'/25 — LEGENDARY ARMOR'); } evaluateLegendary(); if(!meta.unlocked.aegis){meta.unlocked.aegis=true; subtoast('AEGIS UNLOCKED');} saveMeta();
+    run.bossesBonked++; draftToolsInit(); run.rerolls++; run.banishes++; subtoast('+1 REROLL · +1 BANISH'); meta.bossesTotal=(meta.bossesTotal||0)+1; if ((run.bossDamageTaken || 0) <= 0) { meta.noDamageBoss = true; meta.noDamageBossCount=(meta.noDamageBossCount||0)+1; subtoast('FLAWLESS BOSS '+meta.noDamageBossCount+'/25 — LEGENDARY ARMOR'); } evaluateLegendary(); evaluateSynergyUnlocks(true); if(!meta.unlocked.aegis){meta.unlocked.aegis=true; subtoast('AEGIS UNLOCKED');} saveMeta();
     $('boss-bar').classList.add('hidden');
     $('objective').textContent = run.dailyTrial ? dailyTrialHudText() : 'BONK THE VOID';
     toast(e.name + ' DOWN', '#ff6b81');
@@ -7360,15 +7373,21 @@ function renderSpells() {
 function renderSynergies() {
   const grid = $('synergy-grid'); if (!grid) return;
   const nameOf = id => { const d = ENDLESS.find(e => e.id === id); return d ? d.name : id.toUpperCase(); };
-  const card = (icon, color, title, desc, foot) =>
-    '<div class="spell-card" style="--sc:' + color + '">' +
+  const card = (icon, color, title, desc, foot, locked) =>
+    '<div class="spell-card' + (locked ? ' syn-locked' : '') + '" style="--sc:' + color + '">' +
     '<div class="spell-icon"><img class="px-icon spell-px" alt="" src="' + pixelIconUrl(icon, color) + '"></div>' +
     '<div class="spell-body"><b>' + title + '</b><span>' + desc + '</span>' +
     (foot ? '<em>' + foot + '</em>' : '') + '</div></div>';
   grid.innerHTML =
-    '<h3 class="syn-head">SYNERGIES — take both cards, unlock the pair</h3>' +
-    SYNERGIES.map(syn => card(syn.icon, '#ffd166', syn.name.replace('SYNERGY: ', ''), syn.desc,
-      syn.need.map(nameOf).join('  +  '))).join('') +
+    '<h3 class="syn-head">SYNERGIES — ' + SYNERGIES.filter(synergyUnlocked).length + '/' + SYNERGIES.length + ' unlocked · take both cards, unlock the pair</h3>' +
+    SYNERGIES.map(syn => {
+      const open = synergyUnlocked(syn);
+      return card(syn.icon, open ? '#ffd166' : '#6b7280',
+        (open ? '' : '🔒 ') + syn.name.replace('SYNERGY: ', ''), syn.desc,
+        open ? syn.need.map(nameOf).join('  +  ')
+             : 'LOCKED — ' + syn.unlock.label + '  (' + Math.min(syn.unlock.cur(), syn.unlock.goal) + '/' + syn.unlock.goal + ')',
+        !open);
+    }).join('') +
     '<h3 class="syn-head">ASCENSION — endless upgrade paths, rank up forever</h3>' +
     ENDLESS.map(d => card(d.icon, '#c084fc', d.name, d.desc, '')).join('') +
     '<p class="spells-note">Fusion cards also join the draft in-run — ' +
@@ -7466,7 +7485,7 @@ function finalizeRun() {
   meta.totalBosses = (meta.totalBosses || 0) + run.bossesBonked;
   meta.bestScore = Math.max(meta.bestScore || 0, run.score || computeScore());
   if (run.overdrive) meta.bestOverdrive = Math.max(meta.bestOverdrive || 0, Math.floor(run.t));
-  const coinsBeforeAch = meta.coins; evaluateAchievements(); evaluateLegendary(); run.bonusCoins = meta.coins - coinsBeforeAch; saveMeta();
+  const coinsBeforeAch = meta.coins; evaluateAchievements(); evaluateLegendary(); evaluateSynergyUnlocks(false); run.bonusCoins = meta.coins - coinsBeforeAch; saveMeta();
   // Every finished run submits — but if an ad revive is still possible,
   // submission is deferred until revive succeeds/fails or the player leaves
   // the end screen, so a revived run never leaves a dead score behind.
