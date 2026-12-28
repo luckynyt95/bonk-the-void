@@ -7944,7 +7944,7 @@ function renderFeedbackList(rows) {
         escapeHtml(displayName(r.name || 'Guest')) + '</span><span class="fr-stars">' +
         feedbackStarsHtml(r.rating) + '</span></div><p class="fr-text">' +
         escapeHtml(cleanFeedbackText(r.text)) + '</p><div class="fr-meta">' +
-        escapeHtml([r.heroName || '', r.score ? Number(r.score).toLocaleString() + ' pts' : '', dateStr]
+        escapeHtml([dateStr]
           .filter(Boolean).join(' · ')) + '</div></div>';
     }).join('');
 }
@@ -7967,7 +7967,7 @@ async function fetchFeedback() {
       const str = k => (f[k] && f[k].stringValue) || '';
       const num = k => f[k] ? Number(f[k].integerValue ?? f[k].doubleValue ?? 0) : 0;
       rows.push({ name: str('name'), playerId: str('playerId'), rating: num('rating'),
-        text: str('text'), heroName: str('heroName'), score: num('score'), date: str('date') });
+        text: str('text'), date: str('date') });
     }
     // Merge: server rows win, unsynced local review stays visible on top.
     const serverIds = new Set(rows.map(r => r.playerId));
@@ -7985,8 +7985,6 @@ async function submitFeedback(silent) {
   const idn = identity();
   const entry = { name: displayName(idn.name).slice(0, 16), playerId: idn.key,
     rating: feedbackRating, text,
-    heroName: run ? heroOf(run.character).name : heroOf(meta.character).name,
-    score: run ? computeScore() : (meta.bestScore || 0),
     date: new Date().toISOString(), pending: true };
   const list = [entry, ...localFeedback().filter(r => r.playerId !== idn.key)];
   saveLocalFeedback(list); renderFeedbackList(list);
@@ -7997,8 +7995,6 @@ async function submitFeedback(silent) {
     const fields = {
       name: { stringValue: entry.name }, playerId: { stringValue: entry.playerId },
       rating: { integerValue: String(entry.rating) }, text: { stringValue: entry.text },
-      heroName: { stringValue: entry.heroName },
-      score: { integerValue: String(Math.max(0, Math.floor(entry.score || 0))) },
       date: { stringValue: entry.date },
     };
     const mask = Object.keys(fields).map(k => 'updateMask.fieldPaths=' + encodeURIComponent(k)).join('&');
