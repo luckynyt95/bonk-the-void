@@ -165,7 +165,7 @@ function completeDailyTrial(){
 function failDailyTrial(){completeDailyTrial();}
 function updateDailyTrial(){const tr=run&&run.dailyTrial;if(!tr||tr.done||player.dead)return;if(run.t>=DAILY_SECONDS)completeDailyTrial();}
 const SHRINE_KINDS = [
-  { id:'blood', name:'BLOOD SHRINE', color:'#ff6b81', desc:'+30% damage — lose 25% HP' },
+  { id:'blood', name:'BLOOD SHRINE', color:'#ff6b81', desc:'+20% damage — lose 25% HP' },
   { id:'greed', name:'GREED SHRINE', color:'#ffd166', desc:'Coin gains x2 for 60s (stacks) — an elite hunts you' },
   { id:'haste', name:'HASTE SHRINE', color:'#7dd3fc', desc:'+15% speed & fire — horde faster 40s' },
 ];
@@ -729,21 +729,21 @@ function addCoins(amount, source) {
 // passives/shop/evolutions can cap a stat before any card is taken).
 // A maxed/capped upgrade NEVER appears in level-up cards again.
 const UPGRADES = [
-  { id: 'dmg',    icon: 'up:dmg', name: 'Void Damage',  stem: 'ARP',      desc: '+30% weapon damage',            max: 12, capped: s => s.dmg >= 430, apply: s => { s.dmg = Math.min(430, s.dmg * 1.30); } },
-  { id: 'rate',   icon: 'up:rate', name: 'Rapid Fire',   stem: 'HATS',     desc: '+25% fire rate',                max: 8, capped: s => s.fireRate >= 11, apply: s => { s.fireRate = Math.min(11, s.fireRate * 1.25); } },
+  { id: 'dmg',    icon: 'up:dmg', name: 'Void Damage',  stem: 'ARP',      desc: '+20% weapon damage',            max: 12, capped: s => s.dmg >= 430, apply: s => { s.dmg = Math.min(430, s.dmg * 1.20); } },
+  { id: 'rate',   icon: 'up:rate', name: 'Rapid Fire',   stem: 'HATS',     desc: '+10% fire rate',                max: 8, capped: s => s.fireRate >= 11, apply: s => { s.fireRate = Math.min(11, s.fireRate * 1.10); } },
   { id: 'multi',  icon: 'up:multi', name: 'Multishot',    stem: 'HATS',     desc: '+1 projectile per shot',        rare: true, max: 11, capped: s => s.projectiles >= 12, apply: s => { s.projectiles = Math.min(12, s.projectiles + 1); } },
   { id: 'pierce', icon: 'up:pierce', name: 'Piercing Bolts',stem: 'PLUCK',   desc: 'Bolts pierce +1 enemy',         max: 10, apply: s => { s.pierce += 1; } },
   { id: 'orbit',  icon: 'up:orbit', name: 'Orbit Blade',  stem: 'PAD',      desc: '+1 blade orbiting you, shredding enemies', rare: true, max: 8, apply: s => { s.orbit += 1; } },
   { id: 'bolt',   icon: 'up:bolt', name: 'Chain Lightning',stem: 'PAD',    desc: 'Lightning strikes +1 target, harder', rare: true, max: 8, apply: s => { s.lightning += 1; } },
   { id: 'nova',   icon: 'up:nova', name: 'Void Nova',    stem: 'PAD',      desc: 'Periodic shockwave blasts nearby enemies', max: 8, apply: s => { s.nova += 1; } },
-  { id: 'knockback', icon: 'up:knockback', name: 'BONK FORCE', stem: 'ARP', desc: '+35% knockback on every hit', max: 8, capped: s => s.knockback >= 4.2, apply: s => { s.knockback = Math.min(4.2, s.knockback * 1.35); } },
+  { id: 'knockback', icon: 'up:knockback', name: 'BONK FORCE', stem: 'ARP', desc: '+20% knockback on every hit', max: 8, capped: s => s.knockback >= 4.2, apply: s => { s.knockback = Math.min(4.2, s.knockback * 1.20); } },
   { id: 'speed',  icon: 'up:speed', name: 'Phase Stride', stem: 'SHAKER',   desc: '+12% move speed',               max: 10, capped: s => s.speed >= 820, apply: s => { s.speed = Math.min(820, Math.max(s.speed * 1.12, s.speed + 22)); } },
   { id: 'magnet', icon: 'up:magnet', name: 'Gem Magnet',   stem: 'SHAKER',   desc: '+18% XP pickup radius',         max: 6, capped: s => s.magnet >= 260, apply: s => { s.magnet = Math.min(260, s.magnet * 1.18); } },
   { id: 'regen',  icon: 'up:regen', name: 'Regeneration', stem: 'WARM PAD', desc: '+0.45 HP regenerated / second',  max: 16, capped: s => s.regen >= REGEN_LIMIT, apply: s => { s.regen = Math.min(REGEN_LIMIT, s.regen + REGEN_STEP); } },
   { id: 'crit',   icon: 'up:crit', name: 'Critical Core',stem: 'ARP',      desc: '+12% crit chance (3x damage)',  max: 6, capped: s => s.crit >= 0.75, apply: s => { s.crit = Math.min(0.75, s.crit + 0.12); } },
   { id: 'armor',  icon: 'up:armor', name: 'Void Armor',   stem: 'WARM PAD', desc: '+2 armor, take less damage',    max: 12, apply: s => { s.armor += 2; } },
   { id: 'hp',     icon: 'up:hp', name: 'Max HP',     stem: 'WARM PAD', desc: '+25 max HP and heal 25',        max: 20, apply: (s, p) => { s.maxHp += 25; p.hp = Math.min(s.maxHp, p.hp + 25); } },
-  { id: 'xp',     icon: 'up:xp', name: 'XP Amplifier', stem: 'PLUCK',    desc: '+25% XP from gems',             max: 7, capped: s => s.xpMul >= 4, apply: s => { s.xpMul = Math.min(4, s.xpMul * 1.25); } },
+  { id: 'xp',     icon: 'up:xp', name: 'XP Amplifier', stem: 'PLUCK',    desc: '+10% XP from gems',             max: 7, capped: s => s.xpMul >= 4, apply: s => { s.xpMul = Math.min(4, s.xpMul * 1.10); } },
 ];
 // Fallbacks so a fully-maxed build still gets 3 real choices, never dead cards.
 const FALLBACK_CARDS = [
@@ -762,12 +762,12 @@ const ENDLESS = [
  {id:'haste',icon:'up:rate',name:'VOID HASTE',desc:'+10% fire rate',delta:()=>'FIRE '+stats.fireRate.toFixed(1)+' → '+Math.min(20,stats.fireRate*1.10).toFixed(1)+'/s',apply:st=>{st.fireRate=Math.min(20,st.fireRate*1.10);}},
  {id:'critdmg',icon:'up:crit',name:'EXECUTIONER CORE',desc:'Crits hit +0.6x harder',delta:()=>'CRIT ×'+stats.critDmg.toFixed(1)+' → ×'+(stats.critDmg+0.6).toFixed(1),apply:st=>{st.critDmg+=0.6; if(st.crit<0.75)st.crit=Math.min(0.75,st.crit+0.03);}},
  {id:'area',icon:'up:nova',name:'VOID EXPANSION',desc:'+12% area: orbit, nova, blasts grow',delta:()=>'AREA ×'+stats.area.toFixed(2)+' → ×'+(stats.area*1.12).toFixed(2),apply:st=>{st.area*=1.12;}},
- {id:'spellpow',icon:'spell:missiles',name:'ARCANE OVERDRIVE',desc:'+20% spell damage',delta:()=>'SPELL ×'+stats.spellPow.toFixed(2)+' → ×'+(stats.spellPow*1.20).toFixed(2),apply:st=>{st.spellPow*=1.20;}},
+ {id:'spellpow',icon:'spell:missiles',name:'ARCANE OVERDRIVE',desc:'+10% spell damage',delta:()=>'SPELL ×'+stats.spellPow.toFixed(2)+' → ×'+(stats.spellPow*1.10).toFixed(2),apply:st=>{st.spellPow*=1.10;}},
  {id:'cdr',icon:'spell:spiralnova',name:'CHRONO WEAVE',desc:'Spells recharge 8% faster',delta:()=>'COOLDOWN ×'+stats.cdr.toFixed(2)+' → ×'+(stats.cdr*0.92).toFixed(2),apply:st=>{st.cdr*=0.92;}},
  {id:'lifesteal',icon:'up:regen',name:'BLOOD SIPHON',desc:'Heal 0.07% of damage dealt',delta:()=>'SIPHON '+(Math.min(LIFESTEAL_LIMIT,stats.lifesteal)*100).toFixed(2)+'% → '+(Math.min(LIFESTEAL_LIMIT,stats.lifesteal+SIPHON_STEP)*100).toFixed(2)+'%',apply:st=>{st.lifesteal=Math.min(LIFESTEAL_LIMIT,st.lifesteal+SIPHON_STEP);}},
  {id:'execute',icon:'up:pierce',name:'VOID EXECUTION',desc:'Enemies under threshold take 2.2x',delta:()=>'EXECUTE '+(stats.execute*100).toFixed(0)+'% → '+((stats.execute+0.03)*100).toFixed(0)+'% HP',apply:st=>{st.execute=Math.min(0.45,st.execute+0.03);}},
  {id:'bossshred',icon:'up:armor',name:'THRONE SHREDDER',desc:'+15% damage to bosses and elites',delta:()=>'BOSS DMG ×'+stats.bossDmg.toFixed(2)+' → ×'+(stats.bossDmg*1.15).toFixed(2),apply:st=>{st.bossDmg*=1.15;}},
- {id:'resonance',icon:'up:xp',name:'RESONANCE HEART II',desc:'+25% Resonance from kills',delta:()=>'RESONANCE ×'+stats.resonanceMul.toFixed(2)+' → ×'+(stats.resonanceMul*1.25).toFixed(2),apply:st=>{st.resonanceMul*=1.25;}},
+ {id:'resonance',icon:'up:xp',name:'RESONANCE HEART II',desc:'+10% Resonance from kills',delta:()=>'RESONANCE ×'+stats.resonanceMul.toFixed(2)+' → ×'+(stats.resonanceMul*1.10).toFixed(2),apply:st=>{st.resonanceMul*=1.10;}},
  {id:'dash',icon:'up:speed',name:'PHASE ENGINE',desc:'Dash recharges 12% faster, +4% speed',delta:()=>'DASH ×'+stats.dashMul.toFixed(2)+' → ×'+(stats.dashMul*0.88).toFixed(2),apply:st=>{st.dashMul*=0.88; st.speed=Math.min(900,st.speed*1.04);}},
  {id:'overflow',icon:'up:multi',name:'PROJECTILE OVERFLOW',desc:'+1 projectile, +2 pierce',rare:true,delta:()=>'SHOTS '+stats.projectiles+' → '+Math.min(20,stats.projectiles+1),apply:st=>{st.projectiles=Math.min(20,st.projectiles+1); st.pierce+=2;}},
  {id:'orbitx',icon:'up:orbit',name:'BLADE CONSTELLATION',desc:'+1 orbit blade, wider orbit',rare:true,delta:()=>'BLADES '+stats.orbit+' → '+Math.min(16,stats.orbit+1),apply:st=>{st.orbit=Math.min(16,st.orbit+1); st.area*=1.05;}},
@@ -783,13 +783,13 @@ const FUSIONS = [
  {id:'f_crit',icon:'fusion:deathmark',name:'FUSION: DEATH MARK',desc:'+4% crit chance, crits +0.35x',delta:()=>'CRIT '+Math.round(stats.crit*100)+'% · ×'+stats.critDmg.toFixed(1),apply:st=>{st.crit=Math.min(0.85,st.crit+0.04);st.critDmg+=0.35;}},
  {id:'f_bloodarmor',icon:'fusion:bloodplate',name:'FUSION: BLOOD PLATE',desc:'+3 armor, heal 0.04% of damage dealt',delta:()=>'ARMOR '+stats.armor+' → '+(stats.armor+3)+' · SIPHON '+(Math.min(LIFESTEAL_LIMIT,stats.lifesteal)*100).toFixed(2)+'% → '+(Math.min(LIFESTEAL_LIMIT,stats.lifesteal+0.00035)*100).toFixed(2)+'%',apply:st=>{st.armor+=3;st.lifesteal=Math.min(LIFESTEAL_LIMIT,st.lifesteal+0.00035);}},
  {id:'f_vitalregen',icon:'fusion:eternalheart',name:'FUSION: ETERNAL HEART',desc:'+5% max HP, +0.3 regen/s',delta:()=>'MAX HP '+stats.maxHp+' · REGEN '+stats.regen.toFixed(2)+' → '+Math.min(REGEN_LIMIT,stats.regen+0.3).toFixed(2),apply:(st,pl)=>{st.maxHp=Math.round(st.maxHp*1.05);pl.hp=Math.min(st.maxHp,pl.hp+st.maxHp*0.05);st.regen=Math.min(REGEN_LIMIT,st.regen+0.3);}},
- {id:'f_orbitbonk',icon:'fusion:bonkorbit',name:'FUSION: BONK ORBIT',desc:'+20% knockback, +6% area',delta:()=>'KNOCKBACK ×'+stats.knockback.toFixed(2),apply:st=>{st.knockback*=1.20;st.area*=1.06;}},
+ {id:'f_orbitbonk',icon:'fusion:bonkorbit',name:'FUSION: BONK ORBIT',desc:'+10% knockback, +6% area',delta:()=>'KNOCKBACK ×'+stats.knockback.toFixed(2)+' → ×'+(stats.knockback*1.10).toFixed(2),apply:st=>{st.knockback*=1.10;st.area*=1.06;}},
 ];
 const SYNERGIES = [
  {id:'critboom',icon:'synergy:critboom',name:'SYNERGY: CRIT DETONATION',need:['critdmg','might'],desc:'Crits explode into nearby enemies',delta:()=>'CRIT BOOM LV '+stats.critBoom+' → '+(stats.critBoom+1),apply:st=>{st.critBoom+=1;}},
  {id:'bloodmoon',icon:'synergy:bloodmoon',name:'SYNERGY: BLOOD MOON',need:['lifesteal','execute'],desc:'Execute threshold +5%',delta:()=>'EXECUTE +5%',apply:st=>{st.execute=Math.min(0.5,st.execute+0.05);}},
  {id:'stormweave',icon:'synergy:stormweave',name:'SYNERGY: STORM WEAVE',need:['cdr','spellpow'],desc:'Spells +15% damage, 6% faster again',delta:()=>'SPELL ×1.15 · CDR ×0.94',apply:st=>{st.spellPow*=1.15; st.cdr*=0.94;}},
- {id:'voidheart',icon:'synergy:voidheart',name:'SYNERGY: VOID HEART',need:['area','resonance'],desc:'+10% area, +20% Resonance, +10% might',delta:()=>'AREA/RES/MIGHT UP',apply:st=>{st.area*=1.10; st.resonanceMul*=1.20; st.might*=1.10;}},
+ {id:'voidheart',icon:'synergy:voidheart',name:'SYNERGY: VOID HEART',need:['area','resonance'],desc:'+10% area, +10% Resonance, +10% might',delta:()=>'AREA/RES/MIGHT UP',apply:st=>{st.area*=1.10; st.resonanceMul*=1.10; st.might*=1.10;}},
 ];
 // Card progression: half of Synergy / Fusion / Ascension is open from the
 // start; the rest unlocks in groups at Level 20 / 50 / 100 (best level
@@ -3829,9 +3829,9 @@ function update(dt) {
     run.shrineUses = run.shrineUses || {};
     run.shrineUses[kind.id] = (run.shrineUses[kind.id] || 0) + 1;
     if (kind.id === 'blood') {
-      stats.dmg = Math.min(430, stats.dmg * 1.30); // shrine respects damage cap
+      stats.dmg = Math.min(430, stats.dmg * 1.20); // shrine respects damage cap
       player.hp = Math.max(1, player.hp - Math.round(stats.maxHp * 0.25));
-      toast('BLOOD SHRINE — DAMAGE +30%', kind.color); subtoast('HP sacrificed');
+      toast('BLOOD SHRINE — DAMAGE +20%', kind.color); subtoast('HP sacrificed');
     } else if (kind.id === 'greed') {
       run.coinMulT = Math.max(run.coinMulT, 60);
       const p = spawnPos();
