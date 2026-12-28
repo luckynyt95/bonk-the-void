@@ -12,7 +12,7 @@ const DASH_TIME = 0.35;                    // fixed-direction dash burst; cooldo
 const REGEN_LIMIT = 8;                     // HP per second, every source combined
 const REGEN_STEP = 0.45;                   // per Regeneration card: a slow climb to the limit
 const LIFESTEAL_LIMIT = 0.06;              // heal at most 6% of damage dealt, every source combined
-const SIPHON_STEP = 0.0014;                // +0.14% per Blood Siphon card: ~43 picks to the limit
+const SIPHON_STEP = 0.001;                 // +0.10% per Blood Siphon card: exactly 60 picks to the 6% limit
 const BUILD_STAMP = '1.1';
 const VERSION_NAME = '1.1';
 const $ = id => document.getElementById(id);
@@ -764,7 +764,7 @@ const ENDLESS = [
  {id:'area',icon:'up:nova',name:'VOID EXPANSION',desc:'+12% area: orbit, nova, blasts grow',delta:()=>'AREA ×'+stats.area.toFixed(2)+' → ×'+(stats.area*1.12).toFixed(2),apply:st=>{st.area*=1.12;}},
  {id:'spellpow',icon:'spell:missiles',name:'ARCANE OVERDRIVE',desc:'+10% spell damage',delta:()=>'SPELL ×'+stats.spellPow.toFixed(2)+' → ×'+(stats.spellPow*1.10).toFixed(2),apply:st=>{st.spellPow*=1.10;}},
  {id:'cdr',icon:'spell:spiralnova',name:'CHRONO WEAVE',desc:'Spells recharge 8% faster',delta:()=>'COOLDOWN ×'+stats.cdr.toFixed(2)+' → ×'+(stats.cdr*0.92).toFixed(2),apply:st=>{st.cdr*=0.92;}},
- {id:'lifesteal',icon:'up:regen',name:'BLOOD SIPHON',desc:'Heal 0.14% of damage dealt',delta:()=>'SIPHON '+(Math.min(LIFESTEAL_LIMIT,stats.lifesteal)*100).toFixed(2)+'% → '+(Math.min(LIFESTEAL_LIMIT,stats.lifesteal+SIPHON_STEP)*100).toFixed(2)+'%',apply:st=>{st.lifesteal=Math.min(LIFESTEAL_LIMIT,st.lifesteal+SIPHON_STEP);}},
+ {id:'lifesteal',icon:'up:regen',name:'BLOOD SIPHON',desc:'Heal 0.10% of damage dealt',delta:()=>'SIPHON '+(Math.min(LIFESTEAL_LIMIT,stats.lifesteal)*100).toFixed(2)+'% → '+(Math.min(LIFESTEAL_LIMIT,stats.lifesteal+SIPHON_STEP)*100).toFixed(2)+'%',apply:st=>{st.lifesteal=Math.min(LIFESTEAL_LIMIT,st.lifesteal+SIPHON_STEP);}},
  {id:'execute',icon:'up:pierce',name:'VOID EXECUTION',desc:'Enemies under threshold take 2.2x',delta:()=>'EXECUTE '+(stats.execute*100).toFixed(0)+'% → '+((stats.execute+0.03)*100).toFixed(0)+'% HP',apply:st=>{st.execute=Math.min(0.45,st.execute+0.03);}},
  {id:'bossshred',icon:'up:armor',name:'THRONE SHREDDER',desc:'+15% damage to bosses and elites',delta:()=>'BOSS DMG ×'+stats.bossDmg.toFixed(2)+' → ×'+(stats.bossDmg*1.15).toFixed(2),apply:st=>{st.bossDmg*=1.15;}},
  {id:'resonance',icon:'up:xp',name:'RESONANCE HEART II',desc:'+10% Resonance from kills',delta:()=>'RESONANCE ×'+stats.resonanceMul.toFixed(2)+' → ×'+(stats.resonanceMul*1.10).toFixed(2),apply:st=>{st.resonanceMul*=1.10;}},
@@ -781,7 +781,7 @@ const ENDLESS = [
 // stat-combo duplicates of Ascension cards were removed 28 Dec 2026.
 const FUSIONS = [
  {id:'f_crit',icon:'fusion:deathmark',name:'FUSION: DEATH MARK',desc:'+4% crit chance, crits +0.35x',delta:()=>'CRIT '+Math.round(stats.crit*100)+'% · ×'+stats.critDmg.toFixed(1),apply:st=>{st.crit=Math.min(0.85,st.crit+0.04);st.critDmg+=0.35;}},
- {id:'f_bloodarmor',icon:'fusion:bloodplate',name:'FUSION: BLOOD PLATE',desc:'+3 armor, heal 0.07% of damage dealt',delta:()=>'ARMOR '+stats.armor+' → '+(stats.armor+3)+' · SIPHON '+(Math.min(LIFESTEAL_LIMIT,stats.lifesteal)*100).toFixed(2)+'% → '+(Math.min(LIFESTEAL_LIMIT,stats.lifesteal+0.0007)*100).toFixed(2)+'%',apply:st=>{st.armor+=3;st.lifesteal=Math.min(LIFESTEAL_LIMIT,st.lifesteal+0.0007);}},
+ {id:'f_bloodarmor',icon:'fusion:bloodplate',name:'FUSION: BLOOD PLATE',desc:'+3 armor, heal 0.05% of damage dealt',delta:()=>'ARMOR '+stats.armor+' → '+(stats.armor+3)+' · SIPHON '+(Math.min(LIFESTEAL_LIMIT,stats.lifesteal)*100).toFixed(2)+'% → '+(Math.min(LIFESTEAL_LIMIT,stats.lifesteal+0.0005)*100).toFixed(2)+'%',apply:st=>{st.armor+=3;st.lifesteal=Math.min(LIFESTEAL_LIMIT,st.lifesteal+0.0005);}},
  {id:'f_vitalregen',icon:'fusion:eternalheart',name:'FUSION: ETERNAL HEART',desc:'+5% max HP, +0.3 regen/s',delta:()=>'MAX HP '+stats.maxHp+' · REGEN '+stats.regen.toFixed(2)+' → '+Math.min(REGEN_LIMIT,stats.regen+0.3).toFixed(2),apply:(st,pl)=>{st.maxHp=Math.round(st.maxHp*1.05);pl.hp=Math.min(st.maxHp,pl.hp+st.maxHp*0.05);st.regen=Math.min(REGEN_LIMIT,st.regen+0.3);}},
  {id:'f_orbitbonk',icon:'fusion:bonkorbit',name:'FUSION: BONK ORBIT',desc:'+10% knockback, +6% area',delta:()=>'KNOCKBACK ×'+stats.knockback.toFixed(2)+' → ×'+(stats.knockback*1.10).toFixed(2),apply:st=>{st.knockback*=1.10;st.area*=1.06;}},
 ];
