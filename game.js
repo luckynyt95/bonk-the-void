@@ -2045,7 +2045,7 @@ async function startRun(daily) {
     eventCd: rr(100, 140), eventCount: 0, meteorEventT: 0, meteorEventCd: 0,
     goldRushT: 0, coinMulT: 0, curseT: 0, huntElite: null,
     race: null, dailyTrial: dailyTrialDef ? { id: dailyTrialDef.id, def: dailyTrialDef, sigils: 0, eliteKills: 0, waves: 0, finalBoss: false, done: false, won: false, chestCd: 6 } : null,
-    overclockT: 0, tauntCd: 14, bossPhase: 0, submitted: false, rewards:{}, bonusCoins:0,
+    overclockT: 0, tauntCd: 5, strategyCd: 9, strategyT: 0, strategy: null, bossPhase: 0, submitted: false, rewards:{}, bonusCoins:0,
     meteorT:0, meteorCd:0, stormT:0, stormCd:0, ghostT:0, critT:0,
     spells:{}, heroSlowT:0, heroSlowF:1, latchT:0, spellDropCd: 26, chestCd: rr(180, 360), chestsOpened: 0, haloT:0, haloLvl:0, haloAngle:0, impulseCd:0, dmgWindowT:0, dmgWindow:0, deathCause:null, lastHitSource:null, lastHitAt:-99,
   };
@@ -3199,18 +3199,25 @@ function applyPowerup(p) {
 
 // ---------------- Dark taunts (sparse, professional) ----------------
 const TAUNTS = [
-  'The void remembers you.', 'Run, little light.', 'Your signal fades.',
-  'Every sector buries someone.', 'You shine. We hunt.', 'The dark is patient.',
-  'No one leaves the Reach.', 'Your light is borrowed.', 'We were here first.',
+  'Bro brought a hammer to space.', 'HR has been notified.', 'That bonk was personal.',
+  'We unionized. Still attacking.', 'Your rent is due in the void.', 'Nice build. Shame.',
+  'We saw your search history.', "Mom said it's my turn to bonk.", 'This is a robbery. Of HP.',
+  'Plot twist: we planned this.', 'Your dash is on cooldown, right?', 'We practiced this in the mirror.',
+  'Certified void moment.', 'Skill issue? Ours, sadly.', "He's charging. Act surprised.",
+  'We brought snacks. For after.', 'That hurt my feelings. And body.', 'New phone, who bonk?',
+  'We are the tutorial now.', 'Boss said no refunds.', 'I was told there would be cake.',
+  'Your aim scared my cousin.', 'We respawn. You do not.', 'Check behind you. Too late.',
+  'That was my emotional support HP.', 'The void charges late fees.', 'I did not sign up for this.',
+  'Wait, we are the bad guys?', 'Your build has a fan club. Us.', 'Bonk me once, shame on me.',
 ];
 const BOSS_LINES = {
-  spawn: ['You enter my arena willingly.', 'The ring closes. So does your story.', 'Little light, come closer.'],
-  phase2: ['You bleed light. Interesting.', 'The void leans in.', 'Still standing? Correct that.'],
-  phase3: ['Enough. The dark takes all.', 'I will snuff that signal myself.', 'Endure this, if you can.'],
+  spawn: ['You enter my arena willingly.', 'The ring closes. So does your story.', 'Little light, come closer.', 'I cleared my schedule for this.', 'No refunds. No exits.'],
+  phase2: ['You bleed light. Interesting.', 'The void leans in.', 'Still standing? Correct that.', 'Okay. Now I am awake.', 'That tickled. Emotionally.'],
+  phase3: ['Enough. The dark takes all.', 'I will snuff that signal myself.', 'Endure this, if you can.', 'HR cannot save you now.', 'Fine. I will do it myself.'],
   death: ['The light... persists...', 'Remember me in the dark.', 'Another will take my throne.'],
 };
 function say(e, text, dur) {
-  if (!e || bubbles.length > 3) return;
+  if (!e || bubbles.length > 4) return;
   bubbles.push({ e, text, life: dur || 2.6, max: dur || 2.6 });
 }
 function bossSay(kind) {
@@ -3766,13 +3773,31 @@ function update(dt) {
     player.dashT = Math.max(0, player.dashT - dt);
     player.abilityCd = Math.max(0, player.abilityCd - dt); }
   const enemyDt = dt * (run.slowT > 0 ? 0.32 : 1) * (run.freezeT > 0 ? 0 : 1) * (run.dilationT > 0 ? 0.25 : 1);
-  // Sparse taunts + boss phase lines
+  // Frequent small comments + rotating enemy strategies
   run.tauntCd -= dt;
   if (run.tauntCd <= 0) {
-    run.tauntCd = rr(16, 26);
-    const near = enemies.filter(e => !e.dead && dist2(e.x, e.y, player.x, player.y) < 620 * 620);
+    run.tauntCd = rr(4, 7);
+    const near = enemies.filter(e => !e.dead && e.type !== 'boss' && dist2(e.x, e.y, player.x, player.y) < 700 * 700);
     const speaker = near.find(e => e.type === 'elite') || near[Math.floor(rand() * near.length)];
-    if (speaker && rand() < 0.75) say(speaker, TAUNTS[Math.floor(rand() * TAUNTS.length)]);
+    if (speaker) say(speaker, TAUNTS[Math.floor(rand() * TAUNTS.length)], 2.3);
+    if (near.length > 6 && rand() < 0.4) { const s2 = near[Math.floor(rand() * near.length)];
+      if (s2 && s2 !== speaker) say(s2, TAUNTS[Math.floor(rand() * TAUNTS.length)], 2.3); }
+  }
+  run.strategyT = Math.max(0, (run.strategyT || 0) - dt);
+  run.strategyCd = (run.strategyCd ?? 9) - dt;
+  if (run.strategyCd <= 0 && !run.arena && !player.dead && run.t > 20) {
+    run.strategyCd = rr(20, 28); run.strategyT = 7;
+    const STRATS = [
+      ['pincer', 'PINCER — they split left and right'],
+      ['cutoff', 'CUT-OFF — they aim where you are going'],
+      ['bait', 'BAIT — careful, they want you chasing'],
+      ['shieldwall', 'SHIELD WALL — tanks guard the back line'],
+      ['surge', 'SURGE — the ring is closing'],
+    ];
+    const pick = STRATS[Math.floor(rand() * STRATS.length)];
+    run.strategy = pick[0]; subtoast(pick[1]);
+    if (pick[0] === 'surge') for (const e of enemies)
+      if (!e.dead && e.type !== 'boss' && dist2(e.x, e.y, player.x, player.y) < 760 * 760) { e.encircleT = Math.max(e.encircleT || 0, 3.2); e.abBoostT = Math.max(e.abBoostT || 0, 2.2); }
   }
   if (run.boss && !run.boss.dead) {
     const frac = run.boss.hp / run.boss.maxHp;
@@ -4734,6 +4759,24 @@ function update(dt) {
         e.vx += sx / sd * 560 * enemyDt; e.vy += sy / sd * 560 * enemyDt;
       }
     });
+    if (run.strategyT > 0 && e.type !== 'boss' && !player.dead && d < 900 &&
+        !['healer','sniper','goblin'].includes(e.type)) {
+      const pxs = -wantY, pys = wantX, sideS = e.flankSide || 1;
+      if (run.strategy === 'pincer' && d > 240) { wantX += pxs * sideS * 0.85; wantY += pys * sideS * 0.85; }
+      else if (run.strategy === 'cutoff') {
+        const leadS = clamp(d / Math.max(200, e.speed) * 0.8, 0, 0.7);
+        const txs = player.x + player.vx * leadS - e.x, tys = player.y + player.vy * leadS - e.y;
+        const tls = Math.hypot(txs, tys) || 1; wantX = txs / tls; wantY = tys / tls;
+      } else if (run.strategy === 'bait' && !['shooter','weaver','hexer'].includes(e.type)) {
+        if (run.strategyT > 4.5) { wantX = -wantX * 0.8 + pxs * sideS * 0.4; wantY = -wantY * 0.8 + pys * sideS * 0.4; }
+        else e.abBoostT = Math.max(e.abBoostT || 0, 0.4);
+      } else if (run.strategy === 'shieldwall' && ['tank','warden','bulwark','dreadnought','phalanx'].includes(e.type)) {
+        if (d > 300) { /* advance to the front */ }
+        else { wantX = pxs * sideS * 0.9; wantY = pys * sideS * 0.9; } // hold the wall, strafe
+        e.abBoostT = Math.max(e.abBoostT || 0, 0.3);
+      }
+      const wls = Math.hypot(wantX, wantY) || 1; wantX /= wls; wantY /= wls;
+    }
     if (e.encircleT > 0 && e.type !== 'boss') { // orbit the hero, cut off escape
       const px2 = -wantY, py2 = wantX, side = e.id % 2 ? 1 : -1;
       const radial = d > 330 ? 0.85 : d < 210 ? -0.55 : 0.08;
