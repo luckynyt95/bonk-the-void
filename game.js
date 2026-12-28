@@ -1901,8 +1901,10 @@ window.addEventListener('resize', resize);
    Phone shows the identical laptop layout, just smaller. */
 function fitStage() {
   const vv = window.visualViewport;
-  const w = vv ? vv.width : window.innerWidth;
-  const h = vv ? vv.height : window.innerHeight;
+  const w = Math.max(vv ? vv.width : 0, window.innerWidth || 0,
+                     document.documentElement.clientWidth || 0);
+  const h = Math.max(vv ? vv.height : 0, window.innerHeight || 0,
+                     document.documentElement.clientHeight || 0);
   const s = Math.min(w / 1280, h / 720);
   const st = document.getElementById('stage');
   if (st) {
@@ -1914,6 +1916,26 @@ fitStage();
 window.addEventListener('resize', fitStage);
 window.addEventListener('orientationchange', () => setTimeout(fitStage, 60));
 if (window.visualViewport) window.visualViewport.addEventListener('resize', fitStage);
+document.addEventListener('fullscreenchange', () => setTimeout(fitStage, 60));
+/* Phone browser: first tap goes true fullscreen (hides browser bars,
+   fills notch area) and locks landscape. Skipped inside the Android
+   app, which is already fullscreen native. */
+(function () {
+  if (window.AndroidShare) return;
+  if (!window.matchMedia || !matchMedia('(pointer:coarse)').matches) return;
+  let tried = false;
+  window.addEventListener('pointerdown', function goFull() {
+    if (tried || document.fullscreenElement) return;
+    tried = true;
+    const el = document.documentElement;
+    const p = el.requestFullscreen && el.requestFullscreen({ navigationUI: 'hide' });
+    if (p && p.then) p.then(() => {
+      if (screen.orientation && screen.orientation.lock)
+        screen.orientation.lock('landscape').catch(() => {});
+      setTimeout(fitStage, 80);
+    }).catch(() => { tried = false; });
+  }, { passive: true });
+})();
 
 const keys = {}; const keyAt = {}; let keySeq = 0;
 let mouse = { x: W / 2, y: H / 2, aimUntil: 0, down: false };
