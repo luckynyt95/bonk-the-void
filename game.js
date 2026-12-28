@@ -850,7 +850,7 @@ const POWERUPS = {
   invincible:{ icon: '⛨', name: 'INVINCIBLE!', color: '#7dd3fc', w: 0.8, cost: 5000, desc:'Invulnerable + speed burst for 8s' },
   timestop: { icon: '◷', name: 'TIME STOP!', color: '#a5f3fc', w: 0.75, cost: 6000, desc:'Freeze the horde for 5s' },
   clone:    { icon: '♟', name: 'CLONE!', color: '#a78bfa', w: 0.7, cost: 7000, desc:'Two clones fight beside you for 24s' },
-  holynova: { icon: '✝', name: 'HOLY NOVA!', color: '#ffe9a8', w: 0.5, cost: 8000, desc:'Clears non-bosses within 980; boss loses 20% max HP' },
+  holynova: { icon: '✝', name: 'HOLY NOVA!', color: '#ffe9a8', w: 0.5, cost: 8000, desc:'Clears non-bosses within 980; boss loses 10% max HP' },
   meteor:   { icon: '☄', name: 'METEOR RAIN!', color: '#fb923c', w: 0.75, cost: 6500, desc:'Meteor barrage for 8s' },
   lightning:{ icon: 'ϟ', name: 'LIGHTNING CHAIN!', color: '#fde047', w: 0.8, cost: 5500, desc:'Storm chains through 30 enemies' },
   blackhole:{ icon: '◉', name: 'BLACK HOLE!', color: '#c084fc', w: 0.65, cost: 9000, desc:'Pull and crush the horde for 7s' },
@@ -3159,12 +3159,12 @@ function applyPowerup(p) {
       AudioSys.nova(); shake = Math.max(shake, 10); break;
     }
     case 'ghostdash': run.ghostT = Math.max(run.ghostT, 10); run.cloakT = Math.max(run.cloakT, 10); break;
-    case 'holynova': { // screen clear; bosses take 20% max HP
+    case 'holynova': { // screen clear; bosses take 10% max HP
       run.flashT = 0.55; shake = Math.max(shake, 18);
       AudioSys.burst();
       rings.push({ x: player.x, y: player.y, r: 16, maxR: 1500, life: 0.9, color: '#ffe9a8' });
       rings.push({ x: player.x, y: player.y, r: 16, maxR: 1050, life: 0.8, color: '#ffffff' });
-      if (run.boss && !run.boss.dead) damageEnemy(run.boss, run.boss.maxHp * 0.2, 0, 0, { bypassBossCap: true });
+      if (run.boss && !run.boss.dead) damageEnemy(run.boss, run.boss.maxHp * 0.1, 0, 0, { bypassBossCap: true });
       for (let pass = 0; pass < 4; pass++) { // splitters spawn minis as they die
         const alive = enemies.filter(e => !e.dead && e.type !== 'boss' &&
           dist2(player.x, player.y, e.x, e.y) < 980 * 980);
