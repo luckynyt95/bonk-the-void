@@ -2573,7 +2573,7 @@ function director(dt) {
       name: (variant ? variant.label + ' ' : '') + def.name + (lap ? ' ' + ['II', 'III', 'IV', 'V', 'VI', 'VII'][Math.min(lap - 1, 5)] : ''),
       icon: def.icon, color: variant ? variant.color : def.color,
       kind: def.kind, title: def.title, r: def.r * (hell > 1 ? 1.12 : 1),
-      speedMul: def.speedMul * (variant ? variant.speed : 1) * (hell > 1 ? 1.18 : 1),
+      speedMul: def.speedMul * (run.bossCount <= 3 ? 0.9 : 1) * (variant ? variant.speed : 1) * (hell > 1 ? 1.18 : 1), // bosses 1-3 a touch slower
       // Flattened + hard-capped HP growth (was compounding boss# x lap x
       // level x DPS x time x tier, so HP ballooned every boss). Now each
       // factor is small and capped; total growth stays readable.
@@ -2582,8 +2582,8 @@ function director(dt) {
         * (1 + Math.min(0.30, lap * 0.15))                          // lap bonus, cap +30%
         * (1 + Math.min(0.6, player.level * 0.006))                // hero level, cap +20%
         * Math.min(2.6, 1 + Math.max(0, stats.dmg * stats.fireRate * stats.projectiles * (stats.might||1) - 80) / 1600) * (1 + Math.min(1.2, run.t / 1800)), // build DPS + time, late bosses scale
-      dmgMul: def.dmgMul * 2 * 1.08 * bossScale * (1 + (run.bossCount - 1) * 0.18) * (1 + lap * 0.25) * (1 + player.level * 0.007) * (hell > 1 ? 1 + (run.tier - 10) * 0.22 : 1) * (variant ? variant.dmg : 1),
-      dmgCap: Math.round(Math.min(hell > 1 ? 460 : 280, 116 + (run.bossCount - 1) * 18 + (hell > 1 ? (run.tier - 10) * 26 : 0)) * Math.min(bossScale, 3)), // contact ceiling; hell + sector scale raise it (fair-hit caps still apply)
+      dmgMul: def.dmgMul * 2 * 1.08 * (run.bossCount <= 3 ? 0.6 : 1) * bossScale * (1 + (run.bossCount - 1) * 0.18) * (1 + lap * 0.25) * (1 + player.level * 0.007) * (hell > 1 ? 1 + (run.tier - 10) * 0.22 : 1) * (variant ? variant.dmg : 1),
+      dmgCap: Math.round(Math.min(hell > 1 ? 460 : 280, 116 + (run.bossCount - 1) * 18 + (hell > 1 ? (run.tier - 10) * 26 : 0)) * Math.min(bossScale, 3) * (run.bossCount <= 3 ? 0.65 : 1)), // contact ceiling; hell + sector scale raise it (fair-hit caps still apply)
     });
     subtoast(def.title + ' — ' + ({beam:'dodge the sweeping beam',charger:'bait the royal charge',spiral:'thread the spiral',slam:'leave every red circle',mirror:'destroy the mirrors',summoner:'close the portals by killing adds',gravity:'fight the pull, avoid thorn lines',eclipse:'stay in the light',blink:'it teleports — watch the afterimage',zigzag:'it never moves straight',orbit:'it strafes in circles',phase:'it phases through your fire',frost:'thread the frost fans',voidmaw:'escape the pull, leave the slam',stormking:'keep moving through lightning rain',chrono:'dodge the time-cross beams'}[def.kind] || 'survive'));
     run.boss.bossNum = run.bossCount; run.bossPhase = 1; run.bossDamageTaken = 0; bossSay('spawn');
@@ -4666,30 +4666,31 @@ function update(dt) {
         telegraphs.push({ kind: 'summon', x: e.x, y: e.y, r: 74, t: 0.75, max: 0.75, color: '#8b5cf6' });
       } else if (e.type === 'boss') {
         const frac = e.hp / e.maxHp, enraged = frac < 0.35;
-        e.atkCd = (frac < 0.18 ? rr(0.5, 0.7) : enraged ? rr(0.65, 0.9) : rr(0.9, 1.25)) / (1 + Math.min(0.7, run.t / 900)) / (e.hell > 1 ? 1.55 : 1) / (e.variant === 'enraged' ? 1.45 : 1); // hell + enraged attack far more often
+        const earlyBoss = (e.bossNum || 99) <= 3; // bosses 1-3: gentler for new players
+        e.atkCd = (frac < 0.18 ? rr(0.5, 0.7) : enraged ? rr(0.65, 0.9) : rr(0.9, 1.25)) * (earlyBoss ? 1.45 : 1) / (1 + Math.min(0.7, run.t / 900)) / (e.hell > 1 ? 1.55 : 1) / (e.variant === 'enraged' ? 1.45 : 1); // hell + enraged attack far more often; bosses 1-3 attack slower
         const kind = e.kind || 'beam', roll = rand();
         const lineAtk = (ang, len, w, warn) => { e.chargeT = warn; e.chargeX = Math.cos(ang); e.chargeY = Math.sin(ang);
           telegraphs.push({ kind: 'chargepath', x: e.x, y: e.y, angle: ang, len, w, t: warn, max: warn, color: '#fb7185' }); };
         const slamAt = (x, y, r, warn) => telegraphs.push({ kind: 'slam', x, y, r: r * (e.hell > 1 ? 1.25 : 1), t: warn * (e.hell > 1 ? 0.82 : 1), max: warn, dmg: Math.min(Math.round((e.hell > 1 ? 170 : 96) * Math.min(e.sectorScale || 1, 3)), Math.round(e.dmg * (e.hell > 1 ? 0.8 : 0.68))), color: '#e11d48' });
         // Smarter bosses aim where the hero is heading, not where he stands.
-        const leadT = clamp(d / 760, 0.18, 0.5);
+        const leadT = clamp(d / 760, 0.18, 0.5) * (earlyBoss ? 0.45 : 1); // bosses 1-3 barely predict movement
         const px_ = clamp(player.x + player.vx * leadT, 60, WORLD_W - 60);
         const py_ = clamp(player.y + player.vy * leadT, 60, WORLD_H - 60);
         const aimA = Math.atan2(py_ - e.y, px_ - e.x);
         // Distance-smart choice: far hero gets chased down, hugging hero
         // gets punished — bosses stop wasting attacks at the wrong range.
-        if (d > 740 && roll < 0.45 && kind !== 'spiral' && kind !== 'slam') lineAtk(aimA, 900, e.r * 1.8, 0.55);
-        else if (d < 250 && roll < 0.4 && kind !== 'charger') { slamAt(e.x, e.y, 250, 0.8); slamAt(px_, py_, 170, 0.95); }
+        if (!earlyBoss && d > 740 && roll < 0.45 && kind !== 'spiral' && kind !== 'slam') lineAtk(aimA, 900, e.r * 1.8, 0.55);
+        else if (!earlyBoss && d < 250 && roll < 0.4 && kind !== 'charger') { slamAt(e.x, e.y, 250, 0.8); slamAt(px_, py_, 170, 0.95); }
         else if (kind === 'beam') { // Raka: beam + delayed second cross
           if (roll < 0.55) { e.laserWarnT = 0.9; e.laserA = aimA; AudioSys.bossWarn(); subtoast('BEAM — move out of the line!');
-            for (const off of [Math.PI / 4, -Math.PI / 4]) telegraphs.push({ kind: 'beamzone', x: e.x, y: e.y, angle: aimA + off, len: 820, w: 60, t: 1.35, max: 1.35, dmg: Math.min(92, Math.round(e.dmg * 0.62)), color: '#8b5cf6' }); }
+            if (!earlyBoss) for (const off of [Math.PI / 4, -Math.PI / 4]) telegraphs.push({ kind: 'beamzone', x: e.x, y: e.y, angle: aimA + off, len: 820, w: 60, t: 1.35, max: 1.35, dmg: Math.min(92, Math.round(e.dmg * 0.62)), color: '#8b5cf6' }); }
           else if (roll < 0.8) { // cross of damaging rectangles
             const a0 = aimA;
             for (const off of [0, Math.PI / 2]) telegraphs.push({ kind: 'beamzone', x: e.x, y: e.y, angle: a0 + off, len: 820, w: 74, t: 0.85, max: 0.85, dmg: Math.min(92, Math.round(e.dmg * 0.62)), color: '#e11d48', both: true });
             AudioSys.horn();
           } else slamAt(px_, py_, 175, 0.9);
         } else if (kind === 'charger') { // Saka: fake-out paths flank the real charge
-          if (roll < 0.65) { for (const off of [-0.42, 0.42]) telegraphs.push({ kind: 'chargepath', x: e.x, y: e.y, angle: aimA + off, len: 700, w: e.r * 1.2, t: 0.55, max: 0.55, color: 'rgba(212,175,55,0.45)' });
+          if (roll < 0.65) { if (!earlyBoss) for (const off of [-0.42, 0.42]) telegraphs.push({ kind: 'chargepath', x: e.x, y: e.y, angle: aimA + off, len: 700, w: e.r * 1.2, t: 0.55, max: 0.55, color: 'rgba(212,175,55,0.45)' });
             lineAtk(aimA, 780, e.r * 1.9, 0.55); }
           else { slamAt(e.x, e.y, 240, 0.8); slamAt(px_, py_, 165, 1.0); }
         } else if (kind === 'spiral') {
@@ -4697,7 +4698,7 @@ function update(dt) {
             for (let i = 0; i < n; i++) { const a = a0 + i / n * TAU;
               pushEBullet({ x: e.x, y: e.y, vx: Math.cos(a) * 205, vy: Math.sin(a) * 205, life: 4.4, dmg: Math.min(64, Math.round(e.dmg * 0.42)), spiral: i }); }
           } else if (roll < 0.8) { slamAt(px_, py_, 185, 0.9); // Taka: ring of slams, gaps between
-            for (let i = 0; i < 4; i++) { const a = i / 4 * TAU + 0.4; slamAt(clamp(px_ + Math.cos(a) * 300, 60, WORLD_W - 60), clamp(py_ + Math.sin(a) * 300, 60, WORLD_H - 60), 135, 1.05); } }
+            if (!earlyBoss) for (let i = 0; i < 4; i++) { const a = i / 4 * TAU + 0.4; slamAt(clamp(px_ + Math.cos(a) * 300, 60, WORLD_W - 60), clamp(py_ + Math.sin(a) * 300, 60, WORLD_H - 60), 135, 1.05); } }
           else lineAtk(aimA, 720, 86, 0.6);
         } else if (kind === 'slam') { // Zaka: predicted scatter + closing ring with gaps
           const n = enraged ? 5 : 3;
@@ -4805,7 +4806,7 @@ function update(dt) {
       }
       if (e.moveWarnT !== undefined && e.moveWarnT <= 0 && e.moveCd <= 0 && !player.dead && e.chargeT <= 0) {
         const enr = e.hp < e.maxHp * 0.35;
-        e.moveCd = enr ? rr(3.2, 4.2) : rr(4.5, 6.0);
+        e.moveCd = (enr ? rr(3.2, 4.2) : rr(4.5, 6.0)) * ((e.bossNum || 99) <= 3 ? 1.4 : 1);
         e.moveWarnT = undefined;
         const px2 = -wantY, py2 = wantX, side = e.moveSide || 1;
         const dash = (vx, vy, dur) => { if (d < 430 && bk !== 'charger' && bk !== 'slam') { const inw = vx * wantX + vy * wantY; if (inw > 0) { vx -= wantX * inw; vy -= wantY * inw; } } // no dashing into hug range
@@ -4850,8 +4851,8 @@ function update(dt) {
       else if (bk === 'charger') { const px2 = -wantY, py2 = wantX, sw = Math.sin(bt * 2.2) * 0.2;
         wantX += px2 * sw; wantY += py2 * sw; }
     }
-    if (e.type === 'boss' && !stunned && e.chargeT <= 0 && e.dashT <= 0 && !player.dead) {
-      // Smarter bosses sidestep incoming hero fire (cooldown-gated, visible).
+    if (e.type === 'boss' && (e.bossNum || 99) > 3 && !stunned && e.chargeT <= 0 && e.dashT <= 0 && !player.dead) {
+      // Smarter bosses sidestep incoming hero fire (not bosses 1-3) (cooldown-gated, visible).
       e.bossDodgeCd = Math.max(0, (e.bossDodgeCd || 0) - enemyDt);
       if (e.bossDodgeCd <= 0 && d < 900) for (const b of bullets) {
         if (b.life <= 0) continue;
