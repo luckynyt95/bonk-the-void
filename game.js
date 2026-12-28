@@ -774,28 +774,20 @@ const ENDLESS = [
  {id:'greedxp',icon:'up:magnet',name:'VOID GREED',desc:'+5% XP, wider magnet',delta:()=>'XP ×'+stats.xpMul.toFixed(2)+' → ×'+(stats.xpMul*1.05).toFixed(2),apply:st=>{st.xpMul*=1.05; st.magnet=Math.min(340,st.magnet*1.10);}},
 ];
 
-// Fusion endless paths (v26): dual-axis choices so a fully maxed build
-// (spells LV5, finite upgrades capped) still drafts from 32 distinct
-// evolving cards, not the same few repeats.
+// Fusion endless paths: only the four with an axis Ascension does not
+// already give (crit chance, armor+siphon, HP+regen, knockback). Pure
+// stat-combo duplicates of Ascension cards were removed 28 Dec 2026.
 const FUSIONS = [
- {id:'f_mightarea',icon:'up:nova',name:'FUSION: TITAN NOVA',desc:'+10% might, +8% area',delta:()=>'MIGHT ×'+stats.might.toFixed(2)+' · AREA ×'+stats.area.toFixed(2),apply:st=>{st.might*=1.10;st.area*=1.08;}},
- {id:'f_hastecdr',icon:'up:rate',name:'FUSION: TEMPO ENGINE',desc:'+7% fire rate, spells 5% faster',delta:()=>'FIRE UP · CDR ×'+stats.cdr.toFixed(2),apply:st=>{st.fireRate=Math.min(20,st.fireRate*1.07);st.cdr*=0.95;}},
- {id:'f_crit',icon:'up:crit',name:'FUSION: DEATH MARK',desc:'+4% crit chance, crits +0.35x',delta:()=>'CRIT '+Math.round(stats.crit*100)+'% · ×'+stats.critDmg.toFixed(1),apply:st=>{st.crit=Math.min(0.85,st.crit+0.04);st.critDmg+=0.35;}},
- {id:'f_bloodarmor',icon:'up:armor',name:'FUSION: BLOOD PLATE',desc:'+3 armor, heal 0.04% of damage dealt',delta:()=>'ARMOR '+stats.armor+' → '+(stats.armor+3)+' · SIPHON '+(Math.min(LIFESTEAL_LIMIT,stats.lifesteal)*100).toFixed(2)+'% → '+(Math.min(LIFESTEAL_LIMIT,stats.lifesteal+0.00035)*100).toFixed(2)+'%',apply:st=>{st.armor+=3;st.lifesteal=Math.min(LIFESTEAL_LIMIT,st.lifesteal+0.00035);}},
- {id:'f_dashspeed',icon:'up:speed',name:'FUSION: PHANTOM STRIDE',desc:'Dash 8% faster, +6% speed',delta:()=>'SPEED '+Math.round(stats.speed)+' → '+Math.round(Math.min(940,stats.speed*1.06)),apply:st=>{st.dashMul*=0.92;st.speed=Math.min(940,st.speed*1.06);}},
- {id:'f_spellarea',icon:'spell:missiles',name:'FUSION: ARCANE BLOOM',desc:'+12% spell damage, +7% area',delta:()=>'SPELL ×'+stats.spellPow.toFixed(2)+' · AREA ×'+stats.area.toFixed(2),apply:st=>{st.spellPow*=1.12;st.area*=1.07;}},
- {id:'f_throne',icon:'up:pierce',name:'FUSION: KINGSLAYER',desc:'+10% boss damage, execute +2%',delta:()=>'BOSS ×'+stats.bossDmg.toFixed(2)+' · EXEC '+Math.round(stats.execute*100)+'%',apply:st=>{st.bossDmg*=1.10;st.execute=Math.min(0.5,st.execute+0.02);}},
- {id:'f_resgreed',icon:'up:xp',name:'FUSION: VOID HARVEST',desc:'+15% Resonance, +12% XP',delta:()=>'RES ×'+stats.resonanceMul.toFixed(2)+' · XP ×'+stats.xpMul.toFixed(2),apply:st=>{st.resonanceMul*=1.15;st.xpMul*=1.12;}},
- {id:'f_vitalregen',icon:'up:hp',name:'FUSION: ETERNAL HEART',desc:'+5% max HP, +0.3 regen/s',delta:()=>'MAX HP '+stats.maxHp+' · REGEN '+stats.regen.toFixed(2)+' → '+Math.min(REGEN_LIMIT,stats.regen+0.3).toFixed(2),apply:(st,pl)=>{st.maxHp=Math.round(st.maxHp*1.05);pl.hp=Math.min(st.maxHp,pl.hp+st.maxHp*0.05);st.regen=Math.min(REGEN_LIMIT,st.regen+0.3);}},
- {id:'f_overflow',icon:'up:multi',name:'FUSION: STAR LANCE',desc:'+1 pierce, +8% might',delta:()=>'PIERCE '+stats.pierce+' → '+(stats.pierce+1),apply:st=>{st.pierce+=1;st.might*=1.08;}},
- {id:'f_stormcdr',icon:'up:bolt',name:'FUSION: TEMPEST LOOP',desc:'+1 chain lightning, spells 4% faster',delta:()=>'CHAINS '+stats.lightning+' → '+(stats.lightning+1),apply:st=>{st.lightning+=1;st.cdr*=0.96;}},
- {id:'f_orbitbonk',icon:'up:orbit',name:'FUSION: BONK ORBIT',desc:'+20% knockback, +6% area',delta:()=>'KNOCKBACK ×'+stats.knockback.toFixed(2),apply:st=>{st.knockback*=1.20;st.area*=1.06;}},
+ {id:'f_crit',icon:'fusion:deathmark',name:'FUSION: DEATH MARK',desc:'+4% crit chance, crits +0.35x',delta:()=>'CRIT '+Math.round(stats.crit*100)+'% · ×'+stats.critDmg.toFixed(1),apply:st=>{st.crit=Math.min(0.85,st.crit+0.04);st.critDmg+=0.35;}},
+ {id:'f_bloodarmor',icon:'fusion:bloodplate',name:'FUSION: BLOOD PLATE',desc:'+3 armor, heal 0.04% of damage dealt',delta:()=>'ARMOR '+stats.armor+' → '+(stats.armor+3)+' · SIPHON '+(Math.min(LIFESTEAL_LIMIT,stats.lifesteal)*100).toFixed(2)+'% → '+(Math.min(LIFESTEAL_LIMIT,stats.lifesteal+0.00035)*100).toFixed(2)+'%',apply:st=>{st.armor+=3;st.lifesteal=Math.min(LIFESTEAL_LIMIT,st.lifesteal+0.00035);}},
+ {id:'f_vitalregen',icon:'fusion:eternalheart',name:'FUSION: ETERNAL HEART',desc:'+5% max HP, +0.3 regen/s',delta:()=>'MAX HP '+stats.maxHp+' · REGEN '+stats.regen.toFixed(2)+' → '+Math.min(REGEN_LIMIT,stats.regen+0.3).toFixed(2),apply:(st,pl)=>{st.maxHp=Math.round(st.maxHp*1.05);pl.hp=Math.min(st.maxHp,pl.hp+st.maxHp*0.05);st.regen=Math.min(REGEN_LIMIT,st.regen+0.3);}},
+ {id:'f_orbitbonk',icon:'fusion:bonkorbit',name:'FUSION: BONK ORBIT',desc:'+20% knockback, +6% area',delta:()=>'KNOCKBACK ×'+stats.knockback.toFixed(2),apply:st=>{st.knockback*=1.20;st.area*=1.06;}},
 ];
 const SYNERGIES = [
- {id:'critboom',icon:'up:crit',name:'SYNERGY: CRIT DETONATION',need:['critdmg','might'],desc:'Crits explode into nearby enemies',delta:()=>'CRIT BOOM LV '+stats.critBoom+' → '+(stats.critBoom+1),apply:st=>{st.critBoom+=1;}},
- {id:'bloodmoon',icon:'up:regen',name:'SYNERGY: BLOOD MOON',need:['lifesteal','execute'],desc:'Execute threshold +5%',delta:()=>'EXECUTE +5%',apply:st=>{st.execute=Math.min(0.5,st.execute+0.05);}},
- {id:'stormweave',icon:'up:bolt',name:'SYNERGY: STORM WEAVE',need:['cdr','spellpow'],desc:'Spells +15% damage, 6% faster again',delta:()=>'SPELL ×1.15 · CDR ×0.94',apply:st=>{st.spellPow*=1.15; st.cdr*=0.94;}},
- {id:'voidheart',icon:'up:nova',name:'SYNERGY: VOID HEART',need:['area','resonance'],desc:'+10% area, +20% Resonance, +10% might',delta:()=>'AREA/RES/MIGHT UP',apply:st=>{st.area*=1.10; st.resonanceMul*=1.20; st.might*=1.10;}},
+ {id:'critboom',icon:'synergy:critboom',name:'SYNERGY: CRIT DETONATION',need:['critdmg','might'],desc:'Crits explode into nearby enemies',delta:()=>'CRIT BOOM LV '+stats.critBoom+' → '+(stats.critBoom+1),apply:st=>{st.critBoom+=1;}},
+ {id:'bloodmoon',icon:'synergy:bloodmoon',name:'SYNERGY: BLOOD MOON',need:['lifesteal','execute'],desc:'Execute threshold +5%',delta:()=>'EXECUTE +5%',apply:st=>{st.execute=Math.min(0.5,st.execute+0.05);}},
+ {id:'stormweave',icon:'synergy:stormweave',name:'SYNERGY: STORM WEAVE',need:['cdr','spellpow'],desc:'Spells +15% damage, 6% faster again',delta:()=>'SPELL ×1.15 · CDR ×0.94',apply:st=>{st.spellPow*=1.15; st.cdr*=0.94;}},
+ {id:'voidheart',icon:'synergy:voidheart',name:'SYNERGY: VOID HEART',need:['area','resonance'],desc:'+10% area, +20% Resonance, +10% might',delta:()=>'AREA/RES/MIGHT UP',apply:st=>{st.area*=1.10; st.resonanceMul*=1.20; st.might*=1.10;}},
 ];
 function endlessCards() {
   const taken = run.endlessTaken || (run.endlessTaken = {});
@@ -5517,6 +5509,16 @@ const ICON_MOTIFS = {
   'up:armor':m=>{m.R(4,2,8,3);m.R(3,5,10,5);m.L(3,10,8,14);m.L(13,10,8,14);m.R(7,4,2,7,'W');m.P(8,12,'D');},
   'up:hp':m=>{m.R(3,2,3,1);m.R(10,2,3,1);m.R(2,3,5,1);m.R(9,3,5,1);m.R(2,4,12,2);m.R(3,6,10,2);m.R(4,8,8,1);m.R(5,9,6,1);m.R(6,10,4,1);m.R(7,11,2,2);m.R(3,4,2,2,'W');m.P(5,3,'W');m.R(11,6,2,2,'D');m.R(9,8,2,1,'D');m.P(8,10,'D');m.P(8,6,'W');},
   'up:xp':m=>{m.D(8,7,5);m.D(8,7,2,'W');m.L(8,12,8,14,'D');m.P(3,3,'W');m.P(13,4,'W');},
+  // fusions (distinct from every Ascension icon)
+  'fusion:deathmark':m=>{m.C(8,8,6);m.L(4,4,12,12,'W');m.L(12,4,4,12,'W');m.P(8,8,'K');m.P(8,1,'D');m.P(8,14,'D');},
+  'fusion:bloodplate':m=>{m.R(4,2,8,3);m.R(3,5,10,5);m.L(3,10,8,14);m.L(13,10,8,14);m.P(8,5,'W');m.R(7,6,3,4,'D');m.P(8,11,'D');},
+  'fusion:eternalheart':m=>{m.C(8,8,7,'D');m.R(3,3,3,1);m.R(10,3,3,1);m.R(2,4,12,2);m.R(3,6,10,2);m.R(5,8,6,1);m.R(6,9,4,1);m.R(7,10,2,2);m.R(7,4,2,6,'W');m.R(5,6,6,2,'W');},
+  'fusion:bonkorbit':m=>{m.C(8,8,6,'D');m.R(3,3,7,4);m.R(4,4,5,1,'W');m.R(6,7,3,6,'D');[[14,8],[8,14],[2,8]].forEach(([x,y])=>m.R(x-1,y-1,2,2,'W'));},
+  // synergies (distinct pair motifs)
+  'synergy:critboom':m=>{m.D(8,8,3,'W');for(let i=0;i<8;i++){const a=i/8*Math.PI*2;m.L(8+Math.cos(a)*4,8+Math.sin(a)*4,8+Math.cos(a)*7,8+Math.sin(a)*7,i%2?'D':'A');}m.P(8,8,'K');},
+  'synergy:bloodmoon':m=>{m.C(7,8,6,'A',true);m.C(11,6,5,'K',true);m.P(4,4,'W');m.P(13,12,'D');m.P(12,3,'W');},
+  'synergy:stormweave':m=>{for(let i=0;i<36;i++){const a=i*0.45,r=i*0.17;m.P(Math.round(8+Math.cos(a)*r),Math.round(8+Math.sin(a)*r),i%4?'A':'D');}m.L(10,2,6,8,'W');m.L(6,8,9,8,'W');m.L(9,8,5,14,'W');},
+  'synergy:voidheart':m=>{m.D(8,8,7,'D');m.R(4,4,3,1);m.R(10,4,3,1);m.R(3,5,11,2);m.R(4,7,9,2);m.R(6,9,5,1);m.R(7,10,3,2);m.P(8,7,'W');},
   // power-ups
   bonk:m=>{m.R(2,2,9,5);m.R(3,3,7,1,'W');m.R(6,7,3,7,'D');for(let i=0;i<6;i++){const a=i/6*Math.PI*2;m.P(Math.round(12+Math.cos(a)*3),Math.round(8+Math.sin(a)*5),'W');}},
   vacuum:m=>{m.C(8,8,6);m.C(8,8,3,'W');m.P(8,8,'D');m.L(8,1,8,4,'W');m.L(1,8,4,8,'W');m.L(12,8,15,8,'W');},
@@ -7369,8 +7371,9 @@ function renderSynergies() {
       syn.need.map(nameOf).join('  +  '))).join('') +
     '<h3 class="syn-head">ASCENSION — endless upgrade paths, rank up forever</h3>' +
     ENDLESS.map(d => card(d.icon, '#c084fc', d.name, d.desc, '')).join('') +
-    '<h3 class="syn-head">FUSIONS — two upgrades in one card</h3>' +
-    FUSIONS.map(d => card(d.icon, '#7ef0d4', d.name.replace('FUSION: ', ''), d.desc, '')).join('');
+    '<p class="spells-note">Fusion cards also join the draft in-run — ' +
+    FUSIONS.map(d => d.name.replace('FUSION: ', '')).join(' · ') +
+    ' — each packs a second axis into one pick.</p>';
 }
 function renderAchievements() {
   evaluateAchievements();

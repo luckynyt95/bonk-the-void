@@ -398,7 +398,7 @@ Unique 16x16 small-pixel icons for every spell/power-up/upgrade (cards, home, sh
 
 ## v26 card draft (27 Dec 2026)
 
-Structured 3-slot level-up draft across offense/spell/endless/utility/survival axes at every stage, anti-repeat offer memory, guaranteed ascension/synergy slot in every draft, 12 fusion paths so a fully built run still drafts from 31+ distinct evolving cards. Heal/coins filler never offered. Assets `?v=17`.
+Structured 3-slot level-up draft across offense/spell/endless/utility/survival axes at every stage, anti-repeat offer memory, guaranteed ascension/synergy slot in every draft, 4 fusion paths so a fully built run still drafts from 24 distinct evolving cards. Heal/coins filler never offered. Assets `?v=17`.
 ## v27 (27 Dec 2026)
 
 Combo display removed; ascension cards/home/HUD no longer use the old label; bosses have no spawn shield so the HP bar moves from the first hit; ground tiles fill the whole view including past the world border. Assets `?v=18`.
