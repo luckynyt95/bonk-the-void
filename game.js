@@ -690,6 +690,7 @@ const QUEST_POOL = [
 function questDateKey(d) { d = d || new Date(); return d.toISOString().slice(0, 10); } // UTC day
 function ensureQuests() {
   const today = questDateKey();
+  if (!meta.cardUnlocks || typeof meta.cardUnlocks !== 'object' || Array.isArray(meta.cardUnlocks)) meta.cardUnlocks = {};
   if (!meta.synergyUnlocks || typeof meta.synergyUnlocks !== 'object' || Array.isArray(meta.synergyUnlocks)) meta.synergyUnlocks = {};
   if (!meta.quests || meta.quests.date !== today) {
     const seed = hashStr('quests-' + today);
@@ -786,25 +787,48 @@ const FUSIONS = [
 ];
 const SYNERGIES = [
  {id:'critboom',icon:'synergy:critboom',name:'SYNERGY: CRIT DETONATION',need:['critdmg','might'],desc:'Crits explode into nearby enemies',delta:()=>'CRIT BOOM LV '+stats.critBoom+' → '+(stats.critBoom+1),apply:st=>{st.critBoom+=1;}},
- {id:'bloodmoon',unlock:{label:'Defeat 5 bosses total',goal:5,cur:()=>Math.max(meta.bossesTotal||0,meta.totalBosses||0)},icon:'synergy:bloodmoon',name:'SYNERGY: BLOOD MOON',need:['lifesteal','execute'],desc:'Execute threshold +5%',delta:()=>'EXECUTE +5%',apply:st=>{st.execute=Math.min(0.5,st.execute+0.05);}},
+ {id:'bloodmoon',icon:'synergy:bloodmoon',name:'SYNERGY: BLOOD MOON',need:['lifesteal','execute'],desc:'Execute threshold +5%',delta:()=>'EXECUTE +5%',apply:st=>{st.execute=Math.min(0.5,st.execute+0.05);}},
  {id:'stormweave',icon:'synergy:stormweave',name:'SYNERGY: STORM WEAVE',need:['cdr','spellpow'],desc:'Spells +15% damage, 6% faster again',delta:()=>'SPELL ×1.15 · CDR ×0.94',apply:st=>{st.spellPow*=1.15; st.cdr*=0.94;}},
- {id:'voidheart',unlock:{label:'Reach Sector 6',goal:6,cur:()=>Math.max(meta.bestTier||0,(typeof run!=='undefined'&&run)?run.tier||0:0)},icon:'synergy:voidheart',name:'SYNERGY: VOID HEART',need:['area','resonance'],desc:'+10% area, +20% Resonance, +10% might',delta:()=>'AREA/RES/MIGHT UP',apply:st=>{st.area*=1.10; st.resonanceMul*=1.20; st.might*=1.10;}},
+ {id:'voidheart',icon:'synergy:voidheart',name:'SYNERGY: VOID HEART',need:['area','resonance'],desc:'+10% area, +20% Resonance, +10% might',delta:()=>'AREA/RES/MIGHT UP',apply:st=>{st.area*=1.10; st.resonanceMul*=1.20; st.might*=1.10;}},
 ];
-function synergyUnlocked(syn) { return !syn.unlock || syn.unlock.cur() >= syn.unlock.goal; }
-function evaluateSynergyUnlocks(announce) {
-  meta.synergyUnlocks = meta.synergyUnlocks || {};
+// Card progression: half of Synergy / Fusion / Ascension is open from the
+// start; the rest unlocks in groups at Level 20 / 50 / 100 (best level
+// reached in any run, or the current run's level — unlocks apply at once).
+const CARD_UNLOCK_LEVELS = {
+  // Level 20 group
+  lifesteal:20, execute:20, bossshred:20, bloodmoon:20, f_bloodarmor:20,
+  // Level 50 group
+  resonance:50, dash:50, voidheart:50, f_orbitbonk:50,
+  // Level 100 group
+  overflow:100, orbitx:100, stormx:100,
+};
+for (const def of ENDLESS.concat(FUSIONS, SYNERGIES))
+  if (CARD_UNLOCK_LEVELS[def.id]) def.unlockLevel = CARD_UNLOCK_LEVELS[def.id];
+function bestLevelReached() {
+  return Math.max(meta.bestLevel || 0, (typeof player !== 'undefined' && player) ? player.level || 0 : 0);
+}
+function cardUnlocked(def) { return !def.unlockLevel || bestLevelReached() >= def.unlockLevel; }
+const synergyUnlocked = cardUnlocked;
+function evaluateCardUnlocks(announce) {
+  meta.cardUnlocks = meta.cardUnlocks || {};
   let changed = false;
-  for (const syn of SYNERGIES) {
-    if (syn.unlock && !meta.synergyUnlocks[syn.id] && synergyUnlocked(syn)) {
-      meta.synergyUnlocks[syn.id] = true; changed = true;
-      if (announce) subtoast('SYNERGY UNLOCKED — ' + syn.name.replace('SYNERGY: ', ''));
+  for (const lvl of [20, 50, 100]) {
+    if (!meta.cardUnlocks[lvl] && bestLevelReached() >= lvl) {
+      meta.cardUnlocks[lvl] = true; changed = true;
+      if (announce) {
+        const names = ENDLESS.concat(FUSIONS, SYNERGIES)
+          .filter(d => d.unlockLevel === lvl)
+          .map(d => d.name.replace(/^(SYNERGY|FUSION): /, ''));
+        subtoast('LEVEL ' + lvl + ' — NEW CARDS UNLOCKED: ' + names.join(' · '));
+      }
     }
   }
   if (changed) saveMeta();
 }
+const evaluateSynergyUnlocks = evaluateCardUnlocks;
 function endlessCards() {
   const taken = run.endlessTaken || (run.endlessTaken = {});
-  const cards = ENDLESS.concat(FUSIONS).filter(d => d.id !== 'lifesteal' || stats.lifesteal < LIFESTEAL_LIMIT).map(d => ({ id:'end:'+d.id, endless:d.id, fusion:d.id.startsWith('f_'), iconKey:d.icon, rare:!!d.rare, name:d.name+' '+(taken[d.id] ? 'LV '+(taken[d.id]+1) : ''),
+  const cards = ENDLESS.concat(FUSIONS).filter(d => cardUnlocked(d) && (d.id !== 'lifesteal' || stats.lifesteal < LIFESTEAL_LIMIT)).map(d => ({ id:'end:'+d.id, endless:d.id, fusion:d.id.startsWith('f_'), iconKey:d.icon, rare:!!d.rare, name:d.name+' '+(taken[d.id] ? 'LV '+(taken[d.id]+1) : ''),
     desc:d.desc+' · rank '+(taken[d.id]||0)+' → '+((taken[d.id]||0)+1), delta:d.delta, apply:d.apply }));
   for (const syn of SYNERGIES) if (synergyUnlocked(syn) && syn.need.every(id => (taken[id]||0) >= 1))
     cards.push({ id:'syn:'+syn.id, endless:syn.id, synergy:true, iconKey:syn.icon, rare:true, name:syn.name,
@@ -4870,6 +4894,7 @@ function gainXp(v, uncapped) {
   }
   if (player.level % 25 === 0) run.milestonePending = true; // ad at next natural break
   if (!gained) return;
+  evaluateCardUnlocks(true);
   // v15: never queue 10+ cards. Max 3 choices waiting; extra levels auto-merge
   // into coins + heal so one huge XP vacuum cannot bury the player in cards.
   const room = Math.max(0, 3 - pendingLevels);
@@ -7385,14 +7410,26 @@ function renderSynergies() {
       return card(syn.icon, open ? '#ffd166' : '#6b7280',
         (open ? '' : '🔒 ') + syn.name.replace('SYNERGY: ', ''), syn.desc,
         open ? syn.need.map(nameOf).join('  +  ')
-             : 'LOCKED — ' + syn.unlock.label + '  (' + Math.min(syn.unlock.cur(), syn.unlock.goal) + '/' + syn.unlock.goal + ')',
+             : 'LOCKED — Reach Level ' + syn.unlockLevel + '  (' + Math.min(bestLevelReached(), syn.unlockLevel) + '/' + syn.unlockLevel + ')',
         !open);
     }).join('') +
-    '<h3 class="syn-head">ASCENSION — endless upgrade paths, rank up forever</h3>' +
-    ENDLESS.map(d => card(d.icon, '#c084fc', d.name, d.desc, '')).join('') +
-    '<p class="spells-note">Fusion cards also join the draft in-run — ' +
-    FUSIONS.map(d => d.name.replace('FUSION: ', '')).join(' · ') +
-    ' — each packs a second axis into one pick.</p>';
+    '<h3 class="syn-head">FUSIONS — ' + FUSIONS.filter(cardUnlocked).length + '/' + FUSIONS.length + ' unlocked · one pick, two axes</h3>' +
+    FUSIONS.map(d => {
+      const open = cardUnlocked(d);
+      return card(d.icon, open ? '#fb923c' : '#6b7280',
+        (open ? '' : '🔒 ') + d.name.replace('FUSION: ', ''), d.desc,
+        open ? '' : 'LOCKED — Reach Level ' + d.unlockLevel + '  (' + Math.min(bestLevelReached(), d.unlockLevel) + '/' + d.unlockLevel + ')',
+        !open);
+    }).join('') +
+    '<h3 class="syn-head">ASCENSION — ' + ENDLESS.filter(cardUnlocked).length + '/' + ENDLESS.length + ' unlocked · endless paths, rank up forever</h3>' +
+    ENDLESS.map(d => {
+      const open = cardUnlocked(d);
+      return card(d.icon, open ? '#c084fc' : '#6b7280',
+        (open ? '' : '🔒 ') + d.name, d.desc,
+        open ? '' : 'LOCKED — Reach Level ' + d.unlockLevel + '  (' + Math.min(bestLevelReached(), d.unlockLevel) + '/' + d.unlockLevel + ')',
+        !open);
+    }).join('') +
+    '<p class="spells-note">Half of every path is open from the start. New Synergy, Fusion and Ascension cards unlock at Level 20, 50 and 100 — your best level counts.</p>';
 }
 function renderAchievements() {
   evaluateAchievements();
