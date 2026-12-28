@@ -1,6 +1,7 @@
 # BONK THE VOID — Version 1.1
 
-**Play online:** https://luckynyt95.github.io/bonk-the-void/
+**Play online:** https://bonk-the-void.netlify.app/
+**Play online (mirror):** https://luckynyt95.github.io/bonk-the-void/
 **Repository:** https://github.com/luckynyt95/bonk-the-void
 
 > **Copyright © 2026 Lucky Verma. All rights reserved.**
