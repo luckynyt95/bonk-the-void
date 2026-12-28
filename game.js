@@ -897,7 +897,7 @@ const powerUnlocked = id => !POWERUPS[id] || !POWERUPS[id].cost || !!(meta.power
 
 // ---------------- Audio: viby generative music + soothing SFX ----------------
 const AudioSys = {
-  ctx: null, master: null, musicGain: null, sfxGain: null,
+  ctx: null, master: null, limiter: null, musicGain: null, sfxGain: null,
   muted: !!meta.muted, portalMuted: false, adMuted: false, volume: meta.volume,
   step: 0, stepTimer: 0, nextStepAt: 0, noiseBuf: null, musicOn:false, beatPhase: 0, lastShoot: 0, lastGem: 0, lastSqueak: 0, lastKillNote: 0,
   init() {
@@ -910,14 +910,22 @@ const AudioSys = {
       this.musicGain = this.ctx.createGain(); this.musicGain.gain.value = 0.95;
       this.sfxGain = this.ctx.createGain(); this.sfxGain.gain.value = 0.9;
       this.musicGain.connect(this.master); this.sfxGain.connect(this.master);
-      this.master.connect(this.ctx.destination);
+      // Brick-wall style limiter: master runs 4x hotter (see applyVolume)
+      // and this catches the peaks, so it gets much louder without clipping.
+      this.limiter = this.ctx.createDynamicsCompressor();
+      this.limiter.threshold.value = -7; this.limiter.knee.value = 3;
+      this.limiter.ratio.value = 16; this.limiter.attack.value = 0.003;
+      this.limiter.release.value = 0.22;
+      this.master.connect(this.limiter); this.limiter.connect(this.ctx.destination);
       this.applyVolume();
       if (this.ctx.state === 'suspended') this.ctx.resume();
       // iOS/Safari unlock: play a silent buffer inside the user gesture
       try { const b=this.ctx.createBuffer(1,1,this.ctx.sampleRate),src=this.ctx.createBufferSource(); src.buffer=b; src.connect(this.ctx.destination); src.start(0); } catch(e) {}
     } catch (e) { this.ctx = null; }
   },
-  applyVolume() { if (this.master) this.master.gain.value = (this.muted || this.portalMuted || this.adMuted) ? 0 : this.volume * 0.85; },
+  // 4x the old master level (0.85 -> 3.4); the limiter above keeps peaks
+  // under full scale, so quiet sounds are 4x and loud hits never clip.
+  applyVolume() { if (this.master) this.master.gain.value = (this.muted || this.portalMuted || this.adMuted) ? 0 : this.volume * 3.4; },
   setPortalMuted(m) { this.portalMuted = !!m; this.applyVolume(); },
   setAdMuted(m) { this.adMuted = !!m; this.applyVolume(); },
   setVolume(v) { this.volume = clamp(v, 0, 1); meta.volume = this.volume; saveMeta(); this.applyVolume(); },
