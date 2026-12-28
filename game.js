@@ -2425,7 +2425,7 @@ function director(dt) {
       // Flattened + hard-capped HP growth (was compounding boss# x lap x
       // level x DPS x time x tier, so HP ballooned every boss). Now each
       // factor is small and capped; total growth stays readable.
-      hpMul: def.hpMul * 12.8 * hell * bossScale * (variant ? variant.hp : 1) // boss HP x4 (28 Dec); sector 11+ hell scaling; 1.4x/sector from S4
+      hpMul: def.hpMul * 12.8 * (run.bossCount <= 3 ? 0.5 : 1) * hell * bossScale * (variant ? variant.hp : 1) // boss HP x4, first 3 bosses halved (28 Dec); sector 11+ hell; 1.4x/sector from S4
         * (1 + Math.min(1.4, (run.bossCount - 1) * 0.09))          // +6%/boss, cap +65%
         * (1 + Math.min(0.30, lap * 0.15))                          // lap bonus, cap +30%
         * (1 + Math.min(0.6, player.level * 0.006))                // hero level, cap +20%
