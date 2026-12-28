@@ -10,6 +10,9 @@ const TIER_TIME = 120;                     // tier up every 2:00
 const BOSS_EVERY = 120;                    // named boss every 2:00 (first at 1:30)
 const DASH_TIME = 0.35;                    // fixed-direction dash burst; cooldown is 2s
 const REGEN_LIMIT = 8;                     // HP per second, every source combined
+const REGEN_STEP = 0.45;                   // per Regeneration card: a slow climb to the limit
+const LIFESTEAL_LIMIT = 0.03;              // heal at most 3% of damage dealt, every source combined
+const SIPHON_STEP = 0.0007;                // +0.07% per Blood Siphon card: ~43 picks to the limit
 const BUILD_STAMP = '1.1';
 const VERSION_NAME = '1.1';
 const $ = id => document.getElementById(id);
@@ -734,7 +737,7 @@ const UPGRADES = [
   { id: 'knockback', icon: 'up:knockback', name: 'BONK FORCE', stem: 'ARP', desc: '+35% knockback on every hit', max: 8, capped: s => s.knockback >= 4.2, apply: s => { s.knockback = Math.min(4.2, s.knockback * 1.35); } },
   { id: 'speed',  icon: 'up:speed', name: 'Phase Stride', stem: 'SHAKER',   desc: '+12% move speed',               max: 10, capped: s => s.speed >= 820, apply: s => { s.speed = Math.min(820, Math.max(s.speed * 1.12, s.speed + 22)); } },
   { id: 'magnet', icon: 'up:magnet', name: 'Gem Magnet',   stem: 'SHAKER',   desc: '+18% XP pickup radius',         max: 6, capped: s => s.magnet >= 260, apply: s => { s.magnet = Math.min(260, s.magnet * 1.18); } },
-  { id: 'regen',  icon: 'up:regen', name: 'Regeneration', stem: 'WARM PAD', desc: '+0.8 HP regenerated / second',  max: 7, capped: s => s.regen >= REGEN_LIMIT, apply: s => { s.regen = Math.min(REGEN_LIMIT, s.regen + 0.8); } },
+  { id: 'regen',  icon: 'up:regen', name: 'Regeneration', stem: 'WARM PAD', desc: '+0.45 HP regenerated / second',  max: 16, capped: s => s.regen >= REGEN_LIMIT, apply: s => { s.regen = Math.min(REGEN_LIMIT, s.regen + REGEN_STEP); } },
   { id: 'crit',   icon: 'up:crit', name: 'Critical Core',stem: 'ARP',      desc: '+12% crit chance (3x damage)',  max: 6, capped: s => s.crit >= 0.75, apply: s => { s.crit = Math.min(0.75, s.crit + 0.12); } },
   { id: 'armor',  icon: 'up:armor', name: 'Void Armor',   stem: 'WARM PAD', desc: '+2 armor, take less damage',    max: 12, apply: s => { s.armor += 2; } },
   { id: 'hp',     icon: 'up:hp', name: 'Max HP',     stem: 'WARM PAD', desc: '+25 max HP and heal 25',        max: 20, apply: (s, p) => { s.maxHp += 25; p.hp = Math.min(s.maxHp, p.hp + 25); } },
@@ -759,7 +762,7 @@ const ENDLESS = [
  {id:'area',icon:'up:nova',name:'VOID EXPANSION',desc:'+12% area: orbit, nova, blasts grow',delta:()=>'AREA ×'+stats.area.toFixed(2)+' → ×'+(stats.area*1.12).toFixed(2),apply:st=>{st.area*=1.12;}},
  {id:'spellpow',icon:'spell:missiles',name:'ARCANE OVERDRIVE',desc:'+20% spell damage',delta:()=>'SPELL ×'+stats.spellPow.toFixed(2)+' → ×'+(stats.spellPow*1.20).toFixed(2),apply:st=>{st.spellPow*=1.20;}},
  {id:'cdr',icon:'spell:spiralnova',name:'CHRONO WEAVE',desc:'Spells recharge 8% faster',delta:()=>'COOLDOWN ×'+stats.cdr.toFixed(2)+' → ×'+(stats.cdr*0.92).toFixed(2),apply:st=>{st.cdr*=0.92;}},
- {id:'lifesteal',icon:'up:regen',name:'BLOOD SIPHON',desc:'Heal from damage dealt',delta:()=>'SIPHON '+(Math.min(0.10,stats.lifesteal)*100).toFixed(2)+'% → '+(Math.min(0.10,stats.lifesteal+0.0015)*100).toFixed(2)+'%',apply:st=>{st.lifesteal=Math.min(0.10,st.lifesteal+0.0015);}},
+ {id:'lifesteal',icon:'up:regen',name:'BLOOD SIPHON',desc:'Heal 0.07% of damage dealt',delta:()=>'SIPHON '+(Math.min(LIFESTEAL_LIMIT,stats.lifesteal)*100).toFixed(2)+'% → '+(Math.min(LIFESTEAL_LIMIT,stats.lifesteal+SIPHON_STEP)*100).toFixed(2)+'%',apply:st=>{st.lifesteal=Math.min(LIFESTEAL_LIMIT,st.lifesteal+SIPHON_STEP);}},
  {id:'execute',icon:'up:pierce',name:'VOID EXECUTION',desc:'Enemies under threshold take 2.2x',delta:()=>'EXECUTE '+(stats.execute*100).toFixed(0)+'% → '+((stats.execute+0.03)*100).toFixed(0)+'% HP',apply:st=>{st.execute=Math.min(0.45,st.execute+0.03);}},
  {id:'bossshred',icon:'up:armor',name:'THRONE SHREDDER',desc:'+15% damage to bosses and elites',delta:()=>'BOSS DMG ×'+stats.bossDmg.toFixed(2)+' → ×'+(stats.bossDmg*1.15).toFixed(2),apply:st=>{st.bossDmg*=1.15;}},
  {id:'resonance',icon:'up:xp',name:'RESONANCE HEART II',desc:'+25% Resonance from kills',delta:()=>'RESONANCE ×'+stats.resonanceMul.toFixed(2)+' → ×'+(stats.resonanceMul*1.25).toFixed(2),apply:st=>{st.resonanceMul*=1.25;}},
@@ -778,12 +781,12 @@ const FUSIONS = [
  {id:'f_mightarea',icon:'up:nova',name:'FUSION: TITAN NOVA',desc:'+10% might, +8% area',delta:()=>'MIGHT ×'+stats.might.toFixed(2)+' · AREA ×'+stats.area.toFixed(2),apply:st=>{st.might*=1.10;st.area*=1.08;}},
  {id:'f_hastecdr',icon:'up:rate',name:'FUSION: TEMPO ENGINE',desc:'+7% fire rate, spells 5% faster',delta:()=>'FIRE UP · CDR ×'+stats.cdr.toFixed(2),apply:st=>{st.fireRate=Math.min(20,st.fireRate*1.07);st.cdr*=0.95;}},
  {id:'f_crit',icon:'up:crit',name:'FUSION: DEATH MARK',desc:'+4% crit chance, crits +0.35x',delta:()=>'CRIT '+Math.round(stats.crit*100)+'% · ×'+stats.critDmg.toFixed(1),apply:st=>{st.crit=Math.min(0.85,st.crit+0.04);st.critDmg+=0.35;}},
- {id:'f_bloodarmor',icon:'up:armor',name:'FUSION: BLOOD PLATE',desc:'+3 armor, +siphon',delta:()=>'ARMOR '+stats.armor+' → '+(stats.armor+3),apply:st=>{st.armor+=3;st.lifesteal=Math.min(0.10,st.lifesteal+0.0008);}},
+ {id:'f_bloodarmor',icon:'up:armor',name:'FUSION: BLOOD PLATE',desc:'+3 armor, heal 0.04% of damage dealt',delta:()=>'ARMOR '+stats.armor+' → '+(stats.armor+3)+' · SIPHON '+(Math.min(LIFESTEAL_LIMIT,stats.lifesteal)*100).toFixed(2)+'% → '+(Math.min(LIFESTEAL_LIMIT,stats.lifesteal+0.00035)*100).toFixed(2)+'%',apply:st=>{st.armor+=3;st.lifesteal=Math.min(LIFESTEAL_LIMIT,st.lifesteal+0.00035);}},
  {id:'f_dashspeed',icon:'up:speed',name:'FUSION: PHANTOM STRIDE',desc:'Dash 8% faster, +6% speed',delta:()=>'SPEED '+Math.round(stats.speed)+' → '+Math.round(Math.min(940,stats.speed*1.06)),apply:st=>{st.dashMul*=0.92;st.speed=Math.min(940,st.speed*1.06);}},
  {id:'f_spellarea',icon:'spell:missiles',name:'FUSION: ARCANE BLOOM',desc:'+12% spell damage, +7% area',delta:()=>'SPELL ×'+stats.spellPow.toFixed(2)+' · AREA ×'+stats.area.toFixed(2),apply:st=>{st.spellPow*=1.12;st.area*=1.07;}},
  {id:'f_throne',icon:'up:pierce',name:'FUSION: KINGSLAYER',desc:'+10% boss damage, execute +2%',delta:()=>'BOSS ×'+stats.bossDmg.toFixed(2)+' · EXEC '+Math.round(stats.execute*100)+'%',apply:st=>{st.bossDmg*=1.10;st.execute=Math.min(0.5,st.execute+0.02);}},
  {id:'f_resgreed',icon:'up:xp',name:'FUSION: VOID HARVEST',desc:'+15% Resonance, +12% XP',delta:()=>'RES ×'+stats.resonanceMul.toFixed(2)+' · XP ×'+stats.xpMul.toFixed(2),apply:st=>{st.resonanceMul*=1.15;st.xpMul*=1.12;}},
- {id:'f_vitalregen',icon:'up:hp',name:'FUSION: ETERNAL HEART',desc:'+5% max HP, +0.6 regen/s',delta:()=>'MAX HP '+stats.maxHp+' · REGEN '+stats.regen.toFixed(1)+' → '+Math.min(REGEN_LIMIT,stats.regen+0.6).toFixed(1),apply:(st,pl)=>{st.maxHp=Math.round(st.maxHp*1.05);pl.hp=Math.min(st.maxHp,pl.hp+st.maxHp*0.05);st.regen=Math.min(REGEN_LIMIT,st.regen+0.6);}},
+ {id:'f_vitalregen',icon:'up:hp',name:'FUSION: ETERNAL HEART',desc:'+5% max HP, +0.3 regen/s',delta:()=>'MAX HP '+stats.maxHp+' · REGEN '+stats.regen.toFixed(2)+' → '+Math.min(REGEN_LIMIT,stats.regen+0.3).toFixed(2),apply:(st,pl)=>{st.maxHp=Math.round(st.maxHp*1.05);pl.hp=Math.min(st.maxHp,pl.hp+st.maxHp*0.05);st.regen=Math.min(REGEN_LIMIT,st.regen+0.3);}},
  {id:'f_overflow',icon:'up:multi',name:'FUSION: STAR LANCE',desc:'+1 pierce, +8% might',delta:()=>'PIERCE '+stats.pierce+' → '+(stats.pierce+1),apply:st=>{st.pierce+=1;st.might*=1.08;}},
  {id:'f_stormcdr',icon:'up:bolt',name:'FUSION: TEMPEST LOOP',desc:'+1 chain lightning, spells 4% faster',delta:()=>'CHAINS '+stats.lightning+' → '+(stats.lightning+1),apply:st=>{st.lightning+=1;st.cdr*=0.96;}},
  {id:'f_orbitbonk',icon:'up:orbit',name:'FUSION: BONK ORBIT',desc:'+20% knockback, +6% area',delta:()=>'KNOCKBACK ×'+stats.knockback.toFixed(2),apply:st=>{st.knockback*=1.20;st.area*=1.06;}},
@@ -796,7 +799,7 @@ const SYNERGIES = [
 ];
 function endlessCards() {
   const taken = run.endlessTaken || (run.endlessTaken = {});
-  const cards = ENDLESS.concat(FUSIONS).map(d => ({ id:'end:'+d.id, endless:d.id, fusion:d.id.startsWith('f_'), iconKey:d.icon, rare:!!d.rare, name:d.name+' '+(taken[d.id] ? 'LV '+(taken[d.id]+1) : ''),
+  const cards = ENDLESS.concat(FUSIONS).filter(d => d.id !== 'lifesteal' || stats.lifesteal < LIFESTEAL_LIMIT).map(d => ({ id:'end:'+d.id, endless:d.id, fusion:d.id.startsWith('f_'), iconKey:d.icon, rare:!!d.rare, name:d.name+' '+(taken[d.id] ? 'LV '+(taken[d.id]+1) : ''),
     desc:d.desc+' · rank '+(taken[d.id]||0)+' → '+((taken[d.id]||0)+1), delta:d.delta, apply:d.apply }));
   for (const syn of SYNERGIES) if (syn.need.every(id => (taken[id]||0) >= 1))
     cards.push({ id:'syn:'+syn.id, endless:syn.id, synergy:true, iconKey:syn.icon, rare:true, name:syn.name,
@@ -2034,7 +2037,7 @@ async function startRun(daily) {
   updateHud(true);
 }
 
-const OVERLAYS = ['menu', 'howto', 'shop', 'costumes', 'levelup', 'pause', 'end', 'leaderboard', 'achievements', 'spells', 'feedback'];
+const OVERLAYS = ['menu', 'howto', 'shop', 'costumes', 'levelup', 'pause', 'end', 'leaderboard', 'achievements', 'spells', 'synergies', 'feedback'];
 function showOnly(id) { OVERLAYS.forEach(o => $(o).classList.toggle('hidden', o !== id)); }
 function headingIconKey(text) {
   const t = String(text || '').toUpperCase().replace(/\s+/g, ' ').trim();
@@ -3425,7 +3428,7 @@ function damageEnemy(e, dmg, kx, ky, opts) {
   if (e.type === 'boss' && !(opts && opts.bypassBossCap)) final = Math.min(final, e.maxHp * 0.016 + 25); // anti-melt: bosses are duels
   if (e.shield > 0) { const absorbed = Math.min(e.shield, final); e.shield -= absorbed; final -= absorbed; if (e.shield<=0) rings.push({x:e.x,y:e.y,r:e.r,maxR:e.r*2.2,life:0.35,color:'#2dd4bf'}); }
   e.hp -= final; e.flash = 0.09;
-  if (stats.lifesteal && player && !player.dead) player.hp = Math.min(stats.maxHp, player.hp + Math.min(2.5, final * Math.min(0.10, stats.lifesteal)));
+  if (stats.lifesteal && player && !player.dead) player.hp = Math.min(stats.maxHp, player.hp + Math.min(2.5, final * Math.min(LIFESTEAL_LIMIT, stats.lifesteal)));
   if (crit && stats.critBoom && !opts.boom) { for (const o of enemies) if (o !== e && !o.dead && dist2(o.x,o.y,e.x,e.y) < 150*150) damageEnemy(o, final * 0.35 * stats.critBoom, 0, 0, {boom:true,noCrit:true}); } if (!opts.dot) e.stunT = Math.max(e.stunT || 0, 0.28);
   // Knockback lives in its own velocity: enemy steering lerps vx/vy back to
   // chase speed every frame and used to erase bullet knockback (~18px, invisible).
@@ -6990,7 +6993,7 @@ function cardDelta(u) {
     case 'knockback': return 'KNOCKBACK ×' + f(stats.knockback,2) + ' → ×' + f(Math.min(4.2, stats.knockback * 1.35),2);
     case 'speed': return 'SPEED ' + f(stats.speed) + ' → ' + f(Math.min(820, Math.max(stats.speed * 1.12, stats.speed + 22)));
     case 'magnet': return 'MAGNET ' + f(stats.magnet) + ' → ' + f(Math.min(260, stats.magnet * 1.18));
-    case 'regen': return 'REGEN ' + f(stats.regen,1) + ' → ' + f(Math.min(REGEN_LIMIT, stats.regen + 0.8),1) + ' HP/s';
+    case 'regen': return 'REGEN ' + stats.regen.toFixed(2) + ' → ' + Math.min(REGEN_LIMIT, stats.regen + REGEN_STEP).toFixed(2) + ' HP/s';
     case 'crit': return 'CRIT ' + f(stats.crit * 100) + '% → ' + f(Math.min(75, stats.crit * 100 + 12)) + '%';
     case 'armor': return 'ARMOR ' + stats.armor + ' → ' + (stats.armor + 2);
     case 'hp': return 'MAX HP ' + stats.maxHp + ' → ' + (stats.maxHp + 25);
@@ -7351,6 +7354,23 @@ function renderSpells() {
      '<div class="spell-icon"><img class="px-icon spell-px" alt="" src="' + pixelIconUrl('spell:' + id, s.color) + '"></div>' +
     '<div class="spell-body"><b>' + s.name + '</b><span>' + s.desc + '</span>' +
     '<em>Cooldown ' + spellCooldown(id, 1).toFixed(1) + 's at LV1 → ' + spellCooldown(id, 5).toFixed(1) + 's at LV5 · evolves → ' + s.evo + '</em></div></div>').join('');
+}
+function renderSynergies() {
+  const grid = $('synergy-grid'); if (!grid) return;
+  const nameOf = id => { const d = ENDLESS.find(e => e.id === id); return d ? d.name : id.toUpperCase(); };
+  const card = (icon, color, title, desc, foot) =>
+    '<div class="spell-card" style="--sc:' + color + '">' +
+    '<div class="spell-icon"><img class="px-icon spell-px" alt="" src="' + pixelIconUrl(icon, color) + '"></div>' +
+    '<div class="spell-body"><b>' + title + '</b><span>' + desc + '</span>' +
+    (foot ? '<em>' + foot + '</em>' : '') + '</div></div>';
+  grid.innerHTML =
+    '<h3 class="syn-head">SYNERGIES — take both cards, unlock the pair</h3>' +
+    SYNERGIES.map(syn => card(syn.icon, '#ffd166', syn.name.replace('SYNERGY: ', ''), syn.desc,
+      syn.need.map(nameOf).join('  +  '))).join('') +
+    '<h3 class="syn-head">ASCENSION — endless upgrade paths, rank up forever</h3>' +
+    ENDLESS.map(d => card(d.icon, '#c084fc', d.name, d.desc, '')).join('') +
+    '<h3 class="syn-head">FUSIONS — two upgrades in one card</h3>' +
+    FUSIONS.map(d => card(d.icon, '#7ef0d4', d.name.replace('FUSION: ', ''), d.desc, '')).join('');
 }
 function renderAchievements() {
   evaluateAchievements();
@@ -8126,6 +8146,8 @@ on('btn-how', () => showOnly('howto'));
 on('btn-achievements', () => { renderAchievements(); showOnly('achievements'); });
 on('btn-spells', () => { renderSpells(); showOnly('spells'); });
 on('btn-spells-back', () => { refreshMenuMeta(); showOnly('menu'); });
+on('btn-synergies', () => { renderSynergies(); showOnly('synergies'); });
+on('btn-synergies-back', () => { refreshMenuMeta(); showOnly('menu'); });
 on('btn-ach-back', () => { refreshMenuMeta(); showOnly('menu'); });
 on('btn-overdrive', () => { meta.overdrive=!meta.overdrive; saveMeta(); renderCharacters(); });
 on('btn-how-back', () => { refreshMenuMeta(); showOnly('menu'); });

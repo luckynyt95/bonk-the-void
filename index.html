@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#0d0a1a">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg">
-<link rel="stylesheet" href="style.css?v=1.1-regen">
+<link rel="stylesheet" href="style.css?v=1.1-synergy">
 <!-- No portal SDK loads on the open web. Portal packages carry a
      bonk-portal meta marker plus only their own SDK; game.js also loads
      the matching SDK dynamically on portal hostnames. Signed-in players
@@ -86,6 +86,7 @@
           <button id="btn-leaderboard" class="big-btn">🏆 LEADERBOARD</button>
           <button id="btn-achievements" class="big-btn">⭐ ACHIEVEMENTS (111)</button>
           <button id="btn-spells" class="big-btn">✨ SPELLS (13)</button>
+          <button id="btn-synergies" class="big-btn">🧬 SYNERGIES &amp; UPGRADES</button>
           <button id="btn-overdrive" class="big-btn ghost">Overdrive: Off</button>
           <button id="btn-how" class="big-btn ghost">HOW TO PLAY</button>
         </div>
@@ -105,7 +106,7 @@
         <ul class="how-list">
           <li><b>Move</b> — WASD, arrow keys, or touch. Weapons fire automatically. <b>Space</b> (or double-tap) dashes with i-frames.</li>
           <li><b>Hero power</b> — press <b>E</b> (or the E button). Each of the 15 heroes has a unique power. Heroes unlock with coins (5,000–100,000), hard achievements, or — for the 3 legendary heroes — reaching Level 800 / 900 / 1000 in one run. Every hero card shows its description and passive, locked or not.</li>
-          <li><b>Level up</b> — choose 1 of 3 upgrades. Paired upgrades evolve at rank 2.</li>
+          <li><b>Level up</b> — choose 1 of 3 upgrades. Paired upgrades evolve at rank 2. Take both cards of a pair to unlock its <b>synergy</b> — see SYNERGIES &amp; UPGRADES on the home screen for every pair, Ascension path and Fusion.</li>
           <li><b>Power-ups</b> — strong abilities drop in the void, including BONK KNOCKBACK and 10 extremely powerful RARES (Voidfall Crown, Phoenix Ledger, Mirror Legion…). Five are free; the rest are permanent coin unlocks in the Shop.</li>
           <li><b>Void Chest</b> — a very rare chest appears in the void. Open it for <b>10 card picks in a row</b>.</li>
           <li><b>Resonance Wave</b> — kills charge the meter. Wave lasts 6s, then 24s recharge (30s cycle).</li>
@@ -236,6 +237,14 @@
       <button id="btn-spells-back" class="big-btn primary">BACK</button></div>
     </div>
 
+    <!-- Synergies & upgrades gallery: every pair, Ascension path and Fusion, visible from home -->
+    <div id="synergies" class="overlay hidden">
+      <div class="panel spells-panel"><h2>SYNERGIES &amp; UPGRADES</h2>
+      <p class="spells-note">Level-up cards build your run. Take both cards of a pair and its synergy joins your draft. Ascension paths rank up forever; Fusions pack two upgrades into one card.</p>
+      <div id="synergy-grid"></div>
+      <button id="btn-synergies-back" class="big-btn primary">BACK</button></div>
+    </div>
+
     <!-- Leaderboard -->
     <div id="leaderboard" class="overlay hidden">
       <div class="panel lb-panel">
@@ -254,6 +263,6 @@
     </div>
   </div>
 </div>
-<script src="game.js?v=1.1-regen"></script>
+<script src="game.js?v=1.1-synergy"></script>
 </body>
 </html>
