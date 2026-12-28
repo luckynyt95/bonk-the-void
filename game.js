@@ -2592,13 +2592,13 @@ function director(dt) {
       // Flattened + hard-capped HP growth (was compounding boss# x lap x
       // level x DPS x time x tier, so HP ballooned every boss). Now each
       // factor is small and capped; total growth stays readable.
-      hpMul: def.hpMul * 6.4 * (run.bossCount <= 3 ? 0.5 : 1) * hell * bossScale * (variant ? variant.hp : 1) // boss HP halved again 28 Dec evening (x2 net), first 3 halved; sector 11+ hell; 1.4x/sector from S4
+      hpMul: def.hpMul * 6.4 * (run.bossCount <= 3 ? 0.25 : 1) * hell * bossScale * (variant ? variant.hp : 1) // boss HP halved again 28 Dec evening (x2 net), first 3 at quarter (halved again 28 Dec night, Ronnie: still too hard); sector 11+ hell; 1.4x/sector from S4
         * (1 + Math.min(1.4, (run.bossCount - 1) * 0.09))          // +6%/boss, cap +65%
         * (1 + Math.min(0.30, lap * 0.15))                          // lap bonus, cap +30%
         * (1 + Math.min(0.6, player.level * 0.006))                // hero level, cap +20%
         * Math.min(2.6, 1 + Math.max(0, stats.dmg * stats.fireRate * stats.projectiles * (stats.might||1) - 80) / 1600) * (1 + Math.min(1.2, run.t / 1800)), // build DPS + time, late bosses scale
-      dmgMul: def.dmgMul * 2 * 1.08 * (run.bossCount <= 3 ? 0.6 : 1) * bossScale * (1 + (run.bossCount - 1) * 0.18) * (1 + lap * 0.25) * (1 + player.level * 0.007) * (hell > 1 ? 1 + (run.tier - 10) * 0.22 : 1) * (variant ? variant.dmg : 1),
-      dmgCap: Math.round(Math.min(hell > 1 ? 460 : 280, 116 + (run.bossCount - 1) * 18 + (hell > 1 ? (run.tier - 10) * 26 : 0)) * Math.min(bossScale, 3) * (run.bossCount <= 3 ? 0.65 : 1)), // contact ceiling; hell + sector scale raise it (fair-hit caps still apply)
+      dmgMul: def.dmgMul * 2 * 1.08 * (run.bossCount <= 3 ? 0.3 : 1) * bossScale * (1 + (run.bossCount - 1) * 0.18) * (1 + lap * 0.25) * (1 + player.level * 0.007) * (hell > 1 ? 1 + (run.tier - 10) * 0.22 : 1) * (variant ? variant.dmg : 1),
+      dmgCap: Math.round(Math.min(hell > 1 ? 460 : 280, 116 + (run.bossCount - 1) * 18 + (hell > 1 ? (run.tier - 10) * 26 : 0)) * Math.min(bossScale, 3) * (run.bossCount <= 3 ? 0.325 : 1)), // contact ceiling; hell + sector scale raise it (fair-hit caps still apply)
     });
     subtoast(def.title + ' — ' + ({beam:'dodge the sweeping beam',charger:'bait the royal charge',spiral:'thread the spiral',slam:'leave every red circle',mirror:'destroy the mirrors',summoner:'close the portals by killing adds',gravity:'fight the pull, avoid thorn lines',eclipse:'stay in the light',blink:'it teleports — watch the afterimage',zigzag:'it never moves straight',orbit:'it strafes in circles',phase:'it phases through your fire',frost:'thread the frost fans',voidmaw:'escape the pull, leave the slam',stormking:'keep moving through lightning rain',chrono:'dodge the time-cross beams'}[def.kind] || 'survive'));
     run.boss.bossNum = run.bossCount; run.bossPhase = 1; run.bossDamageTaken = 0; bossSay('spawn');
@@ -4682,7 +4682,7 @@ function update(dt) {
       } else if (e.type === 'boss') {
         const frac = e.hp / e.maxHp, enraged = frac < 0.35;
         const earlyBoss = (e.bossNum || 99) <= 3; // bosses 1-3: gentler for new players
-        e.atkCd = (frac < 0.18 ? rr(0.5, 0.7) : enraged ? rr(0.65, 0.9) : rr(0.9, 1.25)) * (earlyBoss ? 1.45 : 1) / (1 + Math.min(0.7, run.t / 900)) / (e.hell > 1 ? 1.55 : 1) / (e.variant === 'enraged' ? 1.45 : 1); // hell + enraged attack far more often; bosses 1-3 attack slower
+        e.atkCd = (frac < 0.18 ? rr(0.5, 0.7) : enraged ? rr(0.65, 0.9) : rr(0.9, 1.25)) * (earlyBoss ? 2.9 : 1) / (1 + Math.min(0.7, run.t / 900)) / (e.hell > 1 ? 1.55 : 1) / (e.variant === 'enraged' ? 1.45 : 1); // hell + enraged attack far more often; bosses 1-3 attack half as often again (28 Dec night)
         const kind = e.kind || 'beam', roll = rand();
         const lineAtk = (ang, len, w, warn) => { e.chargeT = warn; e.chargeX = Math.cos(ang); e.chargeY = Math.sin(ang);
           telegraphs.push({ kind: 'chargepath', x: e.x, y: e.y, angle: ang, len, w, t: warn, max: warn, color: '#fb7185' }); };
@@ -4821,7 +4821,7 @@ function update(dt) {
       }
       if (e.moveWarnT !== undefined && e.moveWarnT <= 0 && e.moveCd <= 0 && !player.dead && e.chargeT <= 0) {
         const enr = e.hp < e.maxHp * 0.35;
-        e.moveCd = (enr ? rr(3.2, 4.2) : rr(4.5, 6.0)) * ((e.bossNum || 99) <= 3 ? 1.4 : 1);
+        e.moveCd = (enr ? rr(3.2, 4.2) : rr(4.5, 6.0)) * ((e.bossNum || 99) <= 3 ? 2.8 : 1);
         e.moveWarnT = undefined;
         const px2 = -wantY, py2 = wantX, side = e.moveSide || 1;
         const dash = (vx, vy, dur) => { if (d < 430 && bk !== 'charger' && bk !== 'slam') { const inw = vx * wantX + vy * wantY; if (inw > 0) { vx -= wantX * inw; vy -= wantY * inw; } } // no dashing into hug range
