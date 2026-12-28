@@ -17,7 +17,7 @@ growing horde across 10 sectors that lap forever, harder every time.
 
 - 15 heroes to unlock, each with a unique power and passive (Void Nova,
   Time Dilation, Event Collapse and more) — coin unlocks up to 100,000,
-  plus 3 legendary heroes earned at Level 200 / 300 / 400
+  plus 3 legendary heroes earned at Level 800 / 900 / 1000
 - 13 spells found in pickups and level-up cards, upgradeable to level 5
   evolutions — radial barrages, spiral novas, crossfire and bullet halos
 - BONK KNOCKBACK power-up + BONK FORCE upgrade; Helios burns nearby
@@ -36,7 +36,7 @@ growing horde across 10 sectors that lap forever, harder every time.
 - Void Resonance: kills charge a burst that slows time and doubles XP
 - 168 shiny costumes (hat, cape, armor, gloves, boots, aura, trail, pet) across Common to
   Mythical rarities — Legendary pieces can't be bought, only earned
-  through near-impossible feats (survive 90:00, Sector 75, Level 400…)
+  through near-impossible feats (survive 270:00, Sector 225, Level 1200…)
 - Daily quests, achievements and very rare void chests
 - Global leaderboard for normal runs and a separate daily board for the
   Daily — most kills in 5:00, with explicit daily twists to health, damage, speed, fire rate, crit, magnet, XP, coins, knockback, dash, spells, armor, enemies, spawns, elites and boss damage

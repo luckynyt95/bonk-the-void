@@ -1130,3 +1130,31 @@ h3{font-weight:800!important;letter-spacing:1.2px}
 .panel h2 .inline-px-icon{width:30px;height:30px;vertical-align:-7px}
 #boss-name .inline-px-icon{width:30px;height:30px;vertical-align:-7px}
 #end-stats .hud-px-icon,#shop .hud-px-icon,#costumes .hud-px-icon,.ach-row .hud-px-icon{width:19px;height:17px;vertical-align:-3px;animation:none}
+
+/* Phone = same game, scaled: UI proportions follow stage width (cqw),
+   so fonts shrink with the screen instead of staying desktop-sized. */
+#stage{container-type:inline-size}
+#timer{font-size:clamp(17px,3.4cqw,32px)}
+#tier-line,#objective{font-size:clamp(10px,1.7cqw,16px)}
+#stats-line{font-size:clamp(11px,1.7cqw,16px)}
+#ability-line,#dash-line,#power-timers{font-size:clamp(9px,1.35cqw,12.5px)}
+#hp-text,#res-text{font-size:clamp(9px,1.3cqw,12px)}
+#hp-box{width:min(280px,29cqw)}
+#toast{font-size:clamp(16px,3.4cqw,32px)}
+#subtoast{font-size:clamp(11px,1.8cqw,17px)}
+#boss-name{font-size:clamp(15px,2.6cqw,24px)}
+.icon-btn{width:min(40px,4.4cqw);height:min(40px,4.4cqw);font-size:min(15px,1.7cqw)}
+.panel h2{font-size:clamp(18px,3cqw,28px)}
+.big-btn{font-size:clamp(11px,1.8cqw,16px)}
+.menu-lb-row{font-size:clamp(10px,1.45cqw,13px)}
+#profile-stats,#menu-meta,#quest-line{font-size:clamp(10px,1.35cqw,12px)}
+.char-btn b{font-size:clamp(10px,1.35cqw,12px)}
+.hero-power,.hero-lock{font-size:clamp(8.5px,1.15cqw,10px)}
+/* Ability (E) button: phone/touch only, small, top-right. Desktop uses E key. */
+#btn-ability{display:none}
+@media (pointer:coarse), (max-width:860px){
+  #btn-ability{display:block;width:44px;height:44px;font-size:17px;color:#06281f;
+    background:#7ef0d4;border-color:#06281f;box-shadow:3px 3px 0 #000}
+  #btn-ability.cooling{background:#17122b;color:#8b85b3;border-color:#45455c}
+  #btn-ability:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #000}
+}

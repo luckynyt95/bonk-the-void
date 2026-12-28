@@ -121,7 +121,7 @@ the single-file `BONK-THE-VOID-play.html` playtest build, or serve the folder:
   and a unique **E-key power**: BONKER, LANCER, AEGIS, HELIOS, WRAITH,
   BUZZKILL, PYRE, GLACIA, TEMPEST, UMBRA, ORACLE, ECLIPSE, plus the
   legendary AURELION / NYXAR / CHRONARCH. Unlocks: 5,000-100,000 coins,
-  hard achievements, or Level 200 / 300 / 400 in one run for the
+  hard achievements, or Level 800 / 900 / 1000 in one run for the
   legendary heroes (never coin-buyable). Aurelion has a permanent
   radiant aura and revives once at 50% HP (separate from Phoenix
   Ledger's 60%); Nyxar drags/slows nearby enemies; Chronarch makes

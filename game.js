@@ -91,7 +91,7 @@ const BOSSES = [
   { name: 'VELMIRA, FROST EMPRESS', icon: '❄', color: '#a5f3fc', kind: 'frost', title: 'SHE WHO FREEZES TIME', hpMul: 1.8, dmgMul: 1.55, speedMul: 1.0, r: 70 },
   { name: 'GORATH, THE VOID MAW', icon: '◉', color: '#f43f5e', kind: 'voidmaw', title: 'THE HUNGER BETWEEN STARS', hpMul: 2.1, dmgMul: 1.65, speedMul: 0.86, r: 82 },
   { name: 'TEMPEST KING', icon: 'ϟ', color: '#fde047', kind: 'stormking', title: 'CROWN OF THE ETERNAL STORM', hpMul: 1.85, dmgMul: 1.6, speedMul: 1.22, r: 68 },
-  { name: 'CHRONARCH', icon: '◷', color: '#c084fc', kind: 'chrono', title: 'HE WHO OWNS EVERY SECOND', hpMul: 2.0, dmgMul: 1.7, speedMul: 1.12, r: 72 },
+  { name: 'TEMPORAL WARDEN', icon: '◷', color: '#c084fc', kind: 'chrono', title: 'THE SECOND-THIEF', hpMul: 2.0, dmgMul: 1.7, speedMul: 1.12, r: 72 },
 ];
 const ELITE_NAMES = ['CRIMSON WARDEN', 'VOID LANCER', 'VOID REAPER', 'IRON HUSK',
   'NULL PRIEST', 'VOID SPECTRE', 'DEEP STALKER', 'LAST SENTINEL'];
@@ -202,13 +202,13 @@ const CHARACTERS = [
   { id:'eclipse', name:'ECLIPSE', desc:'Gravity, nova, ruin. Stronger below half HP.', unlock:'Defeat 15 bosses or 100,000 coins', cost:100000,
     hull:'#111827', accent:'#ffd166', trail:'#a78bfa', power:'EVENT COLLAPSE', powerDesc:'Black hole plus void nova detonation', cd:36,
     bars:{SPD:4,ARM:4,DMG:5,MAG:3} },
-  { id:'aurelion', name:'AURELION', desc:'LEGENDARY — seraph of the first dawn. Six wings of living light.', unlock:'Reach Level 200 in one run', unlockLevel:200, cost:Infinity, legendary:true,
+  { id:'aurelion', name:'AURELION', desc:'LEGENDARY — seraph of the first dawn. Six wings of living light.', unlock:'Reach Level 800 in one run', unlockLevel:800, cost:Infinity, legendary:true,
     hull:'#fff7d6', accent:'#ffd166', trail:'#fde68a', power:'DAWN OF CREATION', powerDesc:'Screen-wide dawn: massive damage, full heal, 5s invulnerable', cd:40,
     bars:{SPD:4,ARM:5,DMG:5,MAG:5} },
-  { id:'nyxar', name:'NYXAR', desc:'LEGENDARY — void god in hero form. The horde orbits him.', unlock:'Reach Level 300 in one run', unlockLevel:300, cost:Infinity, legendary:true,
+  { id:'nyxar', name:'NYXAR', desc:'LEGENDARY — void god in hero form. The horde orbits him.', unlock:'Reach Level 900 in one run', unlockLevel:900, cost:Infinity, legendary:true,
     hull:'#1e1b4b', accent:'#e879f9', trail:'#7c3aed', power:'VOID SINGULARITY', powerDesc:'Colossal black hole devours and crushes everything for 8s', cd:42,
     bars:{SPD:4,ARM:4,DMG:5,MAG:5} },
-  { id:'chronarch', name:'CHRONARCH', desc:'LEGENDARY — keeper of every second. Enemies age, he does not.', unlock:'Reach Level 400 in one run', unlockLevel:400, cost:Infinity, legendary:true,
+  { id:'chronarch', name:'CHRONARCH', desc:'LEGENDARY — keeper of every second. Enemies age, he does not.', unlock:'Reach Level 1000 in one run', unlockLevel:1000, cost:Infinity, legendary:true,
     hull:'#164e63', accent:'#a5f3fc', trail:'#22d3ee', power:'END OF TIME', powerDesc:'Freeze the horde 6s while you move and fire at triple rate', cd:44,
     bars:{SPD:4,ARM:5,DMG:4,MAG:5} },
 ];
@@ -564,24 +564,24 @@ const COSTUME_COLORS = [
   ['#fb7185','#ffe4e6'],['#84cc16','#ecfccb'],['#06b6d4','#cffafe'],['#ff2d40','#ffd166'],
 ];
 const RARITIES = [
-  { id:'common', name:'COMMON', color:'#9aa3b2', base:5000 },
-  { id:'uncommon', name:'UNCOMMON', color:'#4ade80', base:14000 },
-  { id:'rare', name:'RARE', color:'#38bdf8', base:32000 },
-  { id:'epic', name:'EPIC', color:'#c084fc', base:75000 },
-  { id:'mythical', name:'MYTHICAL', color:'#e879f9', base:180000 },
+  { id:'common', name:'COMMON', color:'#9aa3b2', base:15000 },
+  { id:'uncommon', name:'UNCOMMON', color:'#4ade80', base:42000 },
+  { id:'rare', name:'RARE', color:'#38bdf8', base:96000 },
+  { id:'epic', name:'EPIC', color:'#c084fc', base:225000 },
+  { id:'mythical', name:'MYTHICAL', color:'#e879f9', base:540000 },
   { id:'legendary', name:'LEGENDARY', color:'#ff2d40', base:0 }, // NOT buyable: feat unlock only
 ];
 const rarityOf = i => i < 4 ? RARITIES[0] : i < 8 ? RARITIES[1] : i < 11 ? RARITIES[2] : i < 13 ? RARITIES[3] : i < 14 ? RARITIES[4] : RARITIES[5];
 // Legendary feats: near-impossible, one per slot. Progress reads lifetime bests.
 const LEGENDARY_FEATS = {
-  hat:    { label:'Survive 90:00 in one run', goal:5400, cur:()=>meta.bestTime||0, fmt:v=>fmtTime(v)+' / 90:00' },
-  cape:   { label:'2,500,000 total kills', goal:2500000, cur:()=>meta.totalKills||0 },
-  armor:  { label:'Defeat 25 bosses without taking damage (lifetime)', goal:25, cur:()=>meta.noDamageBossCount||0 },
-  gloves: { label:'250,000 kills in one run', goal:250000, cur:()=>meta.bestKills||0 },
-  boots:  { label:'Reach Sector 75', goal:75, cur:()=>meta.bestTier||0 },
-  aura:   { label:'Score 25,000,000 in one run', goal:25000000, cur:()=>meta.bestScore||0 },
-  trail:  { label:'Survive 45:00 on Overdrive', goal:2700, cur:()=>meta.bestOverdrive||0, fmt:v=>fmtTime(v)+' / 45:00' },
-  pet:    { label:'Reach Level 400 in one run', goal:400, cur:()=>meta.bestLevel||0 },
+  hat:    { label:'Survive 270:00 in one run', goal:16200, cur:()=>meta.bestTime||0, fmt:v=>fmtTime(v)+' / 270:00' },
+  cape:   { label:'7,500,000 total kills', goal:7500000, cur:()=>meta.totalKills||0 },
+  armor:  { label:'Defeat 75 bosses without taking damage (lifetime)', goal:75, cur:()=>meta.noDamageBossCount||0 },
+  gloves: { label:'750,000 kills in one run', goal:750000, cur:()=>meta.bestKills||0 },
+  boots:  { label:'Reach Sector 225', goal:225, cur:()=>meta.bestTier||0 },
+  aura:   { label:'Score 75,000,000 in one run', goal:75000000, cur:()=>meta.bestScore||0 },
+  trail:  { label:'Survive 135:00 on Overdrive', goal:8100, cur:()=>meta.bestOverdrive||0, fmt:v=>fmtTime(v)+' / 135:00' },
+  pet:    { label:'Reach Level 1200 in one run', goal:1200, cur:()=>meta.bestLevel||0 },
 };
 function legendaryProgress(it) {
   const f = LEGENDARY_FEATS[it.slot]; if (!f) return null;
@@ -638,6 +638,19 @@ if (!meta.legendaryCostumeResetV22) {
     if (meta.costumeEquipped[it.slot] === it.id) meta.costumeEquipped[it.slot] = null;
   }
   meta.legendaryCostumeResetV22 = true; saveMeta();
+}
+// Harder legendaries: heroes now Level 800/900/1000, costumes 3x.
+// Revoke unlocks not earned under the new rules, once.
+if (!meta.legendaryHardResetV28) {
+  meta.costumesOwned = meta.costumesOwned || {}; meta.costumeEquipped = meta.costumeEquipped || {};
+  for (const it of COSTUMES) if (it.rarity === 'legendary') {
+    delete meta.costumesOwned[it.id];
+    if (meta.costumeEquipped[it.slot] === it.id) meta.costumeEquipped[it.slot] = null;
+  }
+  meta.unlocked = meta.unlocked || {};
+  for (const c of CHARACTERS) if (c.unlockLevel && (meta.bestLevel || 0) < c.unlockLevel) delete meta.unlocked[c.id];
+  if (meta.character && !meta.unlocked[meta.character]) meta.character = 'vessel';
+  meta.legendaryHardResetV28 = true; saveMeta();
 }
 const costumeOf = id => COSTUMES.find(x => x.id === id) || null;
 const equippedCostume = slot => costumeOf((meta.costumeEquipped || {})[slot]);
@@ -754,7 +767,7 @@ const ENDLESS = [
  {id:'orbitx',icon:'up:orbit',name:'BLADE CONSTELLATION',desc:'+1 orbit blade, wider orbit',rare:true,delta:()=>'BLADES '+stats.orbit+' → '+Math.min(16,stats.orbit+1),apply:st=>{st.orbit=Math.min(16,st.orbit+1); st.area*=1.05;}},
  {id:'stormx',icon:'up:bolt',name:'STORM ASCENSION',desc:'+2 chain lightning, +1 nova',rare:true,delta:()=>'CHAINS '+stats.lightning+' → '+(stats.lightning+2),apply:st=>{st.lightning+=2; st.nova+=1;}},
  {id:'vitality',icon:'up:hp',name:'VOID VITALITY',desc:'+8% max HP and heal 8%',delta:()=>'MAX HP '+stats.maxHp+' → '+Math.round(stats.maxHp*1.08),apply:(st,pl)=>{st.maxHp=Math.round(st.maxHp*1.08); pl.hp=Math.min(st.maxHp,pl.hp+st.maxHp*0.08);}},
- {id:'greedxp',icon:'up:magnet',name:'VOID GREED',desc:'+20% XP, wider magnet',delta:()=>'XP ×'+stats.xpMul.toFixed(2)+' → ×'+(stats.xpMul*1.20).toFixed(2),apply:st=>{st.xpMul*=1.20; st.magnet=Math.min(340,st.magnet*1.10);}},
+ {id:'greedxp',icon:'up:magnet',name:'VOID GREED',desc:'+5% XP, wider magnet',delta:()=>'XP ×'+stats.xpMul.toFixed(2)+' → ×'+(stats.xpMul*1.05).toFixed(2),apply:st=>{st.xpMul*=1.05; st.magnet=Math.min(340,st.magnet*1.10);}},
 ];
 
 // Fusion endless paths (v26): dual-axis choices so a fully maxed build
@@ -2334,6 +2347,16 @@ function director(dt) {
     run.bossCount++;
     const def = BOSSES[(run.bossCount - 1) % BOSSES.length];
     const lap = Math.floor((run.bossCount - 1) / BOSSES.length);
+    // Sector 11+: HELL bosses — much stronger, faster, nastier attacks.
+    const hell = run.tier >= 11 ? 1 + (run.tier - 10) * 0.45 : 1;
+    // Lap variants: repeats are never plain repeats again.
+    const VARIANTS = [
+      { id:'corrupted', label:'CORRUPTED', color:'#a3e635', hp:1.35, dmg:1.25, speed:1.12, note:'its bullets hunt you' },
+      { id:'twin', label:'TWIN', color:'#f472b6', hp:1.15, dmg:1.15, speed:1.05, note:'it brought its twin' },
+      { id:'armored', label:'ARMORED', color:'#94a3b8', hp:1.3, dmg:1.1, speed:0.95, note:'break its armor shield' },
+      { id:'enraged', label:'ENRAGED', color:'#ff2d40', hp:1.2, dmg:1.35, speed:1.22, note:'it attacks far more often' },
+    ];
+    const variant = lap ? VARIANTS[(lap - 1) % VARIANTS.length] : null;
     const p = spawnPos();
     // Our way: the ring SEALS. Arena centred between hero and boss spawn,
     // horde cleared out and kept out; hero vs boss duel with the
@@ -2355,25 +2378,37 @@ function director(dt) {
     addParticles(bossPos.x, bossPos.y, def.color, 90, 520, 0.9, 5);
     subtoast('THE RING SEALS — duel the boss');
     run.boss = spawnEnemy('boss', bossPos.x, bossPos.y, {
-      name: def.name + (lap ? ' ' + ['II', 'III', 'IV', 'V'][Math.min(lap - 1, 3)] : ''), icon: def.icon, color: def.color,
-      kind: def.kind, title: def.title, r: def.r, speedMul: def.speedMul,
+      name: (variant ? variant.label + ' ' : '') + def.name + (lap ? ' ' + ['II', 'III', 'IV', 'V', 'VI', 'VII'][Math.min(lap - 1, 5)] : ''),
+      icon: def.icon, color: variant ? variant.color : def.color,
+      kind: def.kind, title: def.title, r: def.r * (hell > 1 ? 1.12 : 1),
+      speedMul: def.speedMul * (variant ? variant.speed : 1) * (hell > 1 ? 1.18 : 1),
       // Flattened + hard-capped HP growth (was compounding boss# x lap x
       // level x DPS x time x tier, so HP ballooned every boss). Now each
       // factor is small and capped; total growth stays readable.
-      hpMul: def.hpMul * 3.2 // v25 boss HP: real duels, not melts
+      hpMul: def.hpMul * 3.2 * hell * (variant ? variant.hp : 1) // v25 boss HP; sector 11+ hell scaling
         * (1 + Math.min(1.4, (run.bossCount - 1) * 0.09))          // +6%/boss, cap +65%
         * (1 + Math.min(0.30, lap * 0.15))                          // lap bonus, cap +30%
         * (1 + Math.min(0.6, player.level * 0.006))                // hero level, cap +20%
         * Math.min(2.6, 1 + Math.max(0, stats.dmg * stats.fireRate * stats.projectiles * (stats.might||1) - 80) / 1600) * (1 + Math.min(1.2, run.t / 1800)), // build DPS + time, late bosses scale
-      dmgMul: def.dmgMul * 2 * 1.08 * (1 + (run.bossCount - 1) * 0.18) * (1 + lap * 0.25) * (1 + player.level * 0.007),
-      dmgCap: Math.min(280, 116 + (run.bossCount - 1) * 18), // contact damage ceiling per boss number
+      dmgMul: def.dmgMul * 2 * 1.08 * (1 + (run.bossCount - 1) * 0.18) * (1 + lap * 0.25) * (1 + player.level * 0.007) * (hell > 1 ? 1 + (run.tier - 10) * 0.22 : 1) * (variant ? variant.dmg : 1),
+      dmgCap: Math.min(hell > 1 ? 460 : 280, 116 + (run.bossCount - 1) * 18 + (hell > 1 ? (run.tier - 10) * 26 : 0)), // contact ceiling; hell raises it
     });
     subtoast(def.title + ' — ' + ({beam:'dodge the sweeping beam',charger:'bait the royal charge',spiral:'thread the spiral',slam:'leave every red circle',mirror:'destroy the mirrors',summoner:'close the portals by killing adds',gravity:'fight the pull, avoid thorn lines',eclipse:'stay in the light',blink:'it teleports — watch the afterimage',zigzag:'it never moves straight',orbit:'it strafes in circles',phase:'it phases through your fire',frost:'thread the frost fans',voidmaw:'escape the pull, leave the slam',stormking:'keep moving through lightning rain',chrono:'dodge the time-cross beams'}[def.kind] || 'survive'));
     run.boss.bossNum = run.bossCount; run.bossPhase = 1; run.bossDamageTaken = 0; bossSay('spawn');
+    run.boss.hell = hell; run.boss.variant = variant ? variant.id : null; run.boss.lap = lap;
+    if (variant && variant.id === 'armored') { run.boss.shield = run.boss.maxHp * 0.35; run.boss.maxShield = run.boss.shield; }
+    if (variant && variant.id === 'twin') {
+      const tw = spawnEnemy('elite', clamp(bossPos.x - Math.cos(ba) * 320, 60, WORLD_W - 60),
+        clamp(bossPos.y - Math.sin(ba) * 320, 60, WORLD_H - 60),
+        { name: 'TWIN OF ' + def.name, color: variant.color, hpMul: 2.0 });
+      tw.mirror = true; tw.r = def.r * 0.72; tw.dmg = Math.round(run.boss.dmg * 0.55);
+    }
+    if (hell > 1) subtoast('HELL BOSS — Sector ' + run.tier + ': stronger, faster, merciless');
+    if (variant) subtoast(variant.label + ' VARIANT — ' + variant.note);
     $('boss-bar').classList.remove('hidden');
     $('boss-name').innerHTML = pxIcon(headingIconKey(def.name), def.color, 'px-lg') + escapeHtml(run.boss.name);
-    $('objective').textContent = def.name;
-    toast(def.icon + ' ' + def.name + ' ' + def.icon, '#ff6b81');
+    $('objective').textContent = run.boss.name;
+    toast(def.icon + ' ' + run.boss.name + ' ' + def.icon, hell > 1 ? '#ff2d40' : '#ff6b81');
     AudioSys.boss();
     shake = Math.max(shake, 11);
   }
@@ -4286,8 +4321,8 @@ function update(dt) {
       const frac = e.hp / e.maxHp;
       const enraged = frac < 0.35, phase2 = frac < 0.65;
       const kind = e.kind || 'beam';
-      const bdmg = Math.min(64, Math.round(e.dmg * 0.42));
-      const bInt = Math.min(1.15, 0.62 + 0.08 * (e.bossNum || 1)); // first boss gentler, late bosses full intensity
+      const bdmg = Math.min(e.hell > 1 ? 110 : 64, Math.round(e.dmg * (e.hell > 1 ? 0.52 : 0.42)));
+      const bInt = Math.min(e.hell > 1 ? 1.55 : 1.15, (0.62 + 0.08 * (e.bossNum || 1)) * (e.hell > 1 ? 1.3 : 1) * (e.variant === 'enraged' ? 1.18 : 1)); // hell/enraged: denser, faster patterns
       if (e.shootCd <= 0 && !player.dead) {
         if (kind === 'spiral' || kind === 'eclipse') {
           e.shootCd = (enraged ? 0.10 : phase2 ? 0.14 : 0.19) * 0.56 / bInt;
@@ -4360,6 +4395,18 @@ function update(dt) {
         const pull = (enraged ? 360 : 250) * clamp(1 - d / 900, 0, 1) * (d < 430 ? 0.2 : 1); // never drag hero into hug range
         player.vx -= dx / d * pull * enemyDt; player.vy -= dy / d * pull * enemyDt; // drag hero toward boss
       }
+      if (e.variant === 'corrupted' && !player.dead) {
+        e.corruptCd = (e.corruptCd ?? 2.2) - enemyDt;
+        if (e.corruptCd <= 0) { e.corruptCd = enraged ? 2.0 : 2.8;
+          for (let i = 0; i < 14; i++) { const a = i / 14 * TAU + e.phaseT;
+            pushEBullet({ x: e.x, y: e.y, vx: Math.cos(a) * 190, vy: Math.sin(a) * 190, life: 4.2, dmg: bdmg, homing: 1.15, color: '#a3e635' }); }
+          subtoast('CORRUPTION NOVA — the bullets hunt you');
+        }
+      }
+      if (e.variant === 'armored' && phase2 && !e.armorRefreshed) {
+        e.armorRefreshed = true; e.shield = Math.max(e.shield, e.maxHp * 0.22); e.maxShield = Math.max(e.maxShield, e.shield);
+        subtoast('ARMOR REFORGED — break it again');
+      }
       if (kind === 'eclipse') run.eclipseDark = enraged ? 0.82 : phase2 ? 0.62 : 0.4;
       else if (run.eclipseDark) run.eclipseDark = 0;
       e.speed = ENEMY_TYPES.boss.speed * 2.15 * (e.speedMul || 1) *
@@ -4393,11 +4440,11 @@ function update(dt) {
         telegraphs.push({ kind: 'summon', x: e.x, y: e.y, r: 74, t: 0.75, max: 0.75, color: '#8b5cf6' });
       } else if (e.type === 'boss') {
         const frac = e.hp / e.maxHp, enraged = frac < 0.35;
-        e.atkCd = (frac < 0.18 ? rr(0.5, 0.7) : enraged ? rr(0.65, 0.9) : rr(0.9, 1.25)) / (1 + Math.min(0.7, run.t / 900)); // boss attacks x2 as often
+        e.atkCd = (frac < 0.18 ? rr(0.5, 0.7) : enraged ? rr(0.65, 0.9) : rr(0.9, 1.25)) / (1 + Math.min(0.7, run.t / 900)) / (e.hell > 1 ? 1.55 : 1) / (e.variant === 'enraged' ? 1.45 : 1); // hell + enraged attack far more often
         const kind = e.kind || 'beam', roll = rand();
         const lineAtk = (ang, len, w, warn) => { e.chargeT = warn; e.chargeX = Math.cos(ang); e.chargeY = Math.sin(ang);
           telegraphs.push({ kind: 'chargepath', x: e.x, y: e.y, angle: ang, len, w, t: warn, max: warn, color: '#fb7185' }); };
-        const slamAt = (x, y, r, warn) => telegraphs.push({ kind: 'slam', x, y, r, t: warn, max: warn, dmg: Math.min(96, Math.round(e.dmg * 0.68)), color: '#e11d48' });
+        const slamAt = (x, y, r, warn) => telegraphs.push({ kind: 'slam', x, y, r: r * (e.hell > 1 ? 1.25 : 1), t: warn * (e.hell > 1 ? 0.82 : 1), max: warn, dmg: Math.min(e.hell > 1 ? 170 : 96, Math.round(e.dmg * (e.hell > 1 ? 0.8 : 0.68))), color: '#e11d48' });
         if (kind === 'beam') {
           if (roll < 0.55) { e.laserWarnT = 0.9; e.laserA = Math.atan2(dy, dx); AudioSys.bossWarn(); subtoast('BEAM — move out of the line!'); }
           else if (roll < 0.8) { // cross of damaging rectangles
@@ -4796,7 +4843,7 @@ function updateFx(dt) {
 // Level-need formula: exactly 3x the original (not 10x):
 //   need(L) = 3 * (8 + 6L + L^1.65)
 // Cumulative: LV10 ~1,467 · LV50 ~58,266 · LV100 ~314,372.
-function xpNeedFor(level) { return Math.round((8 + level * 6 + Math.pow(level, 1.65)) * 3); }
+function xpNeedFor(level) { return Math.round((8 + level * 6 + Math.pow(level, 1.65)) * 4); }
 function gainXp(v, uncapped) {
   if (!isFinite(v) || v <= 0 || !player || player.dead) return;
   // Gem XP is capped per pickup; guaranteed level-ups (chest) bypass the cap
@@ -6800,6 +6847,10 @@ function updateHud(force) {
       ? 'E — ' + hero.power + ' ' + Math.ceil(player.abilityCd) + 's'
       : 'E — ' + hero.power + ' READY';
     if (ab) ab.classList.toggle('ready', player.abilityCd <= 0);
+    const abb = $('btn-ability');
+    if (abb) { const label = player.abilityCd > 0 ? String(Math.ceil(player.abilityCd)) : 'E';
+      if (abb.textContent !== label) abb.textContent = label;
+      abb.classList.toggle('cooling', player.abilityCd > 0); }
     const db = $('dash-line');
     if (db) db.textContent = player.dashT > 0 ? 'DASH!' : player.dashCd > 0 ? 'Dash ' + player.dashCd.toFixed(1) + 's' : 'Space — Dash READY';
   }
