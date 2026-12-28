@@ -9,6 +9,7 @@ const VIEW_SCALE = 0.47;                   // v15: zoom in just a little from v1
 const TIER_TIME = 120;                     // tier up every 2:00
 const BOSS_EVERY = 120;                    // named boss every 2:00 (first at 1:30)
 const DASH_TIME = 0.35;                    // fixed-direction dash burst; cooldown is 2s
+const REGEN_LIMIT = 8;                     // HP per second, every source combined
 const BUILD_STAMP = '1.1';
 const VERSION_NAME = '1.1';
 const $ = id => document.getElementById(id);
@@ -248,7 +249,7 @@ const EVOLUTIONS = [
   { id:'saw', name:'AEGIS SAW', need:['orbit','armor'], desc:'+2 orbit blades' },
   { id:'tempest', name:'TEMPEST ENGINE', need:['bolt','rate'], desc:'+3 chain-lightning ranks' },
   { id:'core', name:'SUPERNOVA CORE', need:['nova','dmg'], desc:'+3 Void Nova ranks' },
-  { id:'horizon', name:'EVENT HORIZON', need:['magnet','xp'], desc:'XP multiplier doubled, capped at x6 (magnet radius unchanged)' },
+  { id:'horizon', name:'EVENT HORIZON', need:['magnet','xp'], desc:'XP multiplier doubled (magnet radius unchanged)' },
 ];
 // 111 achievements — deliberately much harder (v22). Existing ids/rewards preserved; progress reads the
 // lifetime stats already in meta, so past progress counts immediately.
@@ -301,7 +302,7 @@ const ACHIEVEMENTS = [
   ...achTiers('Wealth','coins_',['750,000-Coin Purse','1.5-Million Vault','Three-Million Mountain','Six-Million Empire'],
     t=>'Hold '+t.toLocaleString()+' coins',250,m=>m.coins||0,[750000,1500000,3000000,6000000],null,[250000,500000,1000000,2500000]),
   achDef('rich','Wealth','War Chest','Hold 2,000,000 coins',1400,m=>m.coins||0,2000000),
-  ...achTiers('Wealth','shop_',['Two Shop Ranks','Eight Shop Ranks','Fifteen Shop Ranks','24 Shop Ranks','Maxed Workshop (28)'],
+  ...achTiers('Wealth','shop_',['Two Shop Ranks','Eight Shop Ranks','Fifteen Shop Ranks','24 Shop Ranks','Workshop Complete (28)'],
     t=>'Buy '+t+' permanent shop ranks',400,m=>Object.values(m.shop||{}).reduce((a,b)=>a+(b||0),0),[2,8,15,24,28]),
   // Legends (10)
   ...achTiers('Legends','over_',['Overdrive 25','Overdrive 45','Overdrive 70','Overdrive 100'],
@@ -534,7 +535,7 @@ const SHOP = [
   { id: 'pow',   icon: 'perm:pow', color: '#fb923c', name: 'Dark Power',   desc: '+8% damage every run',        max: 5, base: 300 },
   { id: 'swift', icon: 'perm:swift', color: '#7dd3fc', name: 'Phase Boots',  desc: '+4% move speed every run',    max: 5, base: 200 },
   { id: 'greed', icon: 'perm:greed', color: '#ffd166', name: 'Greed Sigil',  desc: '+15% coin gains per rank (stacks with other bonuses)',        max: 5, base: 350 },
-  { id: 'mag',   icon: 'perm:mag', color: '#22d3ee', name: 'Void Magnet',  desc: '+16 XP pickup radius per rank (base radius max 214; cards cap at 260)',        max: 4, base: 200 },
+  { id: 'mag',   icon: 'perm:mag', color: '#22d3ee', name: 'Void Magnet',  desc: '+16 XP pickup radius per rank',        max: 4, base: 200 },
   { id: 'arm',   icon: 'perm:arm', color: '#a78bfa', name: 'Aegis Plating',desc: '+1 armor (less damage taken)',max: 4, base: 400 },
 ];
 const shopLvl = id => meta.shop[id] || 0;
@@ -733,7 +734,7 @@ const UPGRADES = [
   { id: 'knockback', icon: 'up:knockback', name: 'BONK FORCE', stem: 'ARP', desc: '+35% knockback on every hit', max: 8, capped: s => s.knockback >= 4.2, apply: s => { s.knockback = Math.min(4.2, s.knockback * 1.35); } },
   { id: 'speed',  icon: 'up:speed', name: 'Phase Stride', stem: 'SHAKER',   desc: '+12% move speed',               max: 10, capped: s => s.speed >= 820, apply: s => { s.speed = Math.min(820, Math.max(s.speed * 1.12, s.speed + 22)); } },
   { id: 'magnet', icon: 'up:magnet', name: 'Gem Magnet',   stem: 'SHAKER',   desc: '+18% XP pickup radius',         max: 6, capped: s => s.magnet >= 260, apply: s => { s.magnet = Math.min(260, s.magnet * 1.18); } },
-  { id: 'regen',  icon: 'up:regen', name: 'Regeneration', stem: 'WARM PAD', desc: '+0.8 HP regenerated / second',  max: 7, capped: s => s.regen >= 6, apply: s => { s.regen = Math.min(6, s.regen + 0.8); } },
+  { id: 'regen',  icon: 'up:regen', name: 'Regeneration', stem: 'WARM PAD', desc: '+0.8 HP regenerated / second',  max: 7, capped: s => s.regen >= REGEN_LIMIT, apply: s => { s.regen = Math.min(REGEN_LIMIT, s.regen + 0.8); } },
   { id: 'crit',   icon: 'up:crit', name: 'Critical Core',stem: 'ARP',      desc: '+12% crit chance (3x damage)',  max: 6, capped: s => s.crit >= 0.75, apply: s => { s.crit = Math.min(0.75, s.crit + 0.12); } },
   { id: 'armor',  icon: 'up:armor', name: 'Void Armor',   stem: 'WARM PAD', desc: '+2 armor, take less damage',    max: 12, apply: s => { s.armor += 2; } },
   { id: 'hp',     icon: 'up:hp', name: 'Max HP',     stem: 'WARM PAD', desc: '+25 max HP and heal 25',        max: 20, apply: (s, p) => { s.maxHp += 25; p.hp = Math.min(s.maxHp, p.hp + 25); } },
@@ -753,17 +754,17 @@ const FALLBACK_CARDS = [
 // and pair synergies. Ranks are uncapped; gains diminish only via enemy HP.
 const ENDLESS = [
  {id:'might',icon:'up:dmg',name:'VOID MIGHT',desc:'+18% ALL damage',delta:()=>'MIGHT ×'+(stats.might).toFixed(2)+' → ×'+(stats.might*1.18).toFixed(2),apply:st=>{st.might*=1.18;}},
- {id:'haste',icon:'up:rate',name:'VOID HASTE',desc:'+10% fire rate (past the old cap)',delta:()=>'FIRE '+stats.fireRate.toFixed(1)+' → '+Math.min(20,stats.fireRate*1.10).toFixed(1)+'/s',apply:st=>{st.fireRate=Math.min(20,st.fireRate*1.10);}},
+ {id:'haste',icon:'up:rate',name:'VOID HASTE',desc:'+10% fire rate',delta:()=>'FIRE '+stats.fireRate.toFixed(1)+' → '+Math.min(20,stats.fireRate*1.10).toFixed(1)+'/s',apply:st=>{st.fireRate=Math.min(20,st.fireRate*1.10);}},
  {id:'critdmg',icon:'up:crit',name:'EXECUTIONER CORE',desc:'Crits hit +0.6x harder',delta:()=>'CRIT ×'+stats.critDmg.toFixed(1)+' → ×'+(stats.critDmg+0.6).toFixed(1),apply:st=>{st.critDmg+=0.6; if(st.crit<0.75)st.crit=Math.min(0.75,st.crit+0.03);}},
  {id:'area',icon:'up:nova',name:'VOID EXPANSION',desc:'+12% area: orbit, nova, blasts grow',delta:()=>'AREA ×'+stats.area.toFixed(2)+' → ×'+(stats.area*1.12).toFixed(2),apply:st=>{st.area*=1.12;}},
  {id:'spellpow',icon:'spell:missiles',name:'ARCANE OVERDRIVE',desc:'+20% spell damage',delta:()=>'SPELL ×'+stats.spellPow.toFixed(2)+' → ×'+(stats.spellPow*1.20).toFixed(2),apply:st=>{st.spellPow*=1.20;}},
  {id:'cdr',icon:'spell:spiralnova',name:'CHRONO WEAVE',desc:'Spells recharge 8% faster',delta:()=>'COOLDOWN ×'+stats.cdr.toFixed(2)+' → ×'+(stats.cdr*0.92).toFixed(2),apply:st=>{st.cdr*=0.92;}},
- {id:'lifesteal',icon:'up:regen',name:'BLOOD SIPHON',desc:'Heal from damage dealt (max 10%)',delta:()=>'SIPHON '+(Math.min(0.10,stats.lifesteal)*100).toFixed(2)+'% → '+(Math.min(0.10,stats.lifesteal+0.0015)*100).toFixed(2)+'%',apply:st=>{st.lifesteal=Math.min(0.10,st.lifesteal+0.0015);}},
+ {id:'lifesteal',icon:'up:regen',name:'BLOOD SIPHON',desc:'Heal from damage dealt',delta:()=>'SIPHON '+(Math.min(0.10,stats.lifesteal)*100).toFixed(2)+'% → '+(Math.min(0.10,stats.lifesteal+0.0015)*100).toFixed(2)+'%',apply:st=>{st.lifesteal=Math.min(0.10,st.lifesteal+0.0015);}},
  {id:'execute',icon:'up:pierce',name:'VOID EXECUTION',desc:'Enemies under threshold take 2.2x',delta:()=>'EXECUTE '+(stats.execute*100).toFixed(0)+'% → '+((stats.execute+0.03)*100).toFixed(0)+'% HP',apply:st=>{st.execute=Math.min(0.45,st.execute+0.03);}},
  {id:'bossshred',icon:'up:armor',name:'THRONE SHREDDER',desc:'+15% damage to bosses and elites',delta:()=>'BOSS DMG ×'+stats.bossDmg.toFixed(2)+' → ×'+(stats.bossDmg*1.15).toFixed(2),apply:st=>{st.bossDmg*=1.15;}},
  {id:'resonance',icon:'up:xp',name:'RESONANCE HEART II',desc:'+25% Resonance from kills',delta:()=>'RESONANCE ×'+stats.resonanceMul.toFixed(2)+' → ×'+(stats.resonanceMul*1.25).toFixed(2),apply:st=>{st.resonanceMul*=1.25;}},
  {id:'dash',icon:'up:speed',name:'PHASE ENGINE',desc:'Dash recharges 12% faster, +4% speed',delta:()=>'DASH ×'+stats.dashMul.toFixed(2)+' → ×'+(stats.dashMul*0.88).toFixed(2),apply:st=>{st.dashMul*=0.88; st.speed=Math.min(900,st.speed*1.04);}},
- {id:'overflow',icon:'up:multi',name:'PROJECTILE OVERFLOW',desc:'+1 projectile, +2 pierce (past old caps)',rare:true,delta:()=>'SHOTS '+stats.projectiles+' → '+Math.min(20,stats.projectiles+1),apply:st=>{st.projectiles=Math.min(20,st.projectiles+1); st.pierce+=2;}},
+ {id:'overflow',icon:'up:multi',name:'PROJECTILE OVERFLOW',desc:'+1 projectile, +2 pierce',rare:true,delta:()=>'SHOTS '+stats.projectiles+' → '+Math.min(20,stats.projectiles+1),apply:st=>{st.projectiles=Math.min(20,st.projectiles+1); st.pierce+=2;}},
  {id:'orbitx',icon:'up:orbit',name:'BLADE CONSTELLATION',desc:'+1 orbit blade, wider orbit',rare:true,delta:()=>'BLADES '+stats.orbit+' → '+Math.min(16,stats.orbit+1),apply:st=>{st.orbit=Math.min(16,st.orbit+1); st.area*=1.05;}},
  {id:'stormx',icon:'up:bolt',name:'STORM ASCENSION',desc:'+2 chain lightning, +1 nova',rare:true,delta:()=>'CHAINS '+stats.lightning+' → '+(stats.lightning+2),apply:st=>{st.lightning+=2; st.nova+=1;}},
  {id:'vitality',icon:'up:hp',name:'VOID VITALITY',desc:'+8% max HP and heal 8%',delta:()=>'MAX HP '+stats.maxHp+' → '+Math.round(stats.maxHp*1.08),apply:(st,pl)=>{st.maxHp=Math.round(st.maxHp*1.08); pl.hp=Math.min(st.maxHp,pl.hp+st.maxHp*0.08);}},
@@ -782,7 +783,7 @@ const FUSIONS = [
  {id:'f_spellarea',icon:'spell:missiles',name:'FUSION: ARCANE BLOOM',desc:'+12% spell damage, +7% area',delta:()=>'SPELL ×'+stats.spellPow.toFixed(2)+' · AREA ×'+stats.area.toFixed(2),apply:st=>{st.spellPow*=1.12;st.area*=1.07;}},
  {id:'f_throne',icon:'up:pierce',name:'FUSION: KINGSLAYER',desc:'+10% boss damage, execute +2%',delta:()=>'BOSS ×'+stats.bossDmg.toFixed(2)+' · EXEC '+Math.round(stats.execute*100)+'%',apply:st=>{st.bossDmg*=1.10;st.execute=Math.min(0.5,st.execute+0.02);}},
  {id:'f_resgreed',icon:'up:xp',name:'FUSION: VOID HARVEST',desc:'+15% Resonance, +12% XP',delta:()=>'RES ×'+stats.resonanceMul.toFixed(2)+' · XP ×'+stats.xpMul.toFixed(2),apply:st=>{st.resonanceMul*=1.15;st.xpMul*=1.12;}},
- {id:'f_vitalregen',icon:'up:hp',name:'FUSION: ETERNAL HEART',desc:'+5% max HP, +0.6 regen/s',delta:()=>'MAX HP '+stats.maxHp+' · REGEN '+stats.regen.toFixed(1),apply:(st,pl)=>{st.maxHp=Math.round(st.maxHp*1.05);pl.hp=Math.min(st.maxHp,pl.hp+st.maxHp*0.05);st.regen+=0.6;}},
+ {id:'f_vitalregen',icon:'up:hp',name:'FUSION: ETERNAL HEART',desc:'+5% max HP, +0.6 regen/s',delta:()=>'MAX HP '+stats.maxHp+' · REGEN '+stats.regen.toFixed(1)+' → '+Math.min(REGEN_LIMIT,stats.regen+0.6).toFixed(1),apply:(st,pl)=>{st.maxHp=Math.round(st.maxHp*1.05);pl.hp=Math.min(st.maxHp,pl.hp+st.maxHp*0.05);st.regen=Math.min(REGEN_LIMIT,st.regen+0.6);}},
  {id:'f_overflow',icon:'up:multi',name:'FUSION: STAR LANCE',desc:'+1 pierce, +8% might',delta:()=>'PIERCE '+stats.pierce+' → '+(stats.pierce+1),apply:st=>{st.pierce+=1;st.might*=1.08;}},
  {id:'f_stormcdr',icon:'up:bolt',name:'FUSION: TEMPEST LOOP',desc:'+1 chain lightning, spells 4% faster',delta:()=>'CHAINS '+stats.lightning+' → '+(stats.lightning+1),apply:st=>{st.lightning+=1;st.cdr*=0.96;}},
  {id:'f_orbitbonk',icon:'up:orbit',name:'FUSION: BONK ORBIT',desc:'+20% knockback, +6% area',delta:()=>'KNOCKBACK ×'+stats.knockback.toFixed(2),apply:st=>{st.knockback*=1.20;st.area*=1.06;}},
@@ -826,7 +827,7 @@ const POWERUPS = {
   voidcrown:{ icon: '♛', name: 'VOIDFALL CROWN!', color: '#ffd166', w: 0.035, cost: 25000, rare: true, desc:'RARE — Orbital strikes hammer the horde for 12s' },
   chronobloom:{ icon: '❀', name: 'CHRONO BLOOM!', color: '#a5f3fc', w: 0.04, cost: 22000, rare: true, desc:'RARE — Freeze horde 4s, slow time 12s, shield 8s' },
   requiem:{ icon: '♜', name: 'GRAVITY REQUIEM!', color: '#c084fc', w: 0.03, cost: 30000, rare: true, desc:'RARE — A crushing gravity well devours for 10s' },
-  phoenixledger:{ icon: '♨', name: 'PHOENIX LEDGER!', color: '#fb923c', w: 0.025, cost: 35000, rare: true, desc:'RARE — Death is cancelled once: revive at 60% HP' },
+  phoenixledger:{ icon: '♨', name: 'PHOENIX LEDGER!', color: '#fb923c', w: 0.0025, cost: 35000, rare: true, desc:'RARE — Death is cancelled once: revive at 60% HP' },
   mirrorlegion:{ icon: '♟♟', name: 'MIRROR LEGION!', color: '#a78bfa', w: 0.035, cost: 28000, rare: true, desc:'RARE — Four clones fight beside you for 30s' },
   solaranthem:{ icon: '☀', name: 'SOLAR ANTHEM!', color: '#fbbf24', w: 0.04, cost: 24000, rare: true, desc:'RARE — A rotating sun-beam sweeps for 10s' },
   thundercathedral:{ icon: 'ϟϟ', name: 'THUNDER CATHEDRAL!', color: '#fde047', w: 0.04, cost: 26000, rare: true, desc:'RARE — Relentless cathedral lightning for 14s' },
@@ -3768,19 +3769,19 @@ function update(dt) {
     if (kind.id === 'blood') {
       stats.dmg = Math.min(430, stats.dmg * 1.30); // shrine respects damage cap
       player.hp = Math.max(1, player.hp - Math.round(stats.maxHp * 0.25));
-      toast('BLOOD SHRINE — DAMAGE +30% (capped)', kind.color); subtoast('HP sacrificed');
+      toast('BLOOD SHRINE — DAMAGE +30%', kind.color); subtoast('HP sacrificed');
     } else if (kind.id === 'greed') {
       run.coinMulT = Math.max(run.coinMulT, 60);
       const p = spawnPos();
       const hunt = spawnEnemy('elite', p.x, p.y, { name: ELITE_NAMES[run.eliteCount % ELITE_NAMES.length], hpMul: 0.9 });
       if (!hunt.capped) { hunt.hunt = true; run.huntElite = hunt; }
       toast('GREED SHRINE — COIN GAINS x2 60s (stacks)', kind.color);
-      subtoast(hunt.capped ? 'Elite cap reached — coins only' : 'An elite hunts you — kill it for a spell orb');
+      subtoast(hunt.capped ? 'Elite hunt active — coins only' : 'An elite hunts you — kill it for a spell orb');
     } else {
       stats.speed = Math.min(820, stats.speed * 1.15);
       stats.fireRate = Math.min(11, stats.fireRate * 1.15);
       run.curseT = Math.max(run.curseT, 40);
-      toast('HASTE SHRINE — SPEED +15% (capped)', kind.color); subtoast('The horde quickens too (40s)');
+      toast('HASTE SHRINE — SPEED +15%', kind.color); subtoast('The horde quickens too (40s)');
     }
   }
 
@@ -3931,7 +3932,7 @@ function update(dt) {
     addParticles(player.x - Math.cos(player.angle) * 16, player.y - Math.sin(player.angle) * 16,
       run.burstT > 0 ? '#ff6b81' : '#7ef0d4', 1, 40, 0.32, 3);
   player.hurtCd = Math.max(0, player.hurtCd - dt);
-  if (stats.regen > 0) player.hp = Math.min(stats.maxHp, player.hp + stats.regen * dt);
+  if (stats.regen > 0) { stats.regen = Math.min(REGEN_LIMIT, stats.regen); player.hp = Math.min(stats.maxHp, player.hp + stats.regen * dt); }
   player.r = 15;
 
   // --- Auto-fire: cinematic energy orbs ---
@@ -6989,7 +6990,7 @@ function cardDelta(u) {
     case 'knockback': return 'KNOCKBACK ×' + f(stats.knockback,2) + ' → ×' + f(Math.min(4.2, stats.knockback * 1.35),2);
     case 'speed': return 'SPEED ' + f(stats.speed) + ' → ' + f(Math.min(820, Math.max(stats.speed * 1.12, stats.speed + 22)));
     case 'magnet': return 'MAGNET ' + f(stats.magnet) + ' → ' + f(Math.min(260, stats.magnet * 1.18));
-    case 'regen': return 'REGEN ' + f(stats.regen,1) + ' → ' + f(Math.min(6, stats.regen + 0.8),1) + ' HP/s';
+    case 'regen': return 'REGEN ' + f(stats.regen,1) + ' → ' + f(Math.min(REGEN_LIMIT, stats.regen + 0.8),1) + ' HP/s';
     case 'crit': return 'CRIT ' + f(stats.crit * 100) + '% → ' + f(Math.min(75, stats.crit * 100 + 12)) + '%';
     case 'armor': return 'ARMOR ' + stats.armor + ' → ' + (stats.armor + 2);
     case 'hp': return 'MAX HP ' + stats.maxHp + ' → ' + (stats.maxHp + 25);
@@ -7639,7 +7640,7 @@ function renderShop() {
       '<div class="si-desc">' + def.desc + '</div>' +
       '<div class="si-pips">' + pips + '</div>';
     const btn = document.createElement('button');
-    btn.innerHTML = maxed ? 'Maxed' : 'Buy — ' + HUD_COIN_ICON + ' ' + cost;
+    btn.innerHTML = maxed ? 'Complete' : 'Buy — ' + HUD_COIN_ICON + ' ' + cost;
     btn.disabled = maxed || meta.coins < cost;
     btn.addEventListener('click', () => {
       if (meta.coins < shopCost(def) || shopLvl(def.id) >= def.max) return;
@@ -7817,7 +7818,7 @@ function renderLeaderboard() {
     ? 'DAILY board — most kills in 5:00 today (UTC ' + todaySeed() + '). Twists: ' + dailyRulesFor(todaySeed()).label + '. Resets 00:00 UTC. One best entry per player.'
     : lbTab === 'hero'
       ? 'By Hero filters each player’s best entry by the hero used for that best run — it is not a separate best score for every hero.'
-      : 'Your own rank is pinned below. Normal runs only (Daily scores never appear here). One best entry per player. Score = time×10 + kills×25 + level×150 + bosses×1500; Overdrive +50%; capped at 10,000,000.';
+      : 'Your own rank is pinned below. Normal runs only (Daily scores never appear here). One best entry per player. Score = time×10 + kills×25 + level×150 + bosses×1500; Overdrive +50%.';
   document.querySelectorAll('.lb-tab').forEach(t =>
     t.classList.toggle('active', t.dataset.tab === lbTab));
   const filter = $('lb-hero-filter');

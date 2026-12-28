@@ -5,8 +5,8 @@ const CACHE_VERSION = 'bonk-the-void-1.1-siphon';
 const APP_SHELL = [
   './',
   './index.html',
-  './style.css?v=1.1-siphon',
-  './game.js?v=1.1-siphon',
+  './style.css?v=1.1-regen',
+  './game.js?v=1.1-regen',
   './manifest.webmanifest',
   './icon.svg',
   './privacy.html',

@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#0d0a1a">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg">
-<link rel="stylesheet" href="style.css?v=1.1-siphon">
+<link rel="stylesheet" href="style.css?v=1.1-regen">
 <!-- No portal SDK loads on the open web. Portal packages carry a
      bonk-portal meta marker plus only their own SDK; game.js also loads
      the matching SDK dynamically on portal hostnames. Signed-in players
@@ -110,7 +110,7 @@
           <li><b>Void Chest</b> — a very rare chest appears in the void. Open it for <b>10 card picks in a row</b>.</li>
           <li><b>Resonance Wave</b> — kills charge the meter. Wave lasts 6s, then 24s recharge (30s cycle).</li>
           <li><b>Sectors</b> — 10 named sectors, a new one every 2:00 with mutators, then laps repeat harder. First boss at 1:30, then every 2:00 — the ring seals you into an arena duel.</li>
-          <li><b>Leaderboard</b> — normal runs submit to the global board (one best entry per player). Score = time×10 + kills×25 + level×150 + bosses×1500; Overdrive adds +50%; final score is capped at 10,000,000. Daily — most kills in 5:00, with explicit daily twists to health, damage, speed, fire rate, crit, magnet, XP, coins, knockback, dash, spells, armor, enemies, spawns, elites and boss damage. Daily scores go only to the separate daily board; the main screen shows only the global leaderboard. By Hero filters each player’s best by the hero used for that best run.</li>
+          <li><b>Leaderboard</b> — normal runs submit to the global board (one best entry per player). Score = time×10 + kills×25 + level×150 + bosses×1500; Overdrive adds +50%. Daily — most kills in 5:00, with explicit daily twists to health, damage, speed, fire rate, crit, magnet, XP, coins, knockback, dash, spells, armor, enemies, spawns, elites and boss damage. Daily scores go only to the separate daily board; the main screen shows only the global leaderboard. By Hero filters each player’s best by the hero used for that best run.</li>
           <li><b>XP gems</b> — each gem pickup grants at most 5,000 XP before Gem Tempest’s triple bonus; overflow gems merge instead of disappearing, so XP value is preserved.</li>
           <li><b>Privacy</b> — <a href="privacy.html" target="_blank" rel="noopener">Privacy policy</a>: what the leaderboard stores and why.</li>
           <li><b>Rewards</b> — coins from kills, sectors, bosses, chests, daily quests, achievements and login streaks. Spend them on heroes, power-up unlocks, permanent upgrades and 168 shiny costumes (hat, cape, armor, gloves, boots, aura, trail, pet) in the Costume Shop.</li>
@@ -203,7 +203,7 @@
           <button type="button" class="feedback-star" data-rating="4" aria-label="4 stars">★</button>
           <button type="button" class="feedback-star" data-rating="5" aria-label="5 stars">★</button>
         </div>
-        <textarea id="feedback-text" maxlength="280" rows="3" placeholder="Your feedback or review… (max 280 characters)" aria-label="Your feedback or review"></textarea>
+        <textarea id="feedback-text" maxlength="280" rows="3" placeholder="Your feedback or review… (280 characters)" aria-label="Your feedback or review"></textarea>
         <div class="feedback-actions">
           <button id="btn-feedback-submit" class="big-btn primary">POST REVIEW</button>
           <button id="btn-feedback-back" class="big-btn ghost">BACK</button>
@@ -240,7 +240,7 @@
     <div id="leaderboard" class="overlay hidden">
       <div class="panel lb-panel">
         <h2>BONK THE VOID LEADERBOARD</h2>
-        <p class="lb-note" id="lb-note">One best entry per player. Score = time&times;10 + kills&times;25 + level&times;150 + bosses&times;1500; Overdrive +50%; capped at 10,000,000.</p>
+        <p class="lb-note" id="lb-note">One best entry per player. Score = time&times;10 + kills&times;25 + level&times;150 + bosses&times;1500; Overdrive +50%.</p>
         <div id="lb-tabs">
           <button class="lb-tab active" data-tab="all">GLOBAL ALL-TIME</button>
           <button class="lb-tab" data-tab="daily">DAILY</button>
@@ -254,6 +254,6 @@
     </div>
   </div>
 </div>
-<script src="game.js?v=1.1-siphon"></script>
+<script src="game.js?v=1.1-regen"></script>
 </body>
 </html>

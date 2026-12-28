@@ -40,7 +40,7 @@ growing horde across 10 sectors that lap forever, harder every time.
 - Daily quests, achievements and very rare void chests
 - Global leaderboard for normal runs and a separate daily board for the
   Daily — most kills in 5:00, with explicit daily twists to health, damage, speed, fire rate, crit, magnet, XP, coins, knockback, dash, spells, armor, enemies, spawns, elites and boss damage
-  your rank pinned, TOP X% standing; Overdrive +50% score, capped at 10,000,000
+  your rank pinned, TOP X% standing; Overdrive +50% score
 
 Survive. Evolve. Bonk the void.
 
